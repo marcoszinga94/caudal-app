@@ -18,6 +18,8 @@ import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients"
 export type StreamStore = {
   streams: ViewStream[];
   loading: boolean;
+  /** Primer refresh terminado: recién ahí se conocen los permisos de la wallet. */
+  loaded: boolean;
   pending: string | null;
   error: string | null;
   errorDetail: string | null;
@@ -72,6 +74,7 @@ const AMBIGUOUS_DELIVERY = "the ledger refused the transaction";
 export function useStreams(session: Session | null): StreamStore {
   const [streams, setStreams] = useState<ViewStream[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -90,6 +93,7 @@ export function useStreams(session: Session | null): StreamStore {
 
   useEffect(() => {
     setStreams([]);
+    setLoaded(false);
     setPaused(null);
     setError(null);
     setErrorDetail(null);
@@ -110,6 +114,7 @@ export function useStreams(session: Session | null): StreamStore {
     if (!isChainReady() || !scriptAddress) {
       setError("La app no está configurada para Preprod. Avisale al equipo.");
       setErrorDetail(null);
+      setLoaded(true);
       return;
     }
     setLoading(true);
@@ -137,6 +142,7 @@ export function useStreams(session: Session | null): StreamStore {
       setFailure(err);
     } finally {
       setLoading(false);
+      setLoaded(true);
     }
   }, [session, scriptAddress, setFailure]);
 
@@ -288,6 +294,7 @@ export function useStreams(session: Session | null): StreamStore {
   return {
     streams,
     loading,
+    loaded,
     pending,
     error,
     errorDetail,

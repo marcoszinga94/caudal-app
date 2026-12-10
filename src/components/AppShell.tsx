@@ -67,7 +67,7 @@ const ghostButton =
 
 export default function AppShell() {
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Role>("empresa");
+  const [role, setRole] = useState<Role | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
@@ -97,13 +97,20 @@ export default function AppShell() {
   );
   const roleKey = roles.join(",");
 
+  // El rol no se adivina: hasta que la cadena responde no se sabe si la wallet
+  // también es trabajadora, así que no se muestra ningún panel.
   useEffect(() => {
+    if (!session) {
+      setRole(null);
+      return;
+    }
+    if (!store.loaded) return;
     const available = roleKey.split(",").filter(Boolean) as Role[];
-    if (available.length > 0 && !available.includes(role)) setRole(available[0]);
-  }, [roleKey, role]);
+    if (available.length > 0 && (!role || !available.includes(role))) setRole(available[0]);
+  }, [session, store.loaded, roleKey, role]);
 
   const visible = useMemo(() => {
-    if (!session) return [];
+    if (!session || !role) return [];
     return store.streams.filter((stream) => {
       if (role === "admin") return true;
       if (role === "empresa") return stream.sender === session.pkh;
@@ -119,7 +126,7 @@ export default function AppShell() {
     try {
       const next = await connectWallet(name);
       setSession(next);
-      setRole("empresa");
+      setRole(null);
     } catch (error) {
       setLoginError(friendlyError(error));
     } finally {
@@ -133,7 +140,7 @@ export default function AppShell() {
     try {
       const next = await connectLocalAccount(account);
       setSession(next);
-      setRole("empresa");
+      setRole(null);
     } catch (error) {
       setLoginError(friendlyError(error));
     } finally {
@@ -221,28 +228,34 @@ export default function AppShell() {
         className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
         aria-label="Roles"
       >
-        {roles.map((item) => {
-          const Icon =
-            item === "admin" ? ShieldCheckIcon : item === "empresa" ? BuildingsIcon : UserIcon;
-          const active = role === item;
-          return (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setRole(item)}
-              aria-current={active ? "page" : undefined}
-              className={
-                "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
-                (active
-                  ? "neon-chip-active border-money/40 bg-money/10 text-money"
-                  : "border-line bg-surface text-muted hover:bg-surface-2")
-              }
-            >
-              <Icon size={16} aria-hidden="true" />
-              {ROLE_LABEL[item]}
-            </button>
-          );
-        })}
+        {!store.loaded ? (
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm text-faint">
+            Detectando permisos…
+          </span>
+        ) : (
+          roles.map((item) => {
+            const Icon =
+              item === "admin" ? ShieldCheckIcon : item === "empresa" ? BuildingsIcon : UserIcon;
+            const active = role === item;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setRole(item)}
+                aria-current={active ? "page" : undefined}
+                className={
+                  "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+                  (active
+                    ? "neon-chip-active border-money/40 bg-money/10 text-money"
+                    : "border-line bg-surface text-muted hover:bg-surface-2")
+                }
+              >
+                <Icon size={16} aria-hidden="true" />
+                {ROLE_LABEL[item]}
+              </button>
+            );
+          })
+        )}
         <span className="ml-auto hidden self-center text-xs text-faint sm:inline">
           Permisos derivados de la wallet y de la cadena
         </span>
@@ -303,6 +316,13 @@ export default function AppShell() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="space-y-6">
+          {role === null ? (
+            <div className="neon-frame rounded-2xl p-6" aria-busy="true">
+              <div className="h-5 w-40 rounded bg-surface-3 motion-safe:animate-pulse" />
+              <div className="mt-4 h-3 w-full rounded bg-surface-3 motion-safe:animate-pulse" />
+              <div className="mt-2 h-3 w-2/3 rounded bg-surface-3 motion-safe:animate-pulse" />
+            </div>
+          ) : null}
           {role === "empresa" ? (
             <CreateForm
               onCreate={store.create}
@@ -334,7 +354,7 @@ export default function AppShell() {
         </div>
 
         <div className="space-y-3">
-          {store.loading ? (
+          {store.loading || role === null ? (
             <div className="space-y-3" aria-busy="true">
               <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
               <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
