@@ -170,7 +170,11 @@ export async function fetchPaused(): Promise<boolean | null> {
     const current = json.fields?.[0];
     const flag = current?.fields?.[0];
     const index = flag?.constructor;
-    return typeof index === "number" ? index === 1 : null;
+    // Mesh devuelve los constructores como BigInt; aceptamos ambos por si
+    // cambia entre versiones.
+    if (typeof index === "number") return index === 1;
+    if (typeof index === "bigint") return index === 1n;
+    return null;
   } catch {
     return null;
   }
