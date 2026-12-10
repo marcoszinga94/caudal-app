@@ -37,8 +37,19 @@ export async function connectWallet(name: string): Promise<Session> {
   const { pubKeyHash } = deserializeAddress(address);
   if (!pubKeyHash) throw new Error("La wallet no expone una dirección de pago.");
 
+  // Se compara por key hash, no por dirección: las wallets HD rotan el
+  // change address y la dirección completa cambia entre sesiones.
+  const adminPkhs = config.adminAddresses.flatMap((value) => {
+    try {
+      const { pubKeyHash: adminPkh } = deserializeAddress(value);
+      return adminPkh ? [adminPkh] : [];
+    } catch {
+      return [];
+    }
+  });
+
   const roles: Role[] = ["empresa"];
-  if (config.adminAddresses.includes(address)) roles.push("admin");
+  if (adminPkhs.includes(pubKeyHash)) roles.push("admin");
 
   return { wallet, address, pkh: pubKeyHash, roles };
 }
