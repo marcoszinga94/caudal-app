@@ -1,0 +1,205 @@
+# Testing
+
+## 1. Estrategia
+
+| Capa | Herramienta | Qué cubre |
+|---|---|---|
+| Lógica pura | Vitest | Modelo, errores, config, criptografía, roles, agrupación. |
+| Cardano | Vitest (`node`) | Scripts, datums, partes de tx, build con provider fake, flujo de colateral. |
+| Componentes | Vitest + Testing Library | Login, roles, formularios, panel admin, actividad. |
+| E2E | Playwright | Landing, login, app, dashboard admin, mobile y desktop. |
+
+No hay llamadas a preprod en tests: providers, Koios y wallets se reemplazan por
+fixtures o mocks. Los tests del validador Aiken viven en el proyecto principal y
+**no se duplican** acá.
+
+## 2. Comandos
+
+```bash
+npm run test            # Vitest, una pasada
+npm run test:watch      # watch
+npm run test:coverage   # cobertura V8
+npm run test:e2e        # Playwright desktop + mobile
+npm run test:e2e:ui     # UI de Playwright
+```
+
+## 3. Configuración de Vitest
+
+Archivo: `vitest.config.ts`.
+
+- Entorno por defecto: **jsdom** (`http://localhost:3000`).
+- `include`: `src/**/*.test.{ts,tsx}`.
+- `exclude`: `e2e/**`, `node_modules/**`, `dist/**`.
+- `setupFiles`: `src/test/setup.ts`.
+- `envDir`: `src/test/env` (vacío) para **no** leer el `.env` del proyecto.
+- Variables `PUBLIC_*` de test: inline en `test.env` del propio config.
+- Alias: `events`, `stream` (polyfills de Mesh).
+- Cobertura: V8, `src/lib/**/*.ts`, excluye `blueprint.generated.ts`.
+- Umbrales: statements/functions/lines **60**, branches **50**.
+
+`src/test/setup.ts`:
+
+- limpia Testing Library, `localStorage` y `sessionStorage` después de cada test;
+- define `matchMedia` y `crypto.randomUUID` si faltan.
+
+## 4. Mapa de tests unitarios y de componentes
+
+| Archivo | Cubre |
+|---|---|
+| `src/lib/app/model.test.ts` | Devengado, disponible, fee, formato ADA, duración, totales. |
+| `src/lib/app/errors.test.ts` | Traducción de errores de red, ledger, wallet, Supabase, etc. |
+| `src/lib/app/vault-crypto.test.ts` | Argon2id + AES-GCM: round-trip, salt/IV, passphrase incorrecta. |
+| `src/lib/app/session.test.ts` | Roles, cuentas locales, migración, mnemonic corto. |
+| `src/lib/app/session.derive.test.ts` | Derivación de wallet desde mnemonic (node). |
+| `src/lib/app/recipients.test.ts` | Prioridad dirección guardada → on-chain → enterprise. |
+| `src/lib/app/admin.test.ts` | Agrupación de empresas/trabajadores, resumen, alias. |
+| `src/lib/app/useStreams.test.tsx` | Carga, create/claim/cancel, errores, entrega ambigua. |
+| `src/lib/app/useProtocolActivity.test.tsx` | Carga perezosa, paginación, refresh, error. |
+| `src/lib/app/cloud.test.tsx` | Vault: unlock, add/edit/remove/import, sesión, RLS. |
+| `src/lib/cardano/config.test.ts` | Provider, fee, settings, tesorería, `missingConfig`. |
+| `src/lib/cardano/chain.test.ts` | Decode de datum, devengado, fee, lovelace. |
+| `src/lib/cardano/chain.fetchers.test.ts` | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`. |
+| `src/lib/cardano/scripts.test.ts` | Derivación del validador, hash y dirección. |
+| `src/lib/cardano/tx.test.ts` | Partes de create/claim/cancel + build smoke. |
+| `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
+| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, límite, saltos. |
+| `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
+| `src/components/AdminDashboard.test.tsx` | Resumen, solapas, tablas, actividad, alias, pausa. |
+
+### Tests de Cardano
+
+- **Partes puras:** `createStreamParts`, `claimStreamParts`,
+  `cancelStreamParts` no usan red. Se validan outputs, datum, continuation,
+  fee de creación, required signers y validez.
+- **Build smoke:** `TxBuilder` con provider fake, payer snapshot,
+  `DEFAULT_V3_COST_MODEL_LIST` y `evaluator: null`. Se deserializa la tx y se
+  inspeccionan outputs/datum.
+- **Flujo:** `createStreamTx`, `claimStreamTx`, `cancelStreamTx` con
+  `./chain` mockeado (`getProvider`, `fetchSettingsUtxo`,
+  `clearProviderCache`). Cubre búsqueda de Settings, split de colateral y
+  errores de fondos.
+- No se evalúa el script: el ledger lo hace en la tx final. Los tests del
+  contrato están en `on-chain/`.
+
+## 5. Tests E2E
+
+Config: `playwright.config.ts`.
+
+- Proyectos: **desktop** (Desktop Chrome) y **mobile** (Pixel 7, Chromium).
+- `baseURL`: `http://localhost:4321`.
+- `webServer`: `npm run dev -- --port 4321` con `ASTRO_DEV_BACKGROUND=1` y un
+  env determinista (provider, Settings, tesorería, comisión, admin).
+- `reuseExistingServer: !CI`, retries 2 en CI, workers 2 en CI.
+- Trace en el primer retry.
+
+### Wallet falsa
+
+`e2e/wallet.ts` inyecta `window.cardano.lace` antes de cargar la página:
+
+- `getNetworkId() = 0`;
+- `getChangeAddress()` = una dirección preprod fija;
+- métodos de firma/envío vacíos.
+
+La misma wallet está en `PUBLIC_ADMIN_ADDRESSES` del webServer, así que también
+puede actuar como admin.
+
+### Mocks de Koios
+
+Los tests interceptan `**/api/koios/**` y responden JSON. No hay red.
+
+- `landing.spec.ts`: hero, CTA, nav, menú móvil, FAQ y overflow horizontal.
+- `app.spec.ts`: login, conexión de wallet, roles, cuentas locales, logout.
+- `admin.spec.ts`: empresas, trabajadores, actividad, alias y estado vacío.
+  El mock devuelve `address_info` (stream), `address_txs` y `tx_info`
+  (metadata y outputs).
+
+### Escenarios
+
+- Desktop y mobile comparten los mismos tests.
+- En mobile se valida que el dashboard no desborde y que los botones se puedan
+  clickear (se centra el elemento antes del click).
+- No se firma ni se envía ninguna transacción real.
+
+## 6. CI
+
+`.github/workflows/ci.yml`:
+
+```text
+npm ci
+npm run typecheck
+npm run test
+npm run build
+npx playwright install --with-deps chromium
+npm run test:e2e
+```
+
+- Node 22, caché de npm.
+- Timeout 20 minutos.
+- Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
+
+## 7. Cobertura actual
+
+Última corrida local:
+
+| Métrica | Valor | Umbral |
+|---|---|---|
+| Statements | 89,9 % | 60 % |
+| Branches | 74,4 % | 50 % |
+| Functions | 95,5 % | 60 % |
+| Lines | 94,0 % | 60 % |
+
+- `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
+  `useProtocolActivity` por encima del 85 %.
+- `src/lib/cardano`: ~90,5 % statements; `tx.ts` ~96 %, `activity.ts` ~93 %,
+  `chain.ts` ~83 %.
+- `blueprint.generated.ts` se excluye.
+
+## 8. Fixtures
+
+`src/test/fixtures.ts` define:
+
+- direcciones y PKHs de empresa, trabajador, tesorería y script;
+- policy/token/address de Settings;
+- `PROTOCOL` (parámetros de preprod);
+- `makeStream` con datum inline;
+- `SETTINGS_UTXO`;
+- `payerUtxos`;
+- `makeViewStream`;
+- `FIXED_NOW`, `STREAM_START`, `STREAM_END`.
+
+Los tests de Cardano usan `// @vitest-environment node` cuando dependen de
+`core-cst`.
+
+## 9. Trampas conocidas
+
+- **core-cst en jsdom:** `applyParamsToScript` y `serializeAddress` fallan con
+  “Unsupported Plutus version” o “radix2.encode input should be Uint8Array”.
+  Esos tests corren en `node`.
+- **MeshWallet en jsdom:** la derivación desde mnemonic falla; usar node
+  (`session.derive.test.ts`).
+- **Mock de `@meshsdk/core`:** si se mockea, incluir todos los named exports que
+  importa el módulo o usar `importOriginal`. En `AppShell.test.tsx` se mockea
+  `useProtocolActivity` para no cargar `chain`.
+- **Env de test:** `vitest.config.ts` define las `PUBLIC_*` inline; no dependen
+  del `.env` local.
+- **Playwright + Astro:** sin `ASTRO_DEV_BACKGROUND=1`, Astro se va a background
+  y Playwright cree que el server murió.
+- **Nombre de wallet:** Mesh resuelve por la clave de `window.cardano`
+  (`lace`), no por el `name` visible.
+- **`tx_info` con dos formas:** `fetchAddressTxs` y `fetchUTxOs` usan el mismo
+  endpoint; el mock distingue por `_assets`.
+- **Overflow mobile:** un `truncate` sin `min-w-0` en un flex/grid item puede
+  ensanchar la página y romper los clicks. Ya corregido en las columnas del
+  panel; tenerlo en cuenta al agregar tablas.
+
+## 10. Cómo agregar tests
+
+1. Colocar `*.test.ts`/`*.test.tsx` al lado del módulo.
+2. Usar fixtures existentes; no llamar a preprod.
+3. Si el módulo usa `core-cst`, agregar `// @vitest-environment node`.
+4. Para providers, mockear `getProvider` o el módulo `./chain` con
+   `importOriginal`.
+5. Para componentes, mockear hooks de cadena y usar Testing Library.
+6. Para E2E, reutilizar `installFakeWallet` y el patrón de rutas de
+   `admin.spec.ts`.
+7. Correr `npm run test:coverage` y `npm run test:e2e` antes de commitear.

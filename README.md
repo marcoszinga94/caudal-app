@@ -1,107 +1,158 @@
-# Caudal · app
+# Caudal
 
-Frontend del protocolo de **pagos por segundo** sobre Cardano preprod.
+**Pagos por segundo sobre Cardano preprod.** La empresa bloquea el monto de un
+sueldo en un contrato, el saldo se devenga segundo a segundo y el trabajador
+cobra cuando quiere. Si la empresa cancela, el trabajador recibe lo trabajado y
+el resto vuelve.
 
-Este repositorio es una copia desplegable de `frontend/` del proyecto
-principal: no incluye los validadores Aiken ni el CLI de off-chain, solo la app
-y el blueprint compilado que necesita para derivar los scripts.
+- **Demo:** <https://caudalapp.vercel.app>
+- **Landing:** `/`
+- **App:** `/app`
+- **Red:** Cardano **preprod** (la app no opera en mainnet)
 
-- Landing: `/`
-- App: `/app` (login con wallet CIP-30, roles admin / empresa / trabajador)
+Este repositorio es la parte desplegable del proyecto
+**Brigada_Hackathon_DevX**: incluye la web, la app y el blueprint compilado del
+validador `stream`. Los validadores Aiken y el CLI de
+off-chain viven en el proyecto principal.
 
-## Deploy
+## Qué hay en la app
 
-Es una app Astro estática. Cualquier host sirve; la build queda en `dist/`.
+- **Landing** con la explicación del protocolo, garantías, preguntas frecuentes
+  y acceso a la app.
+- **Login sin backend:** la identidad es una wallet CIP-30 en preprod. No hay
+  usuario ni contraseña.
+- **Tres roles derivados de la cadena:** admin, empresa y trabajador.
+- **Empresa:** abre una stream indicando dirección del trabajador, monto y
+  duración. Paga una comisión de plataforma del **0,75 %** al abrir.
+- **Trabajador:** ve lo devengado y cobra cuando quiere; cada cobro deja el resto
+  corriendo.
+- **Admin:** panel del protocolo y dashboard con empresas, trabajadores e
+  historial on-chain, más alias locales.
+- **Cuentas de prueba:** por frase semilla, en `localStorage` o cifradas en
+  Supabase (opcional).
+- **Pausa de emergencia:** el contrato lee el NFT de Settings como reference
+  input; con el protocolo pausado no pasan cobros nuevos.
 
-| Host | Configuración |
+## Stack
+
+| Capa | Tecnología |
 |---|---|
-| **Vercel** | Framework: Astro. Build: `npm run build`. Output: `dist`. |
-| **Netlify** | Detecta `netlify.toml`. Build: `npm run build`. Publish: `dist`. |
-| **Cloudflare Pages** | Build: `npm run build`. Output: `dist`. |
-| **Cualquiera** | `npm ci && npm run build` y servir `dist/`. |
+| Web | Astro 7 + React 19 + Tailwind CSS 4 |
+| Cardano | Mesh SDK 2 (`@meshsdk/core`, `@meshsdk/core-cst`) |
+| Contrato | Aiken (blueprint CIP-57 embebido) |
+| Provider | Koios público vía proxy mismo-origen; Blockfrost o Demeter opcionales |
+| Vault opcional | Supabase Auth + Postgres con RLS; cifrado en el navegador |
+| Tests | Vitest 5 + Testing Library; Playwright 1.66 |
+| Deploy | Vercel (también Netlify o cualquier host estático) |
 
-Variables de entorno a cargar en el panel del host (las mismas de
-`.env.example`):
+## Quick start
 
-```
-PUBLIC_PROVIDER=koios
-PUBLIC_KOIOS_URL=/api/koios
-PUBLIC_SETTINGS_POLICY_ID=...
-PUBLIC_SETTINGS_TOKEN_NAME=settings
-PUBLIC_SETTINGS_ADDRESS=addr_test1...
-PUBLIC_TREASURY_ADDRESS=addr_test1...
-PUBLIC_FEE_BPS=30
-PUBLIC_ADMIN_ADDRESSES=addr_test1...
-```
-
-`PUBLIC_KOIOS_URL` apunta a un proxy mismo-origen (`/api/koios`): Koios público no manda
-`Access-Control-Allow-Origin` en los GET, así que el navegador lo bloquea. Vercel lo
-resuelve con `vercel.json` y Netlify con `netlify.toml`; en `astro dev` lo hace Vite.
-En un host genérico hay que proxear ese path o apuntar la variable a la URL directa.
-
-`PUBLIC_KOIOS_TOKEN` es opcional: sube el rate limit del provider público.
-
-### Local
+Requisitos: **Node.js >= 22.23.4** y npm.
 
 ```bash
 npm ci
-npm run dev        # http://localhost:4321
-npm run build
-npm run typecheck
+cp .env.example .env      # completar los valores de preprod
+npm run dev               # http://localhost:4321
 ```
 
-### Vault de cuentas de prueba (opcional)
-
-Las cuentas de prueba se pueden guardar cifradas en Supabase. El servidor solo
-almacena ciphertext: el navegador cifra con Argon2id + AES-256-GCM y la
-passphrase nunca se envía.
-
-1. Creá un proyecto en https://supabase.com.
-2. En el SQL Editor, ejecutá `supabase/schema.sql`.
-3. En Authentication → URL Configuration, agregá el Site URL y los Redirect URLs
-   (`https://<tu-app>/app` y `http://localhost:4321/app`).
-4. Copiá Project URL y anon public key desde Project Settings → API.
-5. Cargá `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en Vercel y en `.env`.
-
-El acceso es por magic link (email). La passphrase del vault se pide después de
-entrar y no se guarda en ningún lado.
-
-## El blueprint
-
-`blueprint/plutus.json` es el CIP-57 compilado del validador `stream`. El
-`prebuild` lo embebe en `src/lib/cardano/blueprint.generated.ts`, así la app
-deriva la dirección del script sin leer archivos en runtime.
-
-Si cambia el contrato, se regenera en el repo de contratos y se copia acá:
+El proyecto usa el modo background de Astro para el servidor de desarrollo:
 
 ```bash
-# en el proyecto principal
-just build-on-chain
-cp blueprint/plutus.json ../caudal-app/blueprint/plutus.json
+npx astro dev --background
+npx astro dev status
+npx astro dev logs
+npx astro dev stop
 ```
 
-## Qué es real
+Verificación completa:
 
-Todo lo que muestra la app sale de preprod: streams, saldos, datums y estado de
-pausa. Las acciones firman con la wallet del usuario; el frontend no guarda
-claves.
-
-- Login: la wallet es la identidad. No hay usuario ni contraseña.
-- Admin: la dirección está en `PUBLIC_ADMIN_ADDRESSES`.
-- Empresa: cualquier wallet puede abrir streams.
-- Trabajador: la wallet es destinataria de algún stream.
-
-## Estructura
-
+```bash
+npm run typecheck
+npm run test
+npm run test:coverage
+npm run test:e2e
+npm run build
 ```
-src/
-├── components/AppShell.tsx   # login, roles y panel
-├── layouts/Layout.astro
-├── lib/
-│   ├── app/                  # modelo, sesión/roles, store de streams
-│   └── cardano/              # config, scripts, cadena y transacciones
-├── pages/{index,app}.astro
-└── styles/global.css
-blueprint/plutus.json         # CIP-57 del validador stream
-scripts/bundle-blueprint.mjs  # blueprint -> módulo TS
+
+## Variables de entorno
+
+Todas las variables `PUBLIC_*` se embeben en el bundle **en tiempo de build**.
+Cambiarlas exige rebuild y redeploy. La tabla completa, los providers y el
+proxy de Koios están en [`docs/operations.md`](docs/operations.md).
+
+Resumen:
+
+| Variable | Obligatoria | Para qué |
+|---|---|---|
+| `PUBLIC_PROVIDER` | No (`koios`) | `koios`, `blockfrost` o `demeter` |
+| `PUBLIC_KOIOS_URL` | No (`/api/koios`) | Proxy mismo-origen a Koios |
+| `PUBLIC_SETTINGS_POLICY_ID` | Sí | Policy del NFT de Settings |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`) | Asset name **legible** del NFT; la app lo pasa a hex |
+| `PUBLIC_SETTINGS_ADDRESS` | Recomendada | Leer el flag de pausa |
+| `PUBLIC_TREASURY_ADDRESS` | Sí | Tesorería que cobra la comisión |
+| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en puntos básicos |
+| `PUBLIC_ADMIN_ADDRESSES` | No | Direcciones con rol admin, separadas por coma |
+| `PUBLIC_SUPABASE_URL` | No | Vault cifrado de cuentas |
+| `PUBLIC_SUPABASE_ANON_KEY` | No | Clave pública de Supabase |
+
+`PUBLIC_FEE_BPS` quedó **deprecada**: el contrato de esta versión se deriva con
+`fee_bps = 0` y la comisión se cobra al crear la stream.
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Astro dev en `http://localhost:4321` |
+| `npm run build` | Build estático en `dist/` (embebe el blueprint) |
+| `npm run preview` | Sirve el build local |
+| `npm run typecheck` | `astro check` |
+| `npm run test` | Vitest, una pasada |
+| `npm run test:watch` | Vitest en watch |
+| `npm run test:coverage` | Vitest + cobertura V8 |
+| `npm run test:e2e` | Playwright (desktop + mobile) |
+| `npm run test:e2e:ui` | Playwright UI |
+| `npm run bundle-blueprint` | `blueprint/plutus.json` → `src/lib/cardano/blueprint.generated.ts` |
+
+`predev` y `prebuild` ejecutan `bundle-blueprint` automáticamente.
+
+## Documentación
+
+- [`docs/README.md`](docs/README.md) — índice.
+- [`docs/architecture.md`](docs/architecture.md) — sistema, módulos, roles,
+  flujos, fee y seguridad.
+- [`docs/user-guide.md`](docs/user-guide.md) — uso de la landing y de la app.
+- [`docs/on-chain.md`](docs/on-chain.md) — validador, datum, Settings,
+  direcciones y parámetros.
+- [`docs/operations.md`](docs/operations.md) — setup, env, providers, Supabase,
+  deploy y troubleshooting.
+- [`docs/testing.md`](docs/testing.md) — estrategia de tests, cobertura y CI.
+- [`docs/glossary.md`](docs/glossary.md) — glosario de términos.
+- [`docs/roadmap.md`](docs/roadmap.md) — lo que falta, por prioridad y sin
+  fechas.
+
+## Estado actual y límites
+
+- Opera **solo en preprod**. No hay selector de red ni soporte mainnet.
+- La comisión de creación la aplica **la app**: crear es permissionless y el
+  contrato no valida la transacción de apertura.
+- La dirección actual del script (`ac17b162…`) es la del despliegue con fee 0
+  por cobro. Las streams creadas contra la dirección anterior
+  (`3c821678…`) no aparecen en la app.
+- El dashboard admin deriva empresas y trabajadores de las streams **activas**;
+  el historial completo de cierres está en la solapa Actividad.
+- Los alias del admin son locales a cada navegador.
+- Koios público tiene rate limits; la app no implementa reintentos con backoff.
+
+## Repositorio principal
+
+```text
+Brigada_Hackathon_DevX/
+├── on-chain/    # validadores Aiken y tests
+├── off-chain/   # CLI de Settings y gift cards
+└── frontend/    # este proyecto (copia desplegable)
 ```
+
+Para cambiar el contrato: compilar y testear en `on-chain/`, copiar
+`blueprint/plutus.json` a este repo y rebuild. Para cambiar la instancia de
+Settings: usar el CLI de `off-chain/` y actualizar las variables
+`PUBLIC_SETTINGS_*`. Ver [`docs/operations.md`](docs/operations.md).

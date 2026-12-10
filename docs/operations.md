@@ -1,0 +1,265 @@
+# Operaciones
+
+## 1. Requisitos
+
+- Node.js **>= 22.23.4**
+- npm
+- Una wallet CIP-30 en **preprod** (Lace o Eternl) para operar
+- tADA de preprod para fee/colateral ([faucet](https://docs.cardano.org/cardano-testnets/tools/faucet))
+
+## 2. Setup local
+
+```bash
+git clone https://github.com/marcoszinga94/caudal-app.git
+cd caudal-app
+npm ci
+cp .env.example .env
+# completar .env
+npm run dev
+```
+
+El proyecto usa el servidor de desarrollo en background:
+
+```bash
+npx astro dev --background
+npx astro dev status
+npx astro dev logs
+npx astro dev stop
+```
+
+Sin `--background`, Astro puede auto-fondearse a background cuando detecta un
+agente. Playwright fuerza el modo foreground con `ASTRO_DEV_BACKGROUND=1`.
+
+Build y preview:
+
+```bash
+npm run build
+npm run preview
+```
+
+`predev` y `prebuild` ejecutan `bundle-blueprint` y regeneran
+`src/lib/cardano/blueprint.generated.ts`.
+
+## 3. Variables de entorno
+
+Todas las `PUBLIC_*` se **inlinean en build**. Cambiar una variable en el host
+no alcanza: hay que redeployar.
+
+| Variable | Obligatoria | Default | Descripción |
+|---|---|---|---|
+| `PUBLIC_PROVIDER` | No | `koios` | `koios`, `blockfrost` o `demeter`. |
+| `PUBLIC_BLOCKFROST_PROJECT_ID` | Si `provider=blockfrost` | — | Project ID de Blockfrost. |
+| `PUBLIC_DEMETER_API_KEY` | Si `provider=demeter` | — | API key de Demeter. |
+| `PUBLIC_KOIOS_URL` | No | `/api/koios` | URL absoluta o path del proxy. |
+| `PUBLIC_KOIOS_TOKEN` | No | — | Reservada: el provider público actual **no** la usa. |
+| `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
+| `PUBLIC_SETTINGS_ADDRESS` | Recomendada | — | Para leer la pausa. Sin esto, `paused = null`. |
+| `PUBLIC_TREASURY_ADDRESS` | Sí | — | Dirección que cobra la comisión. |
+| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps. |
+| `PUBLIC_ADMIN_ADDRESSES` | No | — | Direcciones admin separadas por coma. |
+| `PUBLIC_SUPABASE_URL` | No | — | Vault cifrado (opcional). |
+| `PUBLIC_SUPABASE_ANON_KEY` | No | — | Clave pública de Supabase. |
+
+`PUBLIC_FEE_BPS` quedó **deprecada**. El script se deriva siempre con
+`fee_bps = 0`; la comisión se cobra al crear.
+
+### Qué cambia la dirección del script
+
+| Cambio | ¿Cambia el script? |
+|---|---|
+| Blueprint / validador Aiken | Sí |
+| `PUBLIC_SETTINGS_POLICY_ID` | Sí |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | Sí |
+| `PUBLIC_TREASURY_ADDRESS` | Sí (también cambia el destino de la comisión) |
+| `PUBLIC_SETTINGS_ADDRESS` | No (solo lectura de pausa) |
+| `PUBLIC_CREATE_FEE_BPS` | No (solo output de comisión) |
+| `PUBLIC_ADMIN_ADDRESSES` | No |
+
+Si cambia la dirección, las streams viejas quedan en la dirección anterior y
+dejan de verse en la app. Para el demo hay que recrearlas.
+
+## 4. Providers y proxy de Koios
+
+Koios público no manda CORS en los GET, así que el navegador no puede llamarlo
+directo. La app usa un proxy **mismo-origen**:
+
+- `astro dev` / `astro preview`: proxy de Vite en `astro.config.mjs`.
+- Vercel: rewrite en `vercel.json`.
+- Netlify: redirect en `netlify.toml`.
+- Otro host: proxear `/api/koios/*` a
+  `https://preprod.koios.rest/api/v1/*`, o apuntar `PUBLIC_KOIOS_URL` a una URL
+  absoluta con CORS.
+
+`PublicKoiosProvider` extiende `KoiosProvider` y elimina el header
+`Authorization: Bearer undefined` que Mesh agrega con el constructor de URL.
+
+### Blockfrost / Demeter
+
+```env
+PUBLIC_PROVIDER=blockfrost
+PUBLIC_BLOCKFROST_PROJECT_ID=preprod...
+```
+
+```env
+PUBLIC_PROVIDER=demeter
+PUBLIC_DEMETER_API_KEY=...
+```
+
+En ambos casos no hace falta el proxy. La app usa `BlockfrostProvider` con la
+URL de preprod correspondiente.
+
+`PUBLIC_KOIOS_TOKEN` está en `config` pero no se aplica al provider público; para
+rate limits conviene Blockfrost/Demeter o un Koios con token propio (requiere
+cambio de código).
+
+## 5. Supabase (opcional)
+
+1. Crear un proyecto en <https://supabase.com>.
+2. Ejecutar [`supabase/schema.sql`](../supabase/schema.sql) en el SQL Editor.
+3. En Authentication → URL Configuration, agregar:
+   - Site URL: `https://<tu-app>`
+   - Redirect URLs: `https://<tu-app>/app` y `http://localhost:4321/app`
+4. Copiar Project URL y anon public key.
+5. Cargar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` y redeployar.
+
+El esquema crea:
+
+- `vaults` (salt, verifier, verifier_iv) por usuario;
+- `vault_accounts` (label, ciphertext, iv) por cuenta;
+- RLS por `auth.uid() = user_id`;
+- trigger `touch_updated_at`.
+
+Cifrado: Argon2id (3 iteraciones, 64 MiB, 1 lane) → clave de 32 bytes →
+AES-256-GCM. Salt de 16 bytes, IV de 12 bytes. La passphrase nunca se envía.
+
+Si Supabase no está configurado, la sección “Cuentas en la nube” no se muestra.
+
+## 6. Blueprint
+
+`blueprint/plutus.json` es el CIP-57 del validador `stream`.
+`scripts/bundle-blueprint.mjs` lo convierte en un módulo TS para que la app
+derive la dirección sin leer archivos en runtime.
+
+Actualizar:
+
+```bash
+# en Brigada_Hackathon_DevX
+just -f on-chain/Justfile build        # compila y copia a blueprint/
+aiken check
+
+# en caudal-app
+cp ../Brigada_Hackathon_DevX/blueprint/plutus.json blueprint/plutus.json
+npm run build
+```
+
+## 7. Deploy
+
+### Vercel
+
+- Framework: Astro.
+- Build: `npm run build`.
+- Output: `dist`.
+- Rewrite de `/api/koios` en `vercel.json`.
+- Cargar todas las `PUBLIC_*` en Project Settings → Environment Variables.
+- Deploy automático en cada push a `main`.
+
+### Netlify
+
+- Detecta `netlify.toml`.
+- Build: `npm run build`; publish: `dist`.
+- Redirect de `/api/koios`.
+- Cargar las `PUBLIC_*` en Site Settings → Environment.
+
+### Cloudflare Pages / host genérico
+
+- Build: `npm run build`; output: `dist`.
+- Configurar el proxy `/api/koios` o usar una URL absoluta con CORS.
+- Cargar las `PUBLIC_*` en el panel.
+
+La app es **estática**: no hay servidor Node en producción. El único “backend”
+es el proxy de Koios y, opcionalmente, Supabase.
+
+## 8. Instancia de Settings
+
+La instancia de Settings se despliega desde el proyecto principal:
+
+```bash
+cd Brigada_Hackathon_DevX
+just -f off-chain/Justfile settings-init   # pause_protocol = false
+just -f off-chain/Justfile pause
+just -f off-chain/Justfile unpause
+```
+
+El CLI imprime:
+
+```text
+PUBLIC_SETTINGS_POLICY_ID=...
+PUBLIC_SETTINGS_ADDRESS=...
+PUBLIC_SETTINGS_TOKEN_NAME=73657474696e6773
+```
+
+Ojo: el CLI imprime el token name en **hex**. En el frontend
+`PUBLIC_SETTINGS_TOKEN_NAME` se espera **legible** (`settings`); el código lo
+convierte a hex. Si pegás el hex, se codifica dos veces y cambia la dirección
+del script. La pausa es un `propose` +
+`apply` firmado por la key admin; el delay mínimo se define al inicializar.
+
+## 9. Parámetros actuales
+
+| Elemento | Valor |
+|---|---|
+| Stream script | `addr_test1wzkp0vtz9sk0v865sxsgy89yav9yagm9642zhs4sujt9atspv4qew` |
+| Stream hash | `ac17b1622c2cf61f5481a0821ca4eb0a4ea365d5542bc2b0e4965eae` |
+| Settings policy | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` |
+| Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg` |
+| Tesorería | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
+| Comisión | 0,75 % al abrir |
+| Fee por cobro | 0 |
+| Red | preprod |
+
+El deploy de referencia es <https://caudalapp.vercel.app>.
+
+## 10. Checklist de demo
+
+1. Wallet de empresa con tADA de preprod (>= 10 ADA + comisión).
+2. Wallet de trabajador con tADA para fee/colateral (>= 10 ADA).
+3. Crear una stream de 600 ADA a 30 días.
+4. Ver la comisión de 4,50 ADA en tesorería.
+5. Como trabajador, ver el saldo devengándose y cobrar.
+6. Como empresa, cancelar y mostrar el reembolso.
+7. Como admin, abrir Empresas, Trabajadores y Actividad.
+8. Pausar desde el CLI y mostrar que el cobro se bloquea.
+9. Reanudar con `unpause`.
+
+## 11. Troubleshooting
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| “Falta configurar la app” | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar. |
+| Koios 403 | Header `Authorization` con token undefined | El provider lo elimina; revisar URL/proxy. |
+| CORS en host propio | Falta proxy `/api/koios` | Configurar rewrite/redirect. |
+| 429 / “red saturada” | Rate limit de Koios | Esperar, bajar frecuencia o usar Blockfrost/Demeter. |
+| “La wallet está en mainnet” | Wallet en red incorrecta | Cambiar a preprod. |
+| “No UTxOs” / sin colateral | Wallet vacía o un solo UTxO | Fondear; la app separa 5 ADA si hay ~8. |
+| “No pudimos preparar la wallet” | El split no se incluyó a tiempo | Esperar y reintentar. |
+| “Monto muy chico” | Output bajo min-UTxO | Esperar más devengado. |
+| “Queda menos del mínimo para continuar” | La continuación quedaría < 1,5 ADA | Cobrar antes o cancelar. |
+| “No encontré el UTxO de Settings” | Settings no desplegado o env viejo | Correr `settings-init` y actualizar env. |
+| Cobro deshabilitado | Protocolo pausado | `unpause` desde el CLI. |
+| Streams viejas no aparecen | Dirección de script anterior | Recrear contra la dirección nueva. |
+| El admin no ve el dashboard | Rol inicial “empresa” | Elegir la solapa **Admin**. |
+| El link de Supabase expira | Magic link vencido | Pedir uno nuevo. |
+| “Contraseña del vault incorrecta” | Passphrase distinta | No se puede recuperar; crear otro vault. |
+| E2E falla al iniciar el server | Astro en background | Playwright usa `ASTRO_DEV_BACKGROUND=1`. |
+| Cambio de env no impacta | `PUBLIC_*` inlineadas en build | Rebuild/redeploy. |
+
+## 12. Seguridad operativa
+
+- No commitear `.env`.
+- No usar frases de mainnet en las cuentas de prueba.
+- Las cuentas locales quedan en texto plano en `localStorage`; las de la nube,
+  cifradas.
+- `PUBLIC_ADMIN_ADDRESSES` y las direcciones on-chain son públicas.
+- El vault depende de Supabase Auth + RLS; sin RLS correcta, no usarlo.
+- La comisión de creación es app-enforced; no es una garantía del contrato.

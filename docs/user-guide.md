@@ -1,0 +1,186 @@
+# Guía de uso
+
+## 1. Landing (`/`)
+
+- **Hero:** propuesta de valor, CTA **Abrir la app** y acceso a **Ver cómo
+  funciona**.
+- **Tres pasos:** la empresa abre la stream, el saldo se devenga solo, el
+  trabajador cobra cuando quiere.
+- **Garantías:** nunca paga de más, no se cobra dos veces, la pausa se respeta.
+- **Preguntas frecuentes:** cancelación, doble cobro, pausa y estado en Cardano.
+- En mobile, el menú se abre con el botón de hamburguesa; en desktop hay links
+  directos a las secciones.
+
+## 2. Login (`/app`)
+
+### 2.1 Wallet CIP-30
+
+1. Abrí [Lace](https://www.lace.io) o [Eternl](https://eternl.io) en **preprod**.
+2. Entrá a `/app` y elegí la wallet detectada.
+3. La cuenta se elige en el popup de la wallet.
+4. La app rechaza una wallet en mainnet.
+
+La wallet es la identidad: no hay usuario ni contraseña. Si cambiás de cuenta,
+salí y volvé a conectar.
+
+### 2.2 Cuentas de prueba en este navegador
+
+- **Agregar** → nombre + frase semilla de 12 o 24 palabras.
+- Se guardan en `localStorage` **en texto plano**.
+- Sirven para alternar admin/empresa/trabajador sin pasar por el popup.
+- **Usalas solo en preprod. Nunca una frase de mainnet ni una wallet con fondos
+  reales.**
+- Se pueden editar y borrar con los íconos de lápiz y papelera.
+
+### 2.3 Cuentas en la nube (opcional)
+
+Si el proyecto tiene Supabase configurado:
+
+1. Ingresá tu email y pedí el **link de acceso**.
+2. Abrí el link en el mismo dispositivo.
+3. La primera vez, la passphrase del vault lo crea; después se pide para
+   desbloquearlo.
+4. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
+   locales.
+
+El servidor guarda solo ciphertext; la passphrase nunca se envía. Si se olvida,
+las cuentas no se pueden recuperar.
+
+## 3. Roles
+
+La app deriva los permisos de la wallet y de la cadena:
+
+| Rol | Quién lo ve | Qué puede hacer |
+|---|---|---|
+| **Empresa** | Cualquier wallet, salvo que sea trabajadora | Abrir streams y cancelarlas |
+| **Trabajador** | Wallet destinataria de alguna stream | Ver y cobrar lo devengado |
+| **Admin** | Wallet en `PUBLIC_ADMIN_ADDRESSES` | Ver el protocolo completo y el dashboard |
+
+Las solapas **Admin / Empresa / Trabajador** aparecen arriba del panel. La app
+abre la primera disponible. Si sos admin y no tenés streams, puede abrir como
+**Empresa**: elegí **Admin** a mano para ver el dashboard.
+
+## 4. Empresa: abrir una stream
+
+1. Elegí la solapa **Empresa**.
+2. Completá:
+   - **Dirección del trabajador** (`addr_test1…`).
+   - **Monto total (ADA)**: mínimo 10 ADA.
+   - **Duración (días)**: 1 a 365.
+3. Revisá la **Comisión de apertura**: 0,75 % del monto, con un mínimo de 1,5
+   ADA. Si el monto es chico, la app muestra “sin cargo”.
+4. **Abrir stream** → la wallet firma y envía.
+5. La stream aparece en la lista con el monto, el progreso y el tiempo
+   restante.
+
+La empresa paga el monto **más** la comisión. El monto queda bloqueado en el
+script; la comisión va a tesorería.
+
+### Cancelar
+
+En la tarjeta de la stream, **Cancelar**:
+
+- solo la puede firmar la empresa;
+- el trabajador recibe lo devengado hasta ese segundo;
+- el resto vuelve a la empresa como cambio;
+- no queda estado abierto.
+
+## 5. Trabajador: cobrar
+
+1. Elegí la solapa **Trabajador**.
+2. La tarjeta muestra **Disponible** (lo devengado menos lo ya cobrado) y
+   **Cobrar X ADA**.
+3. El botón se habilita cuando hay al menos **1,5 ADA** disponibles y el
+   protocolo no está pausado.
+4. Al cobrar, la wallet firma; el pago va a tu dirección y el resto sigue
+   corriendo en el script.
+5. Si el protocolo está pausado, la tarjeta muestra el aviso y el botón queda
+   deshabilitado.
+
+Notas:
+
+- El cobro no tiene comisión: recibís el 100 % de lo devengado.
+- Si faltan menos de 1,5 ADA para el mínimo, la tarjeta indica cuánto falta.
+- El último tramo puede quedar por debajo del mínimo de continuación; en ese
+  caso conviene cobrar antes o coordinar la cancelación con la empresa.
+
+## 6. Admin: panel y dashboard
+
+### 6.1 Panel del protocolo
+
+Muestra:
+
+- **Dirección del script** (con botón para copiar).
+- **Comisión**: 0,75 % al abrir.
+- **Tesorería**.
+- **Pausa**: `activo`, `pausado` o `desconocida`.
+- **Actualizar** para releer la cadena.
+
+La pausa se cambia desde el CLI del proyecto principal, no desde la app:
+
+```bash
+just -f off-chain/Justfile pause
+just -f off-chain/Justfile unpause
+```
+
+### 6.2 Dashboard
+
+Debajo del panel principal aparecen tres solapas:
+
+**Empresas**
+
+- Una tarjeta por `sender` con streams, activas, trabajadores, bloqueado,
+  cobrado y rango de fechas.
+- **Ver trabajadores** despliega la tabla de trabajadores de esa empresa.
+
+**Trabajadores**
+
+- Una sección por empresa con la tabla de sus trabajadores: streams, activas,
+  total, cobrado y vencimiento.
+
+**Actividad**
+
+- Historial on-chain de la dirección actual del script.
+- Columnas: fecha, acción (Apertura/Cobro/Cierre), empresa, trabajador, total,
+  acumulado, restante, fee y link a Cardanoscan.
+- **Actualizar** relee; **Cargar más** pide otra página de 25.
+- Los cierres muestran fecha y transacción, pero no empresa/trabajador (el
+  datum está en la entrada gastada).
+
+### 6.3 Alias
+
+- El lápiz al lado de una empresa o trabajador permite ponerle un nombre.
+- Se guarda en `localStorage` (`caudal:aliases`) de **ese navegador**.
+- El alias se aplica en todas las solapas; no se comparte entre admins.
+
+## 7. Errores frecuentes
+
+| Mensaje | Causa / solución |
+|---|---|
+| “La wallet está en mainnet…” | Cambiá Lace/Eternl a preprod. |
+| “No encontramos la wallet…” | Instalá Lace/Eternl y recargá. |
+| “La wallet no tiene tADA…” | Pedí tADA del [faucet de preprod](https://docs.cardano.org/cardano-testnets/tools/faucet). |
+| “La wallet necesita al menos ~8 tADA…” | Fondear para separar colateral y fee. |
+| “No pudimos preparar la wallet todavía…” | Esperá unos segundos y reintentá. |
+| “Todavía no hay suficiente devengado…” | Esperá a superar el mínimo de 1,5 ADA. |
+| “Queda menos del mínimo de ADA para continuar…” | Cobrá antes de que termine la stream. |
+| “El contrato rechazó la operación…” | Reintentá; si persiste, revisá pausa/estado. |
+| “La red no aceptó la transacción…” | Recargá y reintentá; puede ser UTxO ya gastado. |
+| “El servicio de la red está saturado…” | Rate limit de Koios; esperá. |
+| “Cancelaste la firma en la wallet.” | Volvé a intentar y firmá. |
+| “No encontré el UTxO de Settings…” | Falta desplegar Settings en esa red. |
+| “El link de acceso no es válido o expiró.” | Pedí un link nuevo. |
+| “La contraseña del vault no es correcta.” | Revisá la passphrase; no se puede recuperar. |
+
+Si una operación falla, el panel muestra un mensaje accionable y, para errores
+de streams, **Detalle técnico** con la causa completa.
+
+## 8. Consejos para el demo
+
+1. Fondear la wallet de empresa con tADA de preprod.
+2. Crear una stream de **600 ADA a 30 días** (comisión 4,50 ADA).
+3. Conectar la wallet del trabajador y mostrar el saldo devengándose.
+4. Cobrar una parte y mostrar que el resto sigue corriendo.
+5. Volver como empresa y cancelar; mostrar el reembolso.
+6. Entrar como admin y mostrar empresas, trabajadores y actividad.
+7. Pausar el protocolo desde el CLI y mostrar que el cobro se bloquea.
