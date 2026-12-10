@@ -25,6 +25,7 @@ Variables de entorno a cargar en el panel del host (las mismas de
 
 ```
 PUBLIC_PROVIDER=koios
+PUBLIC_KOIOS_URL=/api/koios
 PUBLIC_SETTINGS_POLICY_ID=...
 PUBLIC_SETTINGS_TOKEN_NAME=settings
 PUBLIC_SETTINGS_ADDRESS=addr_test1...
@@ -32,6 +33,11 @@ PUBLIC_TREASURY_ADDRESS=addr_test1...
 PUBLIC_FEE_BPS=30
 PUBLIC_ADMIN_ADDRESSES=addr_test1...
 ```
+
+`PUBLIC_KOIOS_URL` apunta a un proxy mismo-origen (`/api/koios`): Koios público no manda
+`Access-Control-Allow-Origin` en los GET, así que el navegador lo bloquea. Vercel lo
+resuelve con `vercel.json` y Netlify con `netlify.toml`; en `astro dev` lo hace Vite.
+En un host genérico hay que proxear ese path o apuntar la variable a la URL directa.
 
 `PUBLIC_KOIOS_TOKEN` es opcional: sube el rate limit del provider público.
 

@@ -40,14 +40,23 @@ class PublicKoiosProvider extends KoiosProvider {
 
 let provider: ChainProvider | null = null;
 
+/** URL misma-origen del proxy cuando `PUBLIC_KOIOS_URL` es relativa (p. ej. `/api/koios`). */
+function koiosBaseUrl(): string {
+  if (!config.koiosUrl.startsWith("/")) return config.koiosUrl;
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  return `${origin}${config.koiosUrl}`;
+}
+
 export function getProvider(): ChainProvider {
   if (provider) return provider;
 
   if (config.provider === "koios") {
     // Koios público no necesita key; el token opcional sube el rate limit.
+    // La URL puede ser relativa para pasar por el proxy del host y evitar CORS.
+    const url = koiosBaseUrl();
     provider = config.koiosToken
-      ? new KoiosProvider("preprod", config.koiosToken)
-      : new PublicKoiosProvider(config.koiosUrl);
+      ? new KoiosProvider(url, config.koiosToken)
+      : new PublicKoiosProvider(url);
   } else if (config.provider === "demeter") {
     if (!config.demeterKey) {
       throw new Error("Falta PUBLIC_DEMETER_API_KEY en el .env del frontend.");

@@ -13,6 +13,27 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // `/api/koios` es un proxy mismo-origen a Koios. En Vercel lo resuelve
+    // `vercel.json`; acá cubrimos `astro dev` y `astro preview` para que el
+    // navegador nunca hable cross-origin con Koios (que no manda CORS en GET).
+    server: {
+      proxy: {
+        "/api/koios": {
+          target: "https://preprod.koios.rest/api/v1",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/koios/, ""),
+        },
+      },
+    },
+    preview: {
+      proxy: {
+        "/api/koios": {
+          target: "https://preprod.koios.rest/api/v1",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/koios/, ""),
+        },
+      },
+    },
     // @meshsdk/core asume globals de Node en el bundle del navegador.
     // `src/lib/polyfills.ts` completa Buffer antes de evaluar Mesh.
     resolve: {

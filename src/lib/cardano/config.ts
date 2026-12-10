@@ -25,7 +25,7 @@ export const config = {
   blockfrostKey: text("PUBLIC_BLOCKFROST_PROJECT_ID"),
   demeterKey: text("PUBLIC_DEMETER_API_KEY"),
   koiosToken: text("PUBLIC_KOIOS_TOKEN"),
-  koiosUrl: text("PUBLIC_KOIOS_URL", "https://preprod.koios.rest/api/v1"),
+  koiosUrl: text("PUBLIC_KOIOS_URL", "/api/koios"),
   settingsPolicyId: text("PUBLIC_SETTINGS_POLICY_ID"),
   settingsTokenName: text("PUBLIC_SETTINGS_TOKEN_NAME", "settings"),
   settingsAddress: text("PUBLIC_SETTINGS_ADDRESS"),

@@ -2,6 +2,13 @@
   command = "npm run build"
   publish = "dist"
 
+# Proxy mismo-origen a Koios. Vercel lo configura en vercel.json.
+[[redirects]]
+  from = "/api/koios/*"
+  to = "https://preprod.koios.rest/api/v1/:splat"
+  status = 200
+  force = true
+
 [build.environment]
   NODE_VERSION = "22"
 
