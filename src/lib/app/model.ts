@@ -6,6 +6,10 @@ import type { UTxO } from "@meshsdk/core";
 export const LOVELACE = 1_000_000;
 export const DAY_MS = 86_400_000;
 
+// Colchón sobre el min-UTxO (~0,97 ADA) para los outputs de pago: por debajo
+// de esto el ledger rechaza la salida y el cobro no se puede construir.
+export const MIN_PAYOUT_LOVELACE = 1_500_000;
+
 export type ViewStream = {
   id: string;
   sender: string;

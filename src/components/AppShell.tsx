@@ -18,6 +18,7 @@ import {
   feeLovelace,
   formatAda,
   formatDuration,
+  MIN_PAYOUT_LOVELACE,
   progress,
   toLovelace,
   type ViewStream,
@@ -559,6 +560,7 @@ function StreamCard(props: {
     props.role === "trabajador" &&
     stream.status === "active" &&
     available > 0 &&
+    available - fee >= MIN_PAYOUT_LOVELACE &&
     !props.paused &&
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
@@ -638,6 +640,13 @@ function StreamCard(props: {
           ) : null}
         </div>
       </div>
+
+      {props.role === "trabajador" && available > 0 && available - fee < MIN_PAYOUT_LOVELACE ? (
+        <p className="mt-2 text-xs text-faint">
+          Mínimo para cobrar: {formatAda(MIN_PAYOUT_LOVELACE)} ADA. Faltan{" "}
+          {formatAda(MIN_PAYOUT_LOVELACE - (available - fee))} ADA.
+        </p>
+      ) : null}
 
       {props.role === "trabajador" && props.paused ? (
         <p className="mt-2 text-xs text-warn">Protocolo pausado: los cobros están bloqueados.</p>

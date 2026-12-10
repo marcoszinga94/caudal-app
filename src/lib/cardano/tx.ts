@@ -14,6 +14,7 @@ import {
 import { config, NETWORK } from "./config";
 import { accruedAt, feeFor, lovelaceOf, type ChainStream } from "./chain";
 import { getProvider } from "./chain";
+import { MIN_PAYOUT_LOVELACE } from "../app/model";
 import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
 
 // Construcción de las transacciones del protocolo. Cada función devuelve un
@@ -94,9 +95,14 @@ export async function claimStreamTx(
   const fee = feeFor(owed, config.feeBps);
   const toRecipient = owed - fee;
   const remaining = lovelaceOf(stream.utxo) - owed;
-  if (remaining > 0 && remaining < MIN_CONTINUATION) {
+  if (remaining < MIN_CONTINUATION) {
     throw new Error(
-      "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar más tarde.",
+      "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar un poco antes de que termine.",
+    );
+  }
+  if (toRecipient < MIN_PAYOUT_LOVELACE) {
+    throw new Error(
+      "Todavía no hay suficiente devengado: el pago tiene que superar el mínimo de 1,50 ADA.",
     );
   }
 
@@ -129,7 +135,11 @@ export async function claimStreamTx(
 
   if (fee > 0) {
     parts.push(
-      output({ address: config.treasuryAddress, value: { lovelace: BigInt(fee) }, label: "fee" }),
+      output({
+        address: config.treasuryAddress,
+        value: { lovelace: BigInt(Math.max(fee, MIN_PAYOUT_LOVELACE)) },
+        label: "fee",
+      }),
     );
   }
 
@@ -162,12 +172,20 @@ export async function cancelStreamTx(
 
   if (toRecipient > 0) {
     parts.push(
-      output({ address: recipientAddress, value: { lovelace: BigInt(toRecipient) }, label: "pay" }),
+      output({
+        address: recipientAddress,
+        value: { lovelace: BigInt(Math.max(toRecipient, MIN_PAYOUT_LOVELACE)) },
+        label: "pay",
+      }),
     );
   }
   if (fee > 0) {
     parts.push(
-      output({ address: config.treasuryAddress, value: { lovelace: BigInt(fee) }, label: "fee" }),
+      output({
+        address: config.treasuryAddress,
+        value: { lovelace: BigInt(Math.max(fee, MIN_PAYOUT_LOVELACE)) },
+        label: "fee",
+      }),
     );
   }
 
