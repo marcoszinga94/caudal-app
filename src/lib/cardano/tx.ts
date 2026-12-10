@@ -1,4 +1,5 @@
 import {
+  guard,
   mConStr0,
   mConStr1,
   output,
@@ -145,6 +146,7 @@ export async function claimStreamTx(
 
   const parts: TxPart[] = [
     validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
+    guard.pubKey({ keyHash: stream.recipient, label: "recipient" }),
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
@@ -201,6 +203,7 @@ export async function cancelStreamTx(
 
   const parts: TxPart[] = [
     validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
+    guard.pubKey({ keyHash: stream.sender, label: "sender" }),
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
