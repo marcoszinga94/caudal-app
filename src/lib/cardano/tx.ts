@@ -41,7 +41,13 @@ const EX_UNITS = { mem: 500_000, steps: 200_000_000 };
 // mismo instante para calcular lo devengado.
 const VALIDITY_WINDOW_MS = 15 * 60_000;
 
-const slotAlignedNow = (): number => Math.floor(Date.now() / 1000) * 1000;
+// El lower bound se corre un minuto al pasado: el validador congela "ahora" en
+// ese slot y así la transacción es válida apenas se envía, aunque el reloj del
+// navegador vaya unos segundos adelante del nodo.
+const VALIDITY_MARGIN_MS = 60_000;
+
+const slotAlignedNow = (): number =>
+  Math.floor((Date.now() - VALIDITY_MARGIN_MS) / 1000) * 1000;
 
 async function assertCanSpend(wallet: TxWallet): Promise<void> {
   const { utxos } = await builder().readPayer(wallet);
