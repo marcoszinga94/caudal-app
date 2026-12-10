@@ -11,10 +11,11 @@ import {
   type TxPart,
   type TxWallet,
   type UTxO,
+  type Utxo,
 } from "@meshsdk/core";
 
 import { config, NETWORK } from "./config";
-import { accruedAt, feeFor, lovelaceOf, type ChainStream } from "./chain";
+import { accruedAt, clearProviderCache, feeFor, lovelaceOf, type ChainStream } from "./chain";
 import { getProvider } from "./chain";
 import { MIN_PAYOUT_LOVELACE } from "../app/model";
 import { UserFacingError } from "../app/errors";
@@ -50,18 +51,77 @@ const VALIDITY_MARGIN_MS = 60_000;
 const slotAlignedNow = (): number =>
   Math.floor((Date.now() - VALIDITY_MARGIN_MS) / 1000) * 1000;
 
-async function assertCanSpend(wallet: TxWallet): Promise<void> {
-  const { utxos } = await builder().readPayer(wallet);
-  const isAdaOnly = (utxo: (typeof utxos)[number]): boolean =>
-    Object.entries(utxo.value).every(([unit, quantity]) => unit === "lovelace" || quantity === 0n);
-  const collateral = utxos.filter(
-    (utxo) => isAdaOnly(utxo) && (utxo.value.lovelace ?? 0n) >= 5_000_000n,
-  );
-  if (utxos.length < 2 || collateral.length === 0) {
+export type Progress = (message: string | null) => void;
+
+type StreamTxOptions = {
+  script?: StreamScript;
+  settingsUtxo?: UTxO;
+  onProgress?: Progress;
+};
+
+const isAdaOnly = (utxo: Utxo): boolean =>
+  Object.entries(utxo.value).every(([unit, quantity]) => unit === "lovelace" || quantity === 0n);
+
+const hasCollateral = (utxos: readonly Utxo[]): boolean =>
+  utxos.some((utxo) => isAdaOnly(utxo) && utxo.value.lovelace >= 5_000_000n);
+
+/**
+ * Un gasto de script necesita un UTxO para el colateral y otro para el fee.
+ * Si la wallet tiene uno solo, manda 5 ADA a su propia dirección para partir
+ * el UTxO y espera a que la transacción se incluya.
+ */
+async function prepareWallet(
+  wallet: TxWallet,
+  action: "claim" | "cancel",
+  onProgress?: Progress,
+): Promise<void> {
+  clearProviderCache();
+  const snapshot = await builder().readPayer(wallet);
+  if (snapshot.utxos.length >= 2 && hasCollateral(snapshot.utxos)) return;
+
+  const total = snapshot.utxos.reduce((sum, utxo) => sum + utxo.value.lovelace, 0n);
+  if (snapshot.utxos.length === 0 || total < 8_000_000n) {
     throw new UserFacingError(
-      "La wallet necesita al menos dos UTxOs: uno de 5 tADA para el colateral y otro para el fee. Mandale 5 tADA más y volvé a intentar.",
+      "La wallet necesita al menos ~8 tADA para separar el colateral del fee. Mandale tADA y volvé a intentar.",
     );
   }
+
+  onProgress?.(
+    action === "claim"
+      ? "Preparando tu wallet para recibir el contrato…"
+      : "Preparando la wallet para cancelar el contrato…",
+  );
+
+  const split = await builder().build(
+    [
+      output({
+        address: snapshot.changeAddress,
+        value: { lovelace: 5_000_000n },
+        label: "collateral",
+      }),
+    ],
+    { payer: wallet },
+  );
+  await split.sign();
+  try {
+    await split.submit();
+  } catch {
+    // Puede haber entrado igual; la inclusión de abajo decide.
+  }
+  try {
+    await split.awaitInclusion({ timeoutMs: 120_000, pollMs: 3_000 });
+  } catch {
+    // Si no la encontramos a tiempo, seguimos; el chequeo de abajo decide.
+  }
+  clearProviderCache();
+
+  const after = await builder().readPayer(wallet);
+  if (after.utxos.length < 2 || !hasCollateral(after.utxos)) {
+    throw new UserFacingError(
+      "No pudimos preparar la wallet todavía. Esperá unos segundos y volvé a intentar.",
+    );
+  }
+  onProgress?.("Wallet lista. Ahora se firma la operación…");
 }
 
 type DatumFields = {
@@ -120,11 +180,11 @@ export async function claimStreamTx(
   wallet: TxWallet,
   stream: ChainStream,
   recipientAddress: string,
-  script: StreamScript = streamScript(),
-  settingsUtxo?: UTxO,
+  options: StreamTxOptions = {},
 ): Promise<BuiltTx> {
-  const settings = settingsUtxo ?? (await requireSettingsUtxo());
-  await assertCanSpend(wallet);
+  const script = options.script ?? streamScript();
+  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
+  await prepareWallet(wallet, "claim", options.onProgress);
   const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
@@ -190,11 +250,11 @@ export async function cancelStreamTx(
   wallet: TxWallet,
   stream: ChainStream,
   recipientAddress: string,
-  script: StreamScript = streamScript(),
-  settingsUtxo?: UTxO,
+  options: StreamTxOptions = {},
 ): Promise<BuiltTx> {
-  const settings = settingsUtxo ?? (await requireSettingsUtxo());
-  await assertCanSpend(wallet);
+  const script = options.script ?? streamScript();
+  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
+  await prepareWallet(wallet, "cancel", options.onProgress);
   const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);

@@ -24,6 +24,7 @@ export type StreamStore = {
   pending: string | null;
   error: string | null;
   errorDetail: string | null;
+  progress: string | null;
   paused: boolean | null;
   scriptAddress: string | null;
   missing: string[];
@@ -79,6 +80,7 @@ export function useStreams(session: Session | null): StreamStore {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const [paused, setPaused] = useState<boolean | null>(null);
 
   const missing = missingConfig();
@@ -98,6 +100,7 @@ export function useStreams(session: Session | null): StreamStore {
     setPaused(null);
     setError(null);
     setErrorDetail(null);
+    setProgress(null);
   }, [session]);
 
   const clearError = useCallback((): void => {
@@ -233,6 +236,7 @@ export function useStreams(session: Session | null): StreamStore {
       if (!session) return;
       setPending(stream.id);
       clearError();
+      setProgress(null);
       const before = snapshotIds();
       try {
         if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
@@ -248,15 +252,21 @@ export function useStreams(session: Session | null): StreamStore {
             withdrawn: stream.withdrawn,
           },
           session.address,
+          { onProgress: setProgress },
         );
+        setProgress("Firmando el cobro…");
         await built.sign();
+        setProgress("Enviando la transacción…");
         await built.submit();
+        setProgress(null);
         clearProviderCache();
         await refresh();
       } catch (err) {
+        setProgress(null);
         await handleSubmitError(err, before);
       } finally {
         setPending(null);
+        setProgress(null);
       }
     },
     [session, refresh, snapshotIds, handleSubmitError, clearError],
@@ -267,6 +277,7 @@ export function useStreams(session: Session | null): StreamStore {
       if (!session) return;
       setPending(stream.id);
       clearError();
+      setProgress(null);
       const before = snapshotIds();
       try {
         if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
@@ -282,15 +293,21 @@ export function useStreams(session: Session | null): StreamStore {
             withdrawn: stream.withdrawn,
           },
           await recipientPaymentAddress(stream.recipient),
+          { onProgress: setProgress },
         );
+        setProgress("Firmando la cancelación…");
         await built.sign();
+        setProgress("Enviando la transacción…");
         await built.submit();
+        setProgress(null);
         clearProviderCache();
         await refresh();
       } catch (err) {
+        setProgress(null);
         await handleSubmitError(err, before);
       } finally {
         setPending(null);
+        setProgress(null);
       }
     },
     [session, refresh, snapshotIds, handleSubmitError, clearError],
@@ -303,6 +320,7 @@ export function useStreams(session: Session | null): StreamStore {
     pending,
     error,
     errorDetail,
+    progress,
     paused,
     scriptAddress,
     missing,

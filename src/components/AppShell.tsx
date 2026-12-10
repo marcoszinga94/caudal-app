@@ -285,6 +285,19 @@ export default function AppShell() {
         </div>
       ) : null}
 
+      {store.progress ? (
+        <p
+          className="mt-6 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent"
+          role="status"
+        >
+          <span
+            className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent"
+            aria-hidden="true"
+          ></span>
+          {store.progress}
+        </p>
+      ) : null}
+
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
           <p className="text-xs text-faint">Disponible ahora</p>
