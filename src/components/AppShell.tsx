@@ -3,7 +3,14 @@ import "../lib/polyfills";
 
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { deserializeAddress } from "@meshsdk/core";
-import { CopyIcon, SignOutIcon, WalletIcon } from "@phosphor-icons/react";
+import {
+  BuildingsIcon,
+  CopyIcon,
+  ShieldCheckIcon,
+  SignOutIcon,
+  UserIcon,
+  WalletIcon,
+} from "@phosphor-icons/react";
 
 import { config, isChainReady } from "../lib/cardano/config";
 import {
@@ -33,13 +40,13 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-base text-ink placeholder:text-faint transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "w-full min-h-11 rounded-xl border border-line bg-surface-2 px-3 py-2 text-base text-ink placeholder:text-faint transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
 
 const ghostButton =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function AppShell() {
   const [session, setSession] = useState<Session | null>(null);
@@ -112,51 +119,65 @@ export default function AppShell() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-6xl px-6 py-6 sm:py-8">
+      <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-money" aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-money" aria-hidden="true" />
           <a href="/" className="text-sm font-semibold text-ink hover:underline">
             Caudal
           </a>
-          <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
+          <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted sm:inline">
             preprod
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
-            <WalletIcon size={16} className="text-muted" aria-hidden="true" />
-            <div className="leading-tight">
-              <p className="text-xs text-faint">{shortAddress(session.address)}</p>
-              <p className="text-sm font-semibold text-ink">wallet conectada</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+            <WalletIcon size={16} className="shrink-0 text-muted" aria-hidden="true" />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-xs text-faint">{shortAddress(session.address)}</p>
+              <p className="hidden text-sm font-semibold text-ink sm:block">wallet conectada</p>
             </div>
           </div>
-          <button type="button" className={ghostButton} onClick={() => setSession(null)}>
+          <button
+            type="button"
+            className={ghostButton}
+            onClick={() => setSession(null)}
+            aria-label="Salir de la wallet"
+          >
             <SignOutIcon size={16} aria-hidden="true" />
-            Salir
+            <span className="hidden sm:inline">Salir</span>
           </button>
         </div>
       </header>
 
-      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Roles">
-        {roles.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setRole(item)}
-            aria-current={role === item ? "page" : undefined}
-            className={
-              "rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
-              (role === item
-                ? "border-money/40 bg-money/10 text-money"
-                : "border-line bg-surface text-muted hover:bg-surface-2")
-            }
-          >
-            {ROLE_LABEL[item]}
-          </button>
-        ))}
-        <span className="ml-auto self-center text-xs text-faint">
+      <nav
+        className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        aria-label="Roles"
+      >
+        {roles.map((item) => {
+          const Icon =
+            item === "admin" ? ShieldCheckIcon : item === "empresa" ? BuildingsIcon : UserIcon;
+          const active = role === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setRole(item)}
+              aria-current={active ? "page" : undefined}
+              className={
+                "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+                (active
+                  ? "border-money/40 bg-money/10 text-money"
+                  : "border-line bg-surface text-muted hover:bg-surface-2")
+              }
+            >
+              <Icon size={16} aria-hidden="true" />
+              {ROLE_LABEL[item]}
+            </button>
+          );
+        })}
+        <span className="ml-auto hidden self-center text-xs text-faint sm:inline">
           Permisos derivados de la wallet y de la cadena
         </span>
       </nav>
@@ -164,7 +185,7 @@ export default function AppShell() {
       {store.missing.length > 0 ? (
         <p className="mt-6 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
           Falta configuración para operar en preprod: {store.missing.join(", ")}. Completala en{" "}
-          <code className="text-warn">frontend/.env</code>.
+          <code className="text-warn">.env</code>.
         </p>
       ) : null}
 
@@ -174,21 +195,25 @@ export default function AppShell() {
         </p>
       ) : null}
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-surface p-4">
+      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="col-span-2 rounded-2xl border border-line bg-surface p-4 sm:col-span-1">
           <p className="text-xs text-faint">Disponible ahora</p>
-          <p className="mt-1 text-2xl font-semibold text-money">{formatAda(totals.available)} ADA</p>
+          <p className="mt-1 text-3xl font-semibold text-money sm:text-2xl">
+            {formatAda(totals.available)} ADA
+          </p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-xs text-faint">Streams activos</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">{totals.active}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
           <p className="text-xs text-faint">
             fee {(config.feeBps / 100).toFixed(2).replace(".", ",")} %
           </p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-xs text-faint">Fee acumulado</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">{formatAda(totals.fee)} ADA</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+            {formatAda(totals.fee)} ADA
+          </p>
           <p className="text-xs text-faint">
             {store.paused === null
               ? "pausa desconocida"
@@ -268,11 +293,20 @@ function Login(props: {
   onConnect: (name: string) => Promise<void>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-16">
-      <a href="/" className="text-sm text-muted hover:text-ink">
-        ← Caudal
-      </a>
-      <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance">
+    <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
+      <div className="flex items-center justify-between gap-3">
+        <a
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          ← Caudal
+        </a>
+        <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
+          preprod
+        </span>
+      </div>
+
+      <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">
         Entrá con tu wallet
       </h1>
       <p className="mt-4 text-base text-muted text-pretty">
@@ -281,18 +315,42 @@ function Login(props: {
       </p>
 
       <div className="mt-8 rounded-3xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold text-ink">Wallet CIP-30 en preprod</h2>
+        <div className="flex items-center gap-2">
+          <WalletIcon size={18} className="text-money" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-ink">Wallet CIP-30 en preprod</h2>
+        </div>
+
         {props.wallets.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">
-            No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
-          </p>
+          <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+            <p className="text-sm text-muted text-pretty">
+              No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a
+                href="https://www.lace.io"
+                target="_blank"
+                rel="noreferrer"
+                className={ghostButton}
+              >
+                Descargar Lace
+              </a>
+              <a
+                href="https://eternl.io"
+                target="_blank"
+                rel="noreferrer"
+                className={ghostButton}
+              >
+                Descargar Eternl
+              </a>
+            </div>
+          </div>
         ) : (
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {props.wallets.map((wallet) => (
               <button
                 key={wallet.name}
                 type="button"
-                className={primaryButton}
+                className={primaryButton + " w-full"}
                 disabled={props.connecting !== null}
                 onClick={() => void props.onConnect(wallet.name)}
               >
@@ -310,7 +368,7 @@ function Login(props: {
         ) : null}
       </div>
 
-      <p className="mt-6 text-xs text-faint">
+      <p className="mt-6 text-xs text-faint text-pretty">
         {isChainReady()
           ? "Preprod configurado: las acciones firman transacciones reales."
           : "Falta la configuración de preprod (Settings y tesorería). Las acciones quedan deshabilitadas hasta completarla."}
@@ -409,7 +467,7 @@ function CreateForm(props: {
 
       {props.disabled ? (
         <p className="mt-3 text-xs text-warn text-pretty">
-          Falta configurar Settings y la tesorería en <code>frontend/.env</code>. Sin eso el
+          Falta configurar Settings y la tesorería en <code>.env</code>. Sin eso el
           contrato no tiene parámetros y la transacción no se puede construir.
         </p>
       ) : null}
@@ -505,18 +563,28 @@ function StreamCard(props: {
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
 
+  const counterpartyLabel = props.role === "empresa" ? "Para" : "De";
+  const counterparty = props.role === "empresa" ? stream.recipient : stream.sender;
+
   return (
     <article className="rounded-2xl border border-line bg-surface p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-base font-semibold text-ink">
-            {stream.recipient.slice(0, 10)}… · {stream.sender.slice(0, 8)}…
+        <div className="min-w-0">
+          <p className="text-xs text-faint">
+            {props.role === "admin" ? "Stream" : counterpartyLabel}
           </p>
-          <p className="text-xs text-faint">UTxO {stream.id}</p>
+          <p className="mt-0.5 truncate text-sm font-semibold text-ink">
+            {props.role === "admin"
+              ? `${stream.recipient.slice(0, 10)}… · ${stream.sender.slice(0, 8)}…`
+              : counterparty}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-faint">
+            UTxO {stream.id.slice(0, 16)}…
+          </p>
         </div>
         <span
           className={
-            "rounded-full border px-3 py-1 text-xs " +
+            "shrink-0 rounded-full border px-3 py-1 text-xs " +
             (stream.status === "active" ? "border-money/30 bg-money/10 text-money" : "border-line bg-surface-2 text-muted")
           }
         >
@@ -527,7 +595,7 @@ function StreamCard(props: {
       <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs text-faint">Disponible</p>
-          <p className="text-3xl font-semibold text-ink">
+          <p className="text-3xl font-semibold tabular-nums text-ink">
             {formatAda(available)} <span className="text-base font-normal text-muted">ADA</span>
           </p>
         </div>
@@ -543,18 +611,28 @@ function StreamCard(props: {
         />
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-faint">
           {stream.status === "active" ? `termina en ${formatDuration(stream.end - now)}` : "cancelado"}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {props.role === "empresa" ? (
-            <button type="button" className={ghostButton} disabled={!canCancel || props.pending} onClick={props.onCancel}>
+            <button
+              type="button"
+              className={ghostButton + " w-full sm:w-auto"}
+              disabled={!canCancel || props.pending}
+              onClick={props.onCancel}
+            >
               {props.pending ? "Firmando…" : "Cancelar"}
             </button>
           ) : null}
           {props.role === "trabajador" ? (
-            <button type="button" className={primaryButton} disabled={!canClaim || props.pending} onClick={props.onClaim}>
+            <button
+              type="button"
+              className={primaryButton + " w-full sm:w-auto"}
+              disabled={!canClaim || props.pending}
+              onClick={props.onClaim}
+            >
               {props.pending ? "Firmando…" : `Cobrar ${formatAda(available - fee)} ADA`}
             </button>
           ) : null}

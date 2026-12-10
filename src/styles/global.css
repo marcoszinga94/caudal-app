@@ -42,7 +42,8 @@ body {
   color: var(--color-void);
 }
 
-/* Enlace de salto para teclado: fuera de pantalla hasta que recibe foco. */.skip-link {
+/* Enlace de salto para teclado: fuera de pantalla hasta que recibe foco. */
+.skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
@@ -63,6 +64,11 @@ body {
 /* `<details>` sin el marcador nativo: el "+" del markup hace de indicador. */
 summary::-webkit-details-marker {
   display: none;
+}
+
+/* Scrollbar discreto y consistente con el tema. */
+html {
+  scrollbar-color: var(--color-surface-3) var(--color-void);
 }
 
 /* Revelado al entrar en viewport: fade up con blur y masa.
@@ -100,5 +106,67 @@ html.has-js [data-word].is-lit {
     transform: none;
     filter: none;
     transition: none;
+  }
+}
+
+/* Sin IntersectionObserver el contenido tiene que verse igual. */
+html.no-reveal [data-reveal],
+html.no-reveal [data-word] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Impresión: nunca ocultar contenido por animaciones de entrada. */
+@media print {
+  html.has-js [data-reveal],
+  html.has-js [data-word] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Menú móvil: la hamburguesa se convierte en X. */
+.menu-toggle .menu-line {
+  transition: transform 700ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.menu-toggle[aria-expanded="true"] .menu-line:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] .menu-line:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+/* Menú móvil: los links suben escalonados desde el fondo. */
+.menu-panel a {
+  opacity: 0;
+  transform: translateY(48px);
+  transition:
+    opacity 700ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 700ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+
+.menu-panel.is-open a {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html.is-locked {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-toggle .menu-line,
+  .menu-panel a {
+    transition: none;
+  }
+
+  .menu-panel a {
+    opacity: 1;
+    transform: none;
   }
 }

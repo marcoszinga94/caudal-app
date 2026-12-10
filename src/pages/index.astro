@@ -1,5 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import SiteNav from "../components/SiteNav.astro";
+import StreamPreview from "../components/StreamPreview.astro";
 
 const tagline =
   "La plata no espera al día 30: se libera mientras trabajás, segundo a segundo.";
@@ -57,115 +59,83 @@ const faqs = [
       "Sí: la app de /app opera contra preprod. Los validadores están compilados en el blueprint del repo y la instancia de Settings se despliega una vez por red.",
   },
 ];
-
-const navLinks = [
-  { href: "#como", label: "Cómo funciona" },
-  { href: "#seguridad", label: "Seguridad" },
-  { href: "#preguntas", label: "Preguntas" },
-  { href: "/app", label: "App" },
-];
 ---
 
 <Layout
   title="Caudal · el sueldo se suelta segundo a segundo"
   description="Pagos por segundo sobre Cardano: la empresa bloquea el monto, el trabajador cobra cuando quiere y el resto sigue corriendo."
 >
-  <header class="sticky top-0 z-30 flex justify-center pt-4 pb-2">
-    <nav
-      class="flex w-max items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-2 shadow-lg shadow-black/40 backdrop-blur-xl"
-      aria-label="Principal"
-    >
-      <span class="flex items-center gap-2 px-3">
-        <span class="h-2 w-2 rounded-full bg-money" aria-hidden="true"></span>
-        <span class="text-sm font-semibold text-ink">Caudal</span>
-      </span>
-
-      <div class="hidden items-center gap-1 sm:flex">
-        {
-          navLinks.map((link) => (
-            <a
-              href={link.href}
-              class="rounded-full px-3 py-1 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {link.label}
-            </a>
-          ))
-        }
-      </div>
-
-      <a
-        href="/app"
-        class="rounded-full bg-ink px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-void active:translate-y-px"
-      >
-        Abrir la app
-      </a>
-    </nav>
-  </header>
+  <SiteNav />
 
   <main id="main">
-    <section class="mx-auto max-w-6xl px-6 pt-16 pb-8">
-      <p class="text-sm text-muted">Pagos por segundo sobre Cardano</p>
-
-      <h1
-        class="mt-4 max-w-2xl bg-gradient-to-r from-white to-[#9b9b9b] bg-clip-text text-5xl font-semibold tracking-tight text-balance text-transparent sm:text-6xl"
+    <section class="mx-auto max-w-6xl px-6 pt-16 pb-12 lg:pt-24">
+      <div
+        class="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
       >
-        El sueldo se suelta segundo a segundo.
-      </h1>
+        <div>
+          <p class="text-sm text-muted">Pagos por segundo sobre Cardano</p>
 
-      <p class="mt-6 max-w-2xl text-lg text-muted text-pretty">
-        La empresa deposita el monto una sola vez y la plata se libera sola. El
-        trabajador entra, ve cuánto tiene disponible y cobra cuando quiere. Si lo
-        echan, cobra lo trabajado y el resto vuelve.
-      </p>
-
-      <div class="mt-8 flex flex-wrap items-center gap-3">
-        <a
-          href="/app"
-          class="rounded-xl bg-money px-3 py-2 text-base font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-void active:translate-y-px"
-        >
-          Abrir la app
-        </a>
-        <a
-          href="#como"
-          class="rounded-xl px-3 py-2 text-base font-semibold text-muted underline decoration-line underline-offset-4 transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          Ver cómo funciona
-        </a>
-      </div>
-
-      <p class="mt-6 text-sm text-faint">
-        Construido sobre cardano-init y ContractsLibrary · fee 0,30 % · pausa de
-        emergencia
-      </p>
-    </section>
-
-    <section class="mx-auto max-w-6xl px-6 py-8">
-      <div class="rounded-3xl border border-line bg-surface p-6 sm:p-8">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-semibold tracking-tight text-balance">
-              Conectá la wallet y abrí el primero
-            </h2>
-            <p class="mt-2 max-w-2xl text-sm text-muted text-pretty">
-              La app corre en Cardano preprod: streams reales, firmados por tu
-              wallet. El admin lee la pausa del protocolo y la empresa puede
-              cancelar en cualquier momento.
-            </p>
-          </div>
-          <a
-            href="/app"
-            class="rounded-xl bg-money px-3 py-2 text-base font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px"
+          <h1
+            class="mt-4 max-w-2xl bg-gradient-to-r from-white to-[#9b9b9b] bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl lg:text-6xl"
           >
-            Entrar a la app
-          </a>
+            El sueldo se suelta segundo a segundo.
+          </h1>
+
+          <p class="mt-6 max-w-2xl text-lg text-muted text-pretty">
+            La empresa deposita el monto una sola vez y la plata se libera sola. El
+            trabajador entra, ve cuánto tiene disponible y cobra cuando quiere. Si lo
+            echan, cobra lo trabajado y el resto vuelve.
+          </p>
+
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a
+              href="/app"
+              class="inline-flex min-h-11 items-center justify-center rounded-xl bg-money px-3 py-2 text-base font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-void active:translate-y-px"
+            >
+              Abrir la app
+            </a>
+            <a
+              href="#como"
+              class="inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-base font-semibold text-muted underline decoration-line underline-offset-4 transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Ver cómo funciona
+            </a>
+          </div>
+
+          <p class="mt-6 text-sm text-faint">
+            Construido sobre cardano-init y ContractsLibrary · fee 0,30 % · pausa de
+            emergencia
+          </p>
         </div>
+
+        <StreamPreview />
       </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-6 py-20">
+    <section class="mx-auto max-w-6xl px-6 pb-8">
+      <dl
+        class="grid gap-3 rounded-3xl border border-line bg-surface p-6 sm:grid-cols-3 sm:p-8"
+        data-reveal
+      >
+        <div>
+          <dt class="text-xs text-faint">Fee al cobrar</dt>
+          <dd class="mt-1 text-lg font-semibold text-ink">0,30 %</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-faint">Se devenga</dt>
+          <dd class="mt-1 text-lg font-semibold text-ink">por segundo</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-faint">Red</dt>
+          <dd class="mt-1 text-lg font-semibold text-ink">Cardano preprod</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-6 py-16">
       <p
         data-tagline
-        class="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl"
+        class="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl"
       >
         {
           words.map((word, index) => (
@@ -181,7 +151,7 @@ const navLinks = [
       </p>
     </section>
 
-    <section id="como" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-8">
+    <section id="como" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
       <div data-reveal>
         <h2 class="max-w-2xl text-3xl font-semibold tracking-tight text-balance">
           Tres pasos, cero planillas
@@ -193,26 +163,21 @@ const navLinks = [
       </div>
 
       <div class="mt-8 grid gap-4 md:grid-cols-3">
-        {
-          steps.map((step, index) => (
-            <article
-              class="rounded-2xl border border-line bg-surface p-6"
-              data-reveal
-            >
-              <p class="text-xs text-faint">0{index + 1}</p>
-              <h3 class="mt-3 text-lg font-semibold text-ink">{step.title}</h3>
-              <p class="mt-2 text-sm text-muted text-pretty">{step.body}</p>
-            </article>
-          ))
-        }
+        {steps.map((step, index) => (
+          <article
+            class="rounded-2xl border border-line bg-surface p-6"
+            data-reveal
+          >
+            <p class="text-xs text-faint">0{index + 1}</p>
+            <h3 class="mt-3 text-lg font-semibold text-ink">{step.title}</h3>
+            <p class="mt-2 text-sm text-muted text-pretty">{step.body}</p>
+          </article>
+        ))}
       </div>
     </section>
 
     <section id="seguridad" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
-      <div
-        class="rounded-3xl border border-line bg-surface p-6 sm:p-8"
-        data-reveal
-      >
+      <div class="rounded-3xl border border-line bg-surface p-6 sm:p-8" data-reveal>
         <h2 class="max-w-2xl text-3xl font-semibold tracking-tight text-balance">
           Qué tiene que garantizar el contrato
         </h2>
@@ -222,55 +187,73 @@ const navLinks = [
         </p>
 
         <div class="mt-8 grid gap-4 md:grid-cols-3">
-          {
-            guarantees.map((item) => (
-              <div class="rounded-2xl border border-line bg-surface-2 p-4">
-                <h3 class="text-base font-semibold text-ink">{item.title}</h3>
-                <p class="mt-2 text-sm text-muted text-pretty">{item.body}</p>
-              </div>
-            ))
-          }
+          {guarantees.map((item) => (
+            <div class="rounded-2xl border border-line bg-surface-2 p-4">
+              <h3 class="text-base font-semibold text-ink">{item.title}</h3>
+              <p class="mt-2 text-sm text-muted text-pretty">{item.body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
 
     <section id="preguntas" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
-      <h2 class="max-w-2xl text-3xl font-semibold tracking-tight text-balance" data-reveal>
+      <h2
+        class="max-w-2xl text-3xl font-semibold tracking-tight text-balance"
+        data-reveal
+      >
         Preguntas que van a hacer
       </h2>
 
       <div class="mt-8 max-w-2xl space-y-3" data-reveal>
-        {
-          faqs.map((faq) => (
-            <details class="group rounded-2xl border border-line bg-surface p-4 transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-2">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                {faq.question}
-                <span
-                  class="text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-open:rotate-45"
-                  aria-hidden="true"
-                >
-                  +
-                </span>
-              </summary>
-              <p class="mt-3 text-sm text-muted text-pretty">{faq.answer}</p>
-            </details>
-          ))
-        }
+        {faqs.map((faq) => (
+          <details class="group rounded-2xl border border-line bg-surface p-4 transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-2">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              {faq.question}
+              <span
+                class="text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-open:rotate-45"
+                aria-hidden="true"
+              >
+                +
+              </span>
+            </summary>
+            <p class="mt-3 text-sm text-muted text-pretty">{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-6xl px-6 pb-24">
+      <div class="rounded-3xl border border-line bg-surface p-6 sm:p-8" data-reveal>
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <h2 class="text-3xl font-semibold tracking-tight text-balance">
+              Conectá la wallet y abrí el primero
+            </h2>
+            <p class="mt-4 text-base text-muted text-pretty">
+              La app corre en Cardano preprod: streams reales, firmados por tu
+              wallet. El admin lee la pausa del protocolo y la empresa puede
+              cancelar en cualquier momento.
+            </p>
+          </div>
+          <a
+            href="/app"
+            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-money px-3 py-2 text-base font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px"
+          >
+            Abrir la app
+          </a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="mx-auto max-w-6xl px-6 pb-16">
-    <div
-      class="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8"
-    >
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
       <div class="flex items-center gap-2">
         <span class="h-2 w-2 rounded-full bg-money" aria-hidden="true"></span>
         <span class="text-sm font-semibold text-ink">Caudal</span>
       </div>
-      <p class="text-xs text-faint">
-        Cardano DevX Hackathon · preprod
-      </p>
+      <p class="text-xs text-faint">Cardano DevX Hackathon · preprod</p>
     </div>
   </footer>
 </Layout>

@@ -31,20 +31,50 @@ const { title, description } = Astro.props;
     <slot />
 
     <script>
-      const revealObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            entry.target.classList.add("is-visible");
-            revealObserver.unobserve(entry.target);
-          }
-        },
-        { rootMargin: "0px 0px -10% 0px", threshold: 0.15 },
-      );
+      const revealTargets = document.querySelectorAll("[data-reveal]");
 
-      document
-        .querySelectorAll("[data-reveal]")
-        .forEach((element) => revealObserver.observe(element));
+      if ("IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add("is-visible");
+              revealObserver.unobserve(entry.target);
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px", threshold: 0.15 },
+        );
+
+        revealTargets.forEach((element) => revealObserver.observe(element));
+
+        // Red de seguridad: un salto brusco (hash, End, resize) puede dejar
+        // bloques arriba del viewport sin haber intersectado nunca.
+        // Un único listener pasivo, agrupado con requestAnimationFrame.
+        let queued = false;
+        const sweep = () => {
+          queued = false;
+          const limit = window.innerHeight;
+          revealTargets.forEach((element) => {
+            if (element.classList.contains("is-visible")) return;
+            if (element.getBoundingClientRect().top < limit) {
+              element.classList.add("is-visible");
+              revealObserver.unobserve(element);
+            }
+          });
+        };
+        const schedule = () => {
+          if (queued) return;
+          queued = true;
+          window.requestAnimationFrame(sweep);
+        };
+
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule);
+        window.addEventListener("hashchange", schedule);
+        schedule();
+      } else {
+        document.documentElement.classList.add("no-reveal");
+      }
 
       const tagline = document.querySelector("[data-tagline]");
       if (tagline) {
