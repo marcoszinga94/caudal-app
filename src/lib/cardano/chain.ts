@@ -1,5 +1,6 @@
 import {
   BlockfrostProvider,
+  CachedFetcher,
   deserializeDatum,
   KoiosProvider,
   stringToHex,
@@ -70,6 +71,11 @@ export function getProvider(): ChainProvider {
   }
 
   return provider;
+}
+
+/** Invalida los UTxOs cacheados del proveedor compartido (wallet y builder). */
+export function clearProviderCache(): void {
+  CachedFetcher.wrap(getProvider()).clear();
 }
 
 export type ChainStream = {

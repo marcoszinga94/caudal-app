@@ -4,6 +4,7 @@ import { deserializeAddress } from "@meshsdk/core";
 import { config, isChainReady, missingConfig } from "../cardano/config";
 import {
   accruedAt,
+  clearProviderCache,
   feeFor,
   fetchPaused,
   fetchStreams,
@@ -181,6 +182,7 @@ export function useStreams(session: Session | null): StreamStore {
     async (error: unknown, before: Set<string>): Promise<void> => {
       const text = message(error);
       if (text.includes(AMBIGUOUS_DELIVERY) && (await didLand(before))) {
+        clearProviderCache();
         await refresh();
         return;
       }
@@ -215,6 +217,7 @@ export function useStreams(session: Session | null): StreamStore {
         });
         await built.sign();
         await built.submit();
+        clearProviderCache();
         await refresh();
       } catch (err) {
         await handleSubmitError(err, before);
@@ -248,6 +251,7 @@ export function useStreams(session: Session | null): StreamStore {
         );
         await built.sign();
         await built.submit();
+        clearProviderCache();
         await refresh();
       } catch (err) {
         await handleSubmitError(err, before);
@@ -281,6 +285,7 @@ export function useStreams(session: Session | null): StreamStore {
         );
         await built.sign();
         await built.submit();
+        clearProviderCache();
         await refresh();
       } catch (err) {
         await handleSubmitError(err, before);
