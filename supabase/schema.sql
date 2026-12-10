@@ -30,6 +30,11 @@ create index if not exists vault_accounts_user_idx on public.vault_accounts(user
 alter table public.vaults enable row level security;
 alter table public.vault_accounts enable row level security;
 
+-- El rol authenticated necesita privilegios de tabla además de las policies.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.vaults to authenticated;
+grant select, insert, update, delete on public.vault_accounts to authenticated;
+
 drop policy if exists "vaults own" on public.vaults;
 create policy "vaults own" on public.vaults
   for all
