@@ -7,17 +7,18 @@ const initialProgress = (elapsedDays / days) * 100;
 ---
 
 <figure class="w-full">
-  <div class="rounded-3xl border border-line bg-surface p-6" data-stream-preview>
+  <div class="neon-frame hud-corners relative overflow-hidden rounded-3xl p-6" data-stream-preview>
+    <div class="scanline" aria-hidden="true"></div>
     <div class="flex items-center justify-between gap-3">
       <div>
         <p class="text-sm font-semibold text-ink">Stream mensual</p>
         <p class="text-xs text-faint">#2481 · empleador 0x7c4</p>
       </div>
       <span
-        class="inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
+        class="neon-chip-active inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
       >
         <span
-          class="h-1.5 w-1.5 rounded-full bg-money motion-reduce:animate-none motion-safe:animate-pulse"
+          class="neon-dot h-1.5 w-1.5 rounded-full bg-money motion-reduce:animate-none motion-safe:animate-pulse"
           aria-hidden="true"></span>
         devengando
       </span>
@@ -25,7 +26,7 @@ const initialProgress = (elapsedDays / days) * 100;
 
     <p class="mt-8 text-xs text-faint">Disponible ahora</p>
     <p class="mt-1 flex flex-wrap items-baseline gap-2 text-ink">
-      <span class="text-4xl font-semibold tabular-nums" data-preview-balance>
+      <span class="glow-money text-4xl font-semibold tabular-nums" data-preview-balance>
         {initialAvailable.toLocaleString("es-AR", {
           minimumFractionDigits: 4,
           maximumFractionDigits: 4,
@@ -40,27 +41,57 @@ const initialProgress = (elapsedDays / days) * 100;
       })} ADA · termina en ${days - elapsedDays} días`}
     </p>
 
+    <div class="mt-5 h-10" aria-hidden="true">
+      <svg
+        class="neon-signal h-full w-full"
+        viewBox="0 0 320 40"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="stream-signal" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#9be8b8"></stop>
+            <stop offset="1" stop-color="#5ee7ff"></stop>
+          </linearGradient>
+        </defs>
+        <path
+          class="base"
+          d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
+          stroke="url(#stream-signal)"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"></path>
+        <path
+          class="pulse"
+          d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
+          stroke="#eaffff"
+          stroke-width="2"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"></path>
+      </svg>
+    </div>
+
     <div
-      class="mt-6 h-2 w-full overflow-hidden rounded-full bg-surface-3"
+      class="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-3"
       role="img"
       aria-label="Progreso del stream: once de treinta días"
     >
       <div
-        class="h-full rounded-full bg-money transition-[width] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+        class="neon-bar h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
         style={`width:${initialProgress.toFixed(1)}%`}
         data-preview-bar
       ></div>
     </div>
 
     <div
-      class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 px-4 py-3"
+      class="neon-frame neon-frame-2 mt-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
     >
       <div>
         <p class="text-xs text-faint">Cobrado</p>
         <p class="mt-0.5 text-sm font-semibold text-ink tabular-nums">0,0000 ADA</p>
       </div>
       <span
-        class="inline-flex items-center rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void"
+        class="btn-neon inline-flex items-center rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void"
         aria-hidden="true">Cobrar</span
       >
     </div>

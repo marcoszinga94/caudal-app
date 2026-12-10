@@ -57,13 +57,13 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 const inputClass =
-  "w-full min-h-11 rounded-xl border border-line bg-surface-2 px-3 py-2 text-base text-ink placeholder:text-faint transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "field-neon w-full min-h-11 rounded-xl px-3 py-2 text-base text-ink placeholder:text-faint";
 
 const primaryButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "btn-neon inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
 
 const ghostButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "btn-ghost-neon inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function AppShell() {
   const [session, setSession] = useState<Session | null>(null);
@@ -185,17 +185,20 @@ export default function AppShell() {
     <div className="mx-auto w-full max-w-6xl px-6 py-6 sm:py-8">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-money" aria-hidden="true" />
+          <span
+            className="neon-dot h-2 w-2 shrink-0 rounded-full bg-money"
+            aria-hidden="true"
+          />
           <a href="/" className="text-sm font-semibold text-ink hover:underline">
             Caudal
           </a>
-          <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted sm:inline">
+          <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80 sm:inline">
             preprod
           </span>
         </div>
 
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+          <div className="neon-frame flex min-w-0 items-center gap-2 rounded-xl px-3 py-2">
             <WalletIcon size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-xs text-faint">{shortAddress(session.address)}</p>
@@ -231,7 +234,7 @@ export default function AppShell() {
               className={
                 "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
                 (active
-                  ? "border-money/40 bg-money/10 text-money"
+                  ? "neon-chip-active border-money/40 bg-money/10 text-money"
                   : "border-line bg-surface text-muted hover:bg-surface-2")
               }
             >
@@ -270,20 +273,20 @@ export default function AppShell() {
       ) : null}
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="col-span-2 rounded-2xl border border-line bg-surface p-4 sm:col-span-1">
+        <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
           <p className="text-xs text-faint">Disponible ahora</p>
-          <p className="mt-1 text-3xl font-semibold text-money sm:text-2xl">
+          <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
             {formatAda(totals.available)} ADA
           </p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="neon-frame rounded-2xl p-4">
           <p className="text-xs text-faint">Streams activos</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
           <p className="text-xs text-faint">
             fee {(config.feeBps / 100).toFixed(2).replace(".", ",")} %
           </p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="neon-frame rounded-2xl p-4">
           <p className="text-xs text-faint">Fee acumulado</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
             {formatAda(totals.fee)} ADA
@@ -315,7 +318,7 @@ export default function AppShell() {
             />
           ) : null}
           {role === "trabajador" ? (
-            <div className="rounded-2xl border border-line bg-surface p-6">
+            <div className="neon-frame rounded-2xl p-6">
               <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
               <p className="mt-2 text-sm text-muted text-pretty">
                 Entrás, ves cuánto tenés disponible y cobrás cuando querés. Cada cobro deja el
@@ -333,8 +336,8 @@ export default function AppShell() {
         <div className="space-y-3">
           {store.loading ? (
             <div className="space-y-3" aria-busy="true">
-              <div className="h-40 rounded-2xl border border-line bg-surface" />
-              <div className="h-40 rounded-2xl border border-line bg-surface" />
+              <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
+              <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
             </div>
           ) : visible.length === 0 ? (
             <EmptyState role={role} />
@@ -443,7 +446,7 @@ function Login(props: {
   const accountForm = () => (
     <form
       onSubmit={submitAccount}
-      className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-2 p-4"
+      className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
     >
       <p className="text-sm font-semibold text-ink">
         {editing?.id ? "Editar cuenta" : "Nueva cuenta"}
@@ -498,7 +501,7 @@ function Login(props: {
         >
           ← Caudal
         </a>
-        <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
+        <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
           preprod
         </span>
       </div>
@@ -511,14 +514,14 @@ function Login(props: {
         cadena. Admin ve el protocolo, empresa abre streams, trabajador cobra.
       </p>
 
-      <div className="mt-8 rounded-3xl border border-line bg-surface p-6">
+      <div className="neon-frame mt-8 rounded-3xl p-6">
         <div className="flex items-center gap-2">
           <WalletIcon size={18} className="text-money" aria-hidden="true" />
           <h2 className="text-lg font-semibold text-ink">Wallet CIP-30 en preprod</h2>
         </div>
 
         {props.wallets.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+          <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
             <p className="text-sm text-muted text-pretty">
               No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
             </p>
@@ -566,7 +569,7 @@ function Login(props: {
       </div>
 
       {props.cloud.configured ? (
-        <div className="mt-6 rounded-3xl border border-line bg-surface p-6">
+        <div className="neon-frame mt-6 rounded-3xl p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CloudIcon size={18} className="text-money" aria-hidden="true" />
@@ -585,7 +588,7 @@ function Login(props: {
 
           {props.cloud.status === "signedOut" ? (
             linkSent ? (
-              <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+              <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
                 <p className="text-sm text-muted text-pretty">
                   Te mandamos un link a <span className="text-ink">{email}</span>. Abrilo en este
                   dispositivo para entrar.
@@ -743,7 +746,7 @@ function Login(props: {
         </div>
       ) : null}
 
-      <div className="mt-6 rounded-3xl border border-line bg-surface p-6">
+      <div className="neon-frame mt-6 rounded-3xl p-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <KeyIcon size={18} className="text-money" aria-hidden="true" />
@@ -861,7 +864,7 @@ function CreateForm(props: {
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="rounded-2xl border border-line bg-surface p-6">
+    <form onSubmit={(event) => void submit(event)} className="neon-frame rounded-2xl p-6">
       <h2 className="text-lg font-semibold text-ink">Abrir un stream</h2>
       <p className="mt-1 text-sm text-muted text-pretty">
         Bloquea el monto en el script y empieza a devengarse ahora.
@@ -929,7 +932,7 @@ function AdminPanel(props: {
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6">
+    <div className="neon-frame rounded-2xl p-6">
       <h2 className="text-lg font-semibold text-ink">Panel del protocolo</h2>
 
       <dl className="mt-4 space-y-3 text-sm">
@@ -1007,7 +1010,11 @@ function StreamCard(props: {
   const counterparty = props.role === "empresa" ? stream.recipient : stream.sender;
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-4">
+    <article
+      className={
+        "neon-frame rounded-2xl p-4 " + (stream.status === "active" ? "" : "neon-frame-2")
+      }
+    >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-faint">
@@ -1046,7 +1053,7 @@ function StreamCard(props: {
 
       <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-3">
         <div
-          className="h-full rounded-full bg-money transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          className="neon-bar h-full rounded-full transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
           style={{ width: `${Math.round(done * 100)}%` }}
         />
       </div>
@@ -1107,7 +1114,7 @@ function EmptyState(props: { role: Role }) {
         ? "Esta wallet no es destinataria de ningún stream."
         : "No hay streams en el script.";
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6">
+    <div className="neon-frame rounded-2xl p-6">
       <p className="text-base font-semibold text-ink">Nada por acá</p>
       <p className="mt-1 text-sm text-muted text-pretty">{copy}</p>
     </div>
