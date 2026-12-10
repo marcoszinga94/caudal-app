@@ -9,6 +9,12 @@ const env = import.meta.env as unknown as Record<string, string | undefined>;
 const text = (key: string, fallback = ""): string =>
   (env[key] ?? fallback).trim();
 
+// `Number("")` es 0 y `0 || fallback` perdería un cero válido: parseamos aparte.
+const number = (key: string, fallback: number): number => {
+  const value = Number(text(key, ""));
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+};
+
 export const NETWORK = "preprod" as const;
 
 export type ProviderKind = "blockfrost" | "koios" | "demeter";
@@ -30,7 +36,8 @@ export const config = {
   settingsTokenName: text("PUBLIC_SETTINGS_TOKEN_NAME", "settings"),
   settingsAddress: text("PUBLIC_SETTINGS_ADDRESS"),
   treasuryAddress: text("PUBLIC_TREASURY_ADDRESS"),
-  feeBps: Number(text("PUBLIC_FEE_BPS", "30")) || 30,
+  /** Comisión de la plataforma al abrir una stream, en puntos básicos. */
+  createFeeBps: number("PUBLIC_CREATE_FEE_BPS", 75),
   adminAddresses: text("PUBLIC_ADMIN_ADDRESSES")
     .split(",")
     .map((value) => value.trim())

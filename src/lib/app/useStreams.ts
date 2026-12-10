@@ -5,13 +5,12 @@ import { config, isChainReady, missingConfig } from "../cardano/config";
 import {
   accruedAt,
   clearProviderCache,
-  feeFor,
   fetchPaused,
   fetchStreams,
 } from "../cardano/chain";
 import { streamScript } from "../cardano/scripts";
 import { cancelStreamTx, claimStreamTx, createStreamTx } from "../cardano/tx";
-import type { ViewStream } from "./model";
+import { creationFeeLovelace, type ViewStream } from "./model";
 import type { Session } from "./session";
 import { friendlyError, UserFacingError } from "./errors";
 import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients";
@@ -341,7 +340,7 @@ export const streamTotals = (streams: ViewStream[], now: number) => {
       0,
     ),
     fee: streams.reduce(
-      (sum, stream) => sum + feeFor(stream.withdrawn, config.feeBps),
+      (sum, stream) => sum + creationFeeLovelace(stream.total, config.createFeeBps),
       0,
     ),
   };

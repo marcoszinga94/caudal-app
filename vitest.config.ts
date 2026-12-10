@@ -29,7 +29,7 @@ export default defineConfig({
       PUBLIC_SETTINGS_ADDRESS: "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg",
       PUBLIC_TREASURY_ADDRESS:
         "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf",
-      PUBLIC_FEE_BPS: "30",
+      PUBLIC_CREATE_FEE_BPS: "75",
       PUBLIC_ADMIN_ADDRESSES:
         "addr_test1qqpn9zjta4exledyz54y4rtrnt2yyqe8m74p4ufe2j6043mjh3tz4ce7rtlw5chykgt4h6qpw4llmvk44nsxq6uq87uq5ysw33",
     },

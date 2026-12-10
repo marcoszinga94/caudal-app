@@ -15,9 +15,9 @@ import {
 } from "@meshsdk/core";
 
 import { config, NETWORK } from "./config";
-import { accruedAt, clearProviderCache, feeFor, lovelaceOf, type ChainStream } from "./chain";
+import { accruedAt, clearProviderCache, lovelaceOf, type ChainStream } from "./chain";
 import { getProvider } from "./chain";
-import { MIN_PAYOUT_LOVELACE } from "../app/model";
+import { creationFeeLovelace, MIN_PAYOUT_LOVELACE } from "../app/model";
 import { UserFacingError } from "../app/errors";
 import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
 
@@ -152,8 +152,9 @@ export function createStreamParts(
   input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
   script: StreamScript = streamScript(),
   now = Date.now(),
+  createFeeBps = config.createFeeBps,
 ): TxPart[] {
-  return [
+  const parts: TxPart[] = [
     output({
       address: script.address,
       value: { lovelace: BigInt(input.totalLovelace) },
@@ -171,6 +172,21 @@ export function createStreamParts(
       label: "stream",
     }),
   ];
+
+  // La comisión se cobra una sola vez, al abrir la stream, y la paga la
+  // empresa además del monto bloqueado. Si no llega al min-UTxO, se condona.
+  const fee = creationFeeLovelace(input.totalLovelace, createFeeBps);
+  if (fee > 0 && config.treasuryAddress) {
+    parts.push(
+      output({
+        address: config.treasuryAddress,
+        value: { lovelace: BigInt(fee) },
+        label: "create-fee",
+      }),
+    );
+  }
+
+  return parts;
 }
 
 export async function createStreamTx(
@@ -186,27 +202,24 @@ export function claimStreamParts(
   settings: UTxO,
   recipientAddress: string,
   now: number,
-  feeBps = config.feeBps,
 ): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
   if (owed <= 0) throw new UserFacingError("Todavía no hay nada devengado para cobrar.");
 
-  const fee = feeFor(owed, feeBps);
-  const toRecipient = owed - fee;
   const remaining = lovelaceOf(stream.utxo) - owed;
   if (remaining < MIN_CONTINUATION) {
     throw new UserFacingError(
       "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar un poco antes de que termine.",
     );
   }
-  if (toRecipient < MIN_PAYOUT_LOVELACE) {
+  if (owed < MIN_PAYOUT_LOVELACE) {
     throw new UserFacingError(
       "Todavía no hay suficiente devengado: el pago tiene que superar el mínimo de 1,50 ADA.",
     );
   }
 
-  const parts: TxPart[] = [
+  return [
     validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
     guard.pubKey({ keyHash: stream.recipient, label: "recipient" }),
     spend.plutus({
@@ -215,7 +228,7 @@ export function claimStreamParts(
       redeemer: { data: mConStr0([]), exUnits: EX_UNITS },
       label: "stream",
     }),
-    output({ address: recipientAddress, value: { lovelace: BigInt(toRecipient) }, label: "pay" }),
+    output({ address: recipientAddress, value: { lovelace: BigInt(owed) }, label: "pay" }),
     output({
       address: script.address,
       value: { lovelace: BigInt(remaining) },
@@ -234,18 +247,6 @@ export function claimStreamParts(
     }),
     referenceInput({ utxo: settings, label: "settings" }),
   ];
-
-  if (fee > 0) {
-    parts.push(
-      output({
-        address: config.treasuryAddress,
-        value: { lovelace: BigInt(Math.max(fee, MIN_PAYOUT_LOVELACE)) },
-        label: "fee",
-      }),
-    );
-  }
-
-  return parts;
 }
 
 export async function claimStreamTx(
@@ -267,12 +268,9 @@ export function cancelStreamParts(
   settings: UTxO,
   recipientAddress: string,
   now: number,
-  feeBps = config.feeBps,
 ): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);
-  const fee = feeFor(owed, feeBps);
-  const toRecipient = owed - fee;
 
   const parts: TxPart[] = [
     validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
@@ -286,21 +284,12 @@ export function cancelStreamParts(
     referenceInput({ utxo: settings, label: "settings" }),
   ];
 
-  if (toRecipient > 0) {
+  if (owed > 0) {
     parts.push(
       output({
         address: recipientAddress,
-        value: { lovelace: BigInt(Math.max(toRecipient, MIN_PAYOUT_LOVELACE)) },
+        value: { lovelace: BigInt(Math.max(owed, MIN_PAYOUT_LOVELACE)) },
         label: "pay",
-      }),
-    );
-  }
-  if (fee > 0) {
-    parts.push(
-      output({
-        address: config.treasuryAddress,
-        value: { lovelace: BigInt(Math.max(fee, MIN_PAYOUT_LOVELACE)) },
-        label: "fee",
       }),
     );
   }

@@ -35,7 +35,8 @@ export function paramsFromEnv(): StreamParams {
   return {
     settingsPolicyId: config.settingsPolicyId,
     settingsTokenName: config.settingsTokenName,
-    feeBps: config.feeBps,
+    // El fee por cobro quedó en 0: la comisión se cobra al abrir la stream.
+    feeBps: 0,
     treasuryPkh: treasuryPkh(),
   };
 }

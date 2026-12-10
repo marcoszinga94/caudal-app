@@ -11,10 +11,27 @@ afterEach(() => {
 describe("config", () => {
   it("con el env de prueba está lista para preprod", () => {
     expect(config.provider).toBe("koios");
-    expect(config.feeBps).toBe(30);
+    expect(config.createFeeBps).toBe(75);
     expect(missingConfig()).toEqual([]);
     expect(isChainReady()).toBe(true);
     expect(treasuryPkh()).toBe(TREASURY_PKH);
+  });
+
+  it("permite override de la comisión y acepta 0", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_CREATE_FEE_BPS", "0");
+    const free = await import("./config");
+    expect(free.config.createFeeBps).toBe(0);
+
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_CREATE_FEE_BPS", "125");
+    const paid = await import("./config");
+    expect(paid.config.createFeeBps).toBe(125);
+
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_CREATE_FEE_BPS", "no-es-numero");
+    const fallback = await import("./config");
+    expect(fallback.config.createFeeBps).toBe(75);
   });
 
   it("detecta la tesorería vacía", async () => {

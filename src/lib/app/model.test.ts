@@ -60,15 +60,27 @@ describe("model", () => {
     expect(formatDuration(-1)).toBe("0 h 0 min");
   });
 
-  it("suma totales de los streams visibles", () => {
+  it("suma totales y comisiones de creación de los streams visibles", () => {
     const streams = [
-      makeViewStream(),
-      makeViewStream({ id: "b", total: 50_000_000, start: STREAM_START, end: STREAM_END }),
-      makeViewStream({ id: "c", status: "cancelled", withdrawn: 50_000_000 }),
+      makeViewStream({ total: 600_000_000 }),
+      makeViewStream({
+        id: "b",
+        total: 300_000_000,
+        start: STREAM_START,
+        end: STREAM_END,
+      }),
+      makeViewStream({
+        id: "c",
+        status: "cancelled",
+        total: 600_000_000,
+        withdrawn: 300_000_000,
+      }),
+      makeViewStream({ id: "d", total: 100_000_000 }),
     ];
     const totals = streamTotals(streams, FIXED_NOW);
-    expect(totals.active).toBe(2);
-    expect(totals.available).toBe(75_000_000);
-    expect(totals.fee).toBe(150_000);
+    expect(totals.active).toBe(3);
+    expect(totals.available).toBe(500_000_000);
+    // 4,5 + 2,25 + 4,5 ADA; el stream de 100 ADA queda sin comisión.
+    expect(totals.fee).toBe(11_250_000);
   });
 });

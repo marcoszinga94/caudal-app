@@ -21,7 +21,7 @@ import { cancelStreamParts, claimStreamParts, createStreamParts } from "./tx";
 const SCRIPT = streamScript({
   settingsPolicyId: "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce",
   settingsTokenName: "settings",
-  feeBps: 30,
+  feeBps: 0,
   treasuryPkh: "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8",
 });
 
@@ -51,6 +51,7 @@ describe("createStreamParts", () => {
       },
       SCRIPT,
       FIXED_NOW,
+      75,
     );
     expect(parts).toHaveLength(1);
     const part = parts[0] as any;
@@ -63,6 +64,25 @@ describe("createStreamParts", () => {
     expect(datum.fields[1].bytes).toBe(WORKER_PKH);
     expect(Number(datum.fields[2].int)).toBe(100_000_000);
     expect(Number(datum.fields[5].int)).toBe(0);
+  });
+
+  it("cobra la comisión de creación cuando supera el min-UTxO", () => {
+    const parts = createStreamParts(
+      {
+        senderPkh: COMPANY_PKH,
+        recipientPkh: WORKER_PKH,
+        totalLovelace: 600_000_000,
+        days: 30,
+      },
+      SCRIPT,
+      FIXED_NOW,
+      75,
+    );
+    expect(parts).toHaveLength(2);
+    const fee = parts[1] as any;
+    expect(fee.label).toBe("create-fee");
+    expect(fee.output.address).toBe(TREASURY_ADDRESS);
+    expect(lovelaceOfPart(fee)).toBe(4_500_000n);
   });
 });
 
@@ -98,10 +118,10 @@ describe("claimStreamParts", () => {
     expect(validity.until).toBe(FIXED_NOW + 15 * 60_000);
   });
 
-  it("paga al trabajador, deja la continuación y cobra el fee", () => {
+  it("paga al trabajador el total devengado y deja la continuación", () => {
     const pay = byLabel("pay");
     expect(pay.output.address).toBe(WORKER_ADDRESS);
-    expect(lovelaceOfPart(pay)).toBe(49_850_000n);
+    expect(lovelaceOfPart(pay)).toBe(50_000_000n);
 
     const next = byLabel("next");
     expect(next.output.address).toBe(SCRIPT_ADDRESS);
@@ -110,9 +130,7 @@ describe("claimStreamParts", () => {
     expect(datum.fields[1].bytes).toBe(WORKER_PKH);
     expect(Number(datum.fields[5].int)).toBe(50_000_000);
 
-    const fee = byLabel("fee");
-    expect(fee.output.address).toBe(TREASURY_ADDRESS);
-    expect(lovelaceOfPart(fee)).toBe(1_500_000n);
+    expect(byLabel("fee")).toBeUndefined();
   });
 
   it("rechaza cobrar cuando el pago no supera el mínimo", () => {
@@ -156,8 +174,8 @@ describe("cancelStreamParts", () => {
     expect(parts.some((part) => (part as any).output?.address === SCRIPT_ADDRESS)).toBe(false);
     const pay = byLabel("pay");
     expect(pay.output.address).toBe(WORKER_ADDRESS);
-    expect(lovelaceOfPart(pay)).toBe(49_850_000n);
-    expect(byLabel("fee").output.address).toBe(TREASURY_ADDRESS);
+    expect(lovelaceOfPart(pay)).toBe(50_000_000n);
+    expect(byLabel("fee")).toBeUndefined();
   });
 });
 
@@ -193,7 +211,7 @@ describe("tx build (sin red)", () => {
     }).build(parts, { payer });
     const body: any = deserializeTx(built.partialTx).body();
     const outputs: any[] = body.outputs() as any;
-    expect(outputs.length).toBeGreaterThanOrEqual(4);
+    expect(outputs.length).toBeGreaterThanOrEqual(3);
 
     const scriptOut = outputs.find((out) => addressOf(out) === SCRIPT_ADDRESS);
     expect(scriptOut).toBeDefined();

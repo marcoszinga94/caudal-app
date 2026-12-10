@@ -23,7 +23,7 @@ import {
 import { config, isChainReady } from "../lib/cardano/config";
 import {
   claimableLovelace,
-  feeLovelace,
+  creationFeeLovelace,
   formatAda,
   formatDuration,
   MIN_PAYOUT_LOVELACE,
@@ -309,11 +309,11 @@ export default function AppShell() {
           <p className="text-xs text-faint">Streams activos</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
           <p className="text-xs text-faint">
-            fee {(config.feeBps / 100).toFixed(2).replace(".", ",")} %
+            comisión {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
           </p>
         </div>
         <div className="neon-frame rounded-2xl p-4">
-          <p className="text-xs text-faint">Fee acumulado</p>
+          <p className="text-xs text-faint">Comisión de creación</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
             {formatAda(totals.fee)} ADA
           </p>
@@ -864,6 +864,10 @@ function CreateForm(props: {
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
 
+  const parsedAmount = Number(amount.replace(",", "."));
+  const totalLovelace = Number.isFinite(parsedAmount) ? toLovelace(parsedAmount) : 0;
+  const createFee = creationFeeLovelace(totalLovelace, config.createFeeBps);
+
   const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = async (event) => {
     event.preventDefault();
     const address = recipient.trim();
@@ -924,8 +928,12 @@ function CreateForm(props: {
             <input className={inputClass + " mt-1"} value={days} onChange={(event) => setDays(event.target.value)} inputMode="numeric" />
           </label>
         </div>
+        <p className="text-xs text-faint">
+          {totalLovelace > 0 && createFee > 0
+            ? `Comisión de apertura: ${formatAda(createFee)} ADA (${(config.createFeeBps / 100).toFixed(2).replace(".", ",")} %). Se paga además del monto.`
+            : "Comisión de apertura: sin cargo para este monto."}
+        </p>
       </div>
-
       {error ? (
         <p className="mt-4 text-sm text-danger" role="alert">
           {error}
@@ -984,8 +992,10 @@ function AdminPanel(props: {
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-faint">Fee</dt>
-          <dd className="text-muted">{(config.feeBps / 100).toFixed(2).replace(".", ",")} % al cobrar</dd>
+          <dt className="text-xs text-faint">Comisión</dt>
+          <dd className="text-muted">
+            {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-faint">Tesorería</dt>
@@ -1028,13 +1038,12 @@ function StreamCard(props: {
 }) {
   const { stream, now } = props;
   const available = claimableLovelace(stream, now);
-  const fee = feeLovelace(available, config.feeBps);
   const done = progress(stream, now);
   const canClaim =
     props.role === "trabajador" &&
     stream.status === "active" &&
     available > 0 &&
-    available - fee >= MIN_PAYOUT_LOVELACE &&
+    available >= MIN_PAYOUT_LOVELACE &&
     !props.paused &&
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
@@ -1113,7 +1122,7 @@ function StreamCard(props: {
               disabled={!canClaim || props.pending}
               onClick={props.onClaim}
             >
-              {props.pending ? "Firmando…" : `Cobrar ${formatAda(available - fee)} ADA`}
+              {props.pending ? "Firmando…" : `Cobrar ${formatAda(available)} ADA`}
             </button>
           ) : null}
         </div>
@@ -1125,10 +1134,10 @@ function StreamCard(props: {
         </p>
       ) : null}
 
-      {props.role === "trabajador" && available > 0 && available - fee < MIN_PAYOUT_LOVELACE ? (
+      {props.role === "trabajador" && available > 0 && available < MIN_PAYOUT_LOVELACE ? (
         <p className="mt-2 text-xs text-faint">
           Mínimo para cobrar: {formatAda(MIN_PAYOUT_LOVELACE)} ADA. Faltan{" "}
-          {formatAda(MIN_PAYOUT_LOVELACE - (available - fee))} ADA.
+          {formatAda(MIN_PAYOUT_LOVELACE - available)} ADA.
         </p>
       ) : null}
 

@@ -12,7 +12,7 @@ import { findValidator, paramsFromEnv, streamScript } from "./scripts";
 const params = {
   settingsPolicyId: SETTINGS_POLICY_ID,
   settingsTokenName: "settings",
-  feeBps: 30,
+  feeBps: 0,
   treasuryPkh: TREASURY_PKH,
 };
 

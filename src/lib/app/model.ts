@@ -10,6 +10,10 @@ export const DAY_MS = 86_400_000;
 // de esto el ledger rechaza la salida y el cobro no se puede construir.
 export const MIN_PAYOUT_LOVELACE = 1_500_000;
 
+// La comisión de creación se paga en un output ADA-only: si no llega al
+// min-UTxO, se condona en vez de construir una salida inválida.
+export const MIN_TREASURY_OUTPUT = 1_500_000;
+
 export type ViewStream = {
   id: string;
   sender: string;
@@ -55,6 +59,12 @@ export function claimableLovelace(stream: ViewStream, now: number): number {
 
 export function feeLovelace(amount: number, feeBps: number): number {
   return Number((BigInt(amount) * BigInt(feeBps)) / 10_000n);
+}
+
+/** Comisión de creación, o 0 si el output no alcanza el min-UTxO. */
+export function creationFeeLovelace(total: number, feeBps: number): number {
+  const fee = feeLovelace(total, feeBps);
+  return fee >= MIN_TREASURY_OUTPUT ? fee : 0;
 }
 
 export function formatDuration(ms: number): string {

@@ -9,6 +9,7 @@ import {
   PROTOCOL,
   SCRIPT_ADDRESS,
   SETTINGS_UTXO,
+  TREASURY_ADDRESS,
   WORKER_ADDRESS,
   makeStream,
 } from "../../test/fixtures";
@@ -33,7 +34,7 @@ import { cancelStreamTx, claimStreamTx, createStreamTx } from "./tx";
 const SCRIPT = streamScript({
   settingsPolicyId: "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce",
   settingsTokenName: "settings",
-  feeBps: 30,
+  feeBps: 0,
   treasuryPkh: "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8",
 });
 
@@ -71,7 +72,7 @@ const addressOf = (out: unknown): string => {
 
 const fundedWallet = () => ({
   changeAddress: WORKER_ADDRESS,
-  utxos: [utxo("aa", 200_000_000), utxo("bb", 10_000_000, 1)],
+  utxos: [utxo("aa", 1_000_000_000), utxo("bb", 10_000_000, 1)],
   signTx: async (tx: string) => tx,
   submitTx: async () => "0".repeat(64),
 });
@@ -83,15 +84,19 @@ beforeEach(() => {
 });
 
 describe("createStreamTx", () => {
-  it("construye la creación contra la dirección del script", async () => {
+  it("construye la creación con el monto y la comisión", async () => {
     const built = await createStreamTx(fundedWallet() as never, {
       senderPkh: COMPANY_PKH,
       recipientPkh: "03328a4bed726fe5a4152a4a8d639ad4420327dfaa1af13954b4fac7",
-      totalLovelace: 100_000_000,
+      totalLovelace: 600_000_000,
       days: 30,
     });
 
-    expect(built.partialTx).toBeTruthy();
+    const addresses = (deserializeTx(built.partialTx).body().outputs() as unknown[]).map(
+      addressOf,
+    );
+    expect(addresses).toContain(SCRIPT_ADDRESS);
+    expect(addresses).toContain(TREASURY_ADDRESS);
   }, 30_000);
 });
 
