@@ -8,7 +8,8 @@ import { UserFacingError } from "./errors";
 // de la cadena y de la configuración, nunca de un formulario.
 //
 //   admin      → la dirección está en PUBLIC_ADMIN_ADDRESSES
-//   empresa    → cualquier wallet puede abrir streams (crear es permissionless)
+//   empresa    → cualquier wallet puede abrir streams (crear es permissionless),
+//                salvo que además sea trabajadora: ahí manda trabajador
 //   trabajador → la wallet es la destinataria de algún stream
 //
 // Además de CIP-30 se pueden cargar cuentas de prueba por frase semilla para
@@ -78,10 +79,16 @@ export async function connectWallet(name: string): Promise<Session> {
   return sessionFor(wallet, address);
 }
 
-/** Roles de la sesión, sumando trabajador si es destinataria de algún stream. */
+/**
+ * Roles de la sesión. Si la wallet es destinataria de algún stream es
+ * trabajadora y pierde empresa en la UI: no ve el panel para abrir streams.
+ */
 export function rolesFor(session: Session, recipients: string[]): Role[] {
   const roles = new Set<Role>(session.roles);
-  if (recipients.some((pkh) => pkh === session.pkh)) roles.add("trabajador");
+  if (recipients.some((pkh) => pkh === session.pkh)) {
+    roles.delete("empresa");
+    roles.add("trabajador");
+  }
   return [...roles];
 }
 
