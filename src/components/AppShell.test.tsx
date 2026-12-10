@@ -1,0 +1,213 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Constantes locales: importar `test/fixtures` evalúa `castProtocol` de Mesh,
+// que acá está mockeado.
+const COMPANY_PKH = "e10a23591a95bee3ea700239e23d9e8a1280ed46da9b81b78ed1f045";
+const WORKER_PKH = "03328a4bed726fe5a4152a4a8d639ad4420327dfaa1af13954b4fac7";
+const COMPANY_ADDRESS =
+  "addr_test1qrss5g6er22macl2wqprnc3an69p9q8dgmdfhqdh3mglq3ggkrmsdcehk5py79tm48hm3ggjw97nj76y9yerr6lyf0nsmvzwq5";
+const WORKER_ADDRESS =
+  "addr_test1qqpn9zjta4exledyz54y4rtrnt2yyqe8m74p4ufe2j6043mjh3tz4ce7rtlw5chykgt4h6qpw4llmvk44nsxq6uq87uq5ysw33";
+
+const DAY_MS = 86_400_000;
+
+const makeViewStream = (overrides: Record<string, unknown> = {}) => ({
+  id: "6ba046d57a40ff0ed984bc522292dcfc70ff2322e42e3ee795c9f11f4487c6e7",
+  sender: COMPANY_PKH,
+  recipient: WORKER_PKH,
+  total: 100_000_000,
+  start: Date.now() - DAY_MS / 2,
+  end: Date.now() + DAY_MS / 2,
+  withdrawn: 0,
+  status: "active" as const,
+  ...overrides,
+});
+
+const mocks = vi.hoisted(() => ({
+  store: {
+    streams: [] as unknown[],
+    loading: false,
+    loaded: true,
+    pending: null as string | null,
+    error: null as string | null,
+    errorDetail: null as string | null,
+    progress: null as string | null,
+    paused: false,
+    scriptAddress: "addr_test1wscript",
+    missing: [] as string[],
+    refresh: vi.fn(),
+    create: vi.fn(),
+    claim: vi.fn(),
+    cancel: vi.fn(),
+  },
+  session: null as unknown,
+  accounts: [] as Array<{ id: string; label: string; words: string }>,
+  connectWallet: vi.fn(),
+  connectLocalAccount: vi.fn(),
+  listLocalAccounts: vi.fn(),
+  saveLocalAccount: vi.fn(),
+  updateLocalAccount: vi.fn(),
+  removeLocalAccount: vi.fn(),
+}));
+
+vi.mock("../lib/app/useStreams", () => ({
+  useStreams: () => mocks.store,
+  streamTotals: () => ({ active: 1, available: 50_000_000, fee: 0 }),
+}));
+
+vi.mock("../lib/app/session", () => ({
+  listWallets: () => [{ name: "lace" }],
+  connectWallet: mocks.connectWallet,
+  connectLocalAccount: mocks.connectLocalAccount,
+  rolesFor: (session: { roles: string[] }) => session.roles,
+  shortAddress: (address: string) => `${address.slice(0, 10)}…`,
+  listLocalAccounts: mocks.listLocalAccounts,
+  saveLocalAccount: mocks.saveLocalAccount,
+  updateLocalAccount: mocks.updateLocalAccount,
+  removeLocalAccount: mocks.removeLocalAccount,
+}));
+
+vi.mock("../lib/app/cloud", () => ({
+  useCloudVault: () => ({
+    configured: false,
+    status: "disabled",
+    email: null,
+    accounts: [],
+    busy: false,
+    error: null,
+    sendLink: vi.fn(),
+    signOut: vi.fn(),
+    lock: vi.fn(),
+    unlock: vi.fn(),
+    add: vi.fn(),
+    edit: vi.fn(),
+    remove: vi.fn(),
+    importLocal: vi.fn(),
+  }),
+  isCloudConfigured: false,
+}));
+
+vi.mock("@meshsdk/core", () => ({
+  deserializeAddress: () => ({ pubKeyHash: "a".repeat(56) }),
+}));
+
+import AppShell from "./AppShell";
+
+const sessionFor = (pkh: string, address: string, roles: string[]) => ({
+  wallet: {},
+  address,
+  pkh,
+  roles,
+});
+
+const now = Date.now();
+
+beforeEach(() => {
+  mocks.store.streams = [];
+  mocks.store.pending = null;
+  mocks.store.error = null;
+  mocks.store.errorDetail = null;
+  mocks.store.progress = null;
+  mocks.store.paused = false;
+  mocks.session = null;
+  mocks.accounts = [];
+  mocks.connectWallet.mockReset();
+  mocks.connectLocalAccount.mockReset();
+  mocks.listLocalAccounts.mockReturnValue([]);
+  mocks.saveLocalAccount.mockImplementation((label: string, words: string) => {
+    const account = { id: "a1", label, words };
+    mocks.accounts = [account];
+    return mocks.accounts;
+  });
+  mocks.updateLocalAccount.mockImplementation((id: string, label: string, words: string) => {
+    mocks.accounts = [{ id, label, words }];
+    return mocks.accounts;
+  });
+  mocks.removeLocalAccount.mockReturnValue([]);
+  mocks.store.claim.mockReset();
+  mocks.store.cancel.mockReset();
+});
+
+describe("AppShell", () => {
+  it("muestra el login con la wallet instalada", () => {
+    render(<AppShell />);
+    expect(screen.getByText("Entrá con tu wallet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /lace/i })).toBeInTheDocument();
+    expect(screen.queryByText("Cuentas en la nube")).not.toBeInTheDocument();
+  });
+
+  it("permite agregar y listar una cuenta de prueba", async () => {
+    const user = userEvent.setup();
+    render(<AppShell />);
+
+    await user.click(screen.getByRole("button", { name: "Agregar" }));
+    await user.type(
+      screen.getByPlaceholderText("Admin, Empresa, Trabajador"),
+      "Admin test",
+    );
+    await user.type(
+      screen.getByPlaceholderText("doce o veinticuatro palabras separadas por espacios"),
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    );
+    await user.click(screen.getByRole("button", { name: "Agregar cuenta" }));
+
+    expect(screen.getByText("Admin test")).toBeInTheDocument();
+    expect(mocks.saveLocalAccount).toHaveBeenCalledWith(
+      "Admin test",
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    );
+  });
+
+  it("como trabajador muestra el cobro y llama a claim", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(WORKER_PKH, WORKER_ADDRESS, ["trabajador"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.streams = [makeViewStream({ start: now - 43_200_000, end: now + 43_200_000 })];
+
+    render(<AppShell />);
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    await waitFor(() => expect(screen.getByText("Disponible ahora")).toBeInTheDocument());
+    const claim = await screen.findByRole("button", { name: /Cobrar/ });
+    await user.click(claim);
+    expect(mocks.store.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it("como empresa permite cancelar el stream", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.streams = [
+      makeViewStream({ sender: COMPANY_PKH, start: now - 43_200_000, end: now + 43_200_000 }),
+    ];
+
+    render(<AppShell />);
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    const cancel = await screen.findByRole("button", { name: "Cancelar" });
+    await user.click(cancel);
+    expect(mocks.store.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("muestra error, detalle técnico y progreso", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.error = "La red no aceptó la transacción.";
+    mocks.store.errorDetail = "TxBuildError: boom";
+    mocks.store.progress = "Preparando tu wallet para recibir el contrato…";
+
+    render(<AppShell />);
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("La red no aceptó la transacción.")).toBeInTheDocument();
+      expect(screen.getByText("Detalle técnico")).toBeInTheDocument();
+      expect(
+        screen.getByText("Preparando tu wallet para recibir el contrato…"),
+      ).toBeInTheDocument();
+    });
+  });
+});

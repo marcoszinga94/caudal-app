@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+
+import { WORKER_ADDRESS, WORKER_PKH } from "../../test/fixtures";
+import {
+  listLocalAccounts,
+  removeLocalAccount,
+  rolesFor,
+  saveLocalAccount,
+  shortAddress,
+  updateLocalAccount,
+  type LocalAccount,
+  type Role,
+  type Session,
+} from "./session";
+
+const MNEMONIC =
+  "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+
+const session = (roles: Role[] = ["empresa"], pkh = WORKER_PKH): Session => ({
+  wallet: {} as never,
+  address: WORKER_ADDRESS,
+  pkh,
+  roles,
+});
+
+describe("roles", () => {
+  it("un trabajador pierde el rol de empresa", () => {
+    expect(rolesFor(session(), [WORKER_PKH])).toEqual(["trabajador"]);
+  });
+
+  it("sin streams a su nombre mantiene empresa", () => {
+    expect(rolesFor(session(), [])).toEqual(["empresa"]);
+  });
+
+  it("mantiene admin y suma trabajador si corresponde", () => {
+    expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["empresa", "admin"]);
+    expect(rolesFor(session(["empresa", "admin"]), [WORKER_PKH])).toEqual([
+      "admin",
+      "trabajador",
+    ]);
+  });
+
+  it("acorta direcciones largas y deja las cortas", () => {
+    expect(shortAddress(WORKER_ADDRESS)).toMatch(/^addr_test1…/);
+    expect(shortAddress("addr_test1corta")).toBe("addr_test1corta");
+  });
+});
+
+describe("cuentas locales", () => {
+  it("guarda, lista, edita y borra", () => {
+    const saved = saveLocalAccount("Admin", MNEMONIC);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].label).toBe("Admin");
+    expect(listLocalAccounts()).toHaveLength(1);
+
+    const id = saved[0].id;
+    const edited = updateLocalAccount(id, "Trabajador", MNEMONIC);
+    expect(edited[0].label).toBe("Trabajador");
+    expect(listLocalAccounts()[0].label).toBe("Trabajador");
+
+    expect(removeLocalAccount(id)).toEqual([]);
+    expect(listLocalAccounts()).toEqual([]);
+  });
+
+  it("rechaza frases con menos de 12 palabras", () => {
+    expect(() => saveLocalAccount("Corta", "abandon abandon abandon")).toThrow(
+      "La frase semilla tiene que tener al menos 12 palabras.",
+    );
+  });
+
+  it("migra las cuentas que estaban en sessionStorage", () => {
+    const legacy: LocalAccount = { id: "legacy", label: "Vieja", words: MNEMONIC };
+    window.sessionStorage.setItem("caudal:test-accounts", JSON.stringify([legacy]));
+
+    expect(listLocalAccounts()).toEqual([legacy]);
+    expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
+    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Vieja");
+  });
+});

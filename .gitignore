@@ -22,3 +22,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
