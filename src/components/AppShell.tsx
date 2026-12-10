@@ -253,9 +253,20 @@ export default function AppShell() {
       ) : null}
 
       {store.error ? (
-        <p className="mt-6 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
-          {store.error}
-        </p>
+        <div
+          className="mt-6 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+          role="alert"
+        >
+          <p>{store.error}</p>
+          {store.errorDetail ? (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs opacity-80">Detalle técnico</summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words text-xs opacity-80">
+                {store.errorDetail}
+              </pre>
+            </details>
+          ) : null}
+        </div>
       ) : null}
 
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">

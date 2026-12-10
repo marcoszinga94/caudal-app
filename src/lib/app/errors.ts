@@ -62,6 +62,11 @@ const RULES: Rule[] = [
     message: "Necesitás al menos 5 ADA libres en la wallet como colateral.",
   },
   {
+    when: /no utxos?|utxo.*not found|wallet.*no.*utxo|empty wallet/i,
+    message:
+      "La wallet no tiene tADA en Preprod. Mandale al menos 10 tADA para el colateral y el fee.",
+  },
+  {
     when: /declined|cancell?ed by|user reject|user cancel|request was rejected/i,
     message: "Cancelaste la firma en la wallet.",
   },

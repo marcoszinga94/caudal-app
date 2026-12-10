@@ -20,6 +20,7 @@ export type StreamStore = {
   loading: boolean;
   pending: string | null;
   error: string | null;
+  errorDetail: string | null;
   paused: boolean | null;
   scriptAddress: string | null;
   missing: string[];
@@ -42,6 +43,7 @@ export function useStreams(session: Session | null): StreamStore {
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [paused, setPaused] = useState<boolean | null>(null);
 
   const missing = missingConfig();
@@ -59,12 +61,24 @@ export function useStreams(session: Session | null): StreamStore {
     setStreams([]);
     setPaused(null);
     setError(null);
+    setErrorDetail(null);
   }, [session]);
+
+  const clearError = useCallback((): void => {
+    setError(null);
+    setErrorDetail(null);
+  }, []);
+
+  const setFailure = useCallback((err: unknown): void => {
+    setError(friendlyError(err));
+    setErrorDetail(message(err));
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     if (!isChainReady() || !scriptAddress) {
       setError("La app no está configurada para Preprod. Avisale al equipo.");
+      setErrorDetail(null);
       return;
     }
     setLoading(true);
@@ -89,11 +103,11 @@ export function useStreams(session: Session | null): StreamStore {
       );
       setPaused(pausedState);
     } catch (err) {
-      setError(friendlyError(err));
+      setFailure(err);
     } finally {
       setLoading(false);
     }
-  }, [session, scriptAddress]);
+  }, [session, scriptAddress, setFailure]);
 
   useEffect(() => {
     if (session && isChainReady()) void refresh();
@@ -133,16 +147,16 @@ export function useStreams(session: Session | null): StreamStore {
         await refresh();
         return;
       }
-      setError(friendlyError(error));
+      setFailure(error);
     },
-    [didLand, refresh],
+    [didLand, refresh, setFailure],
   );
 
   const create = useCallback<StreamStore["create"]>(
     async (input) => {
       if (!session) return;
       setPending("create");
-      setError(null);
+      clearError();
       const before = snapshotIds();
       try {
         let recipientPkh: string;
@@ -171,14 +185,14 @@ export function useStreams(session: Session | null): StreamStore {
         setPending(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError],
   );
 
   const claim = useCallback<StreamStore["claim"]>(
     async (stream) => {
       if (!session) return;
       setPending(stream.id);
-      setError(null);
+      clearError();
       const before = snapshotIds();
       try {
         if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
@@ -204,14 +218,14 @@ export function useStreams(session: Session | null): StreamStore {
         setPending(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError],
   );
 
   const cancel = useCallback<StreamStore["cancel"]>(
     async (stream) => {
       if (!session) return;
       setPending(stream.id);
-      setError(null);
+      clearError();
       const before = snapshotIds();
       try {
         if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
@@ -237,7 +251,7 @@ export function useStreams(session: Session | null): StreamStore {
         setPending(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError],
   );
 
   return {
@@ -245,6 +259,7 @@ export function useStreams(session: Session | null): StreamStore {
     loading,
     pending,
     error,
+    errorDetail,
     paused,
     scriptAddress,
     missing,
