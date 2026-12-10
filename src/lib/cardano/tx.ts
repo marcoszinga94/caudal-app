@@ -43,6 +43,20 @@ const VALIDITY_WINDOW_MS = 15 * 60_000;
 
 const slotAlignedNow = (): number => Math.floor(Date.now() / 1000) * 1000;
 
+async function assertCanSpend(wallet: TxWallet): Promise<void> {
+  const { utxos } = await builder().readPayer(wallet);
+  const isAdaOnly = (utxo: (typeof utxos)[number]): boolean =>
+    Object.entries(utxo.value).every(([unit, quantity]) => unit === "lovelace" || quantity === 0n);
+  const collateral = utxos.filter(
+    (utxo) => isAdaOnly(utxo) && (utxo.value.lovelace ?? 0n) >= 5_000_000n,
+  );
+  if (utxos.length < 2 || collateral.length === 0) {
+    throw new UserFacingError(
+      "La wallet necesita al menos dos UTxOs: uno de 5 tADA para el colateral y otro para el fee. Mandale 5 tADA más y volvé a intentar.",
+    );
+  }
+}
+
 type DatumFields = {
   sender: string;
   recipient: string;
@@ -103,6 +117,7 @@ export async function claimStreamTx(
   settingsUtxo?: UTxO,
 ): Promise<BuiltTx> {
   const settings = settingsUtxo ?? (await requireSettingsUtxo());
+  await assertCanSpend(wallet);
   const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
@@ -171,6 +186,7 @@ export async function cancelStreamTx(
   settingsUtxo?: UTxO,
 ): Promise<BuiltTx> {
   const settings = settingsUtxo ?? (await requireSettingsUtxo());
+  await assertCanSpend(wallet);
   const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);
