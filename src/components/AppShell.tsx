@@ -6,8 +6,10 @@ import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
   CopyIcon,
+  PencilSimpleIcon,
   ShieldCheckIcon,
   SignOutIcon,
+  TrashIcon,
   UserIcon,
   WalletIcon,
 } from "@phosphor-icons/react";
@@ -32,6 +34,7 @@ import {
   rolesFor,
   saveLocalAccount,
   shortAddress,
+  updateLocalAccount,
   type LocalAccount,
   type Role,
   type Session,
@@ -135,6 +138,11 @@ export default function AppShell() {
     setLoginError(null);
   };
 
+  const editAccount = (id: string, label: string, words: string): void => {
+    setAccounts(updateLocalAccount(id, label, words));
+    setLoginError(null);
+  };
+
   const dropAccount = (id: string): void => {
     setAccounts(removeLocalAccount(id));
   };
@@ -149,6 +157,7 @@ export default function AppShell() {
         onConnect={signIn}
         onConnectLocal={signInLocal}
         onSaveLocal={addAccount}
+        onUpdateLocal={editAccount}
         onRemoveLocal={dropAccount}
       />
     );
@@ -330,21 +339,46 @@ function Login(props: {
   onConnect: (name: string) => Promise<void>;
   onConnectLocal: (account: LocalAccount) => Promise<void>;
   onSaveLocal: (label: string, words: string) => void;
+  onUpdateLocal: (id: string, label: string, words: string) => void;
   onRemoveLocal: (id: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
   const [words, setWords] = useState("");
   const [accountError, setAccountError] = useState<string | null>(null);
+
+  const resetForm = (): void => {
+    setAdding(false);
+    setEditingId(null);
+    setLabel("");
+    setWords("");
+    setAccountError(null);
+  };
+
+  const startAdd = (): void => {
+    setEditingId(null);
+    setLabel("");
+    setWords("");
+    setAccountError(null);
+    setAdding(true);
+  };
+
+  const startEdit = (account: LocalAccount): void => {
+    setEditingId(account.id);
+    setLabel(account.label);
+    setWords(account.words);
+    setAccountError(null);
+    setAdding(true);
+  };
 
   const submitAccount: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
     setAccountError(null);
     try {
-      props.onSaveLocal(label, words);
-      setLabel("");
-      setWords("");
-      setAdding(false);
+      if (editingId) props.onUpdateLocal(editingId, label, words);
+      else props.onSaveLocal(label, words);
+      resetForm();
     } catch (error) {
       setAccountError(friendlyError(error));
     }
@@ -446,7 +480,7 @@ function Login(props: {
             <button
               type="button"
               className={ghostButton}
-              onClick={() => setAdding(true)}
+              onClick={startAdd}
               disabled={props.connecting !== null}
             >
               Agregar
@@ -456,7 +490,7 @@ function Login(props: {
 
         <p className="mt-2 text-sm text-muted text-pretty">
           Para alternar entre admin, empresa y trabajador sin pasar por el popup. Las frases
-          quedan solo en esta pestaña y se borran al cerrarla.
+          se guardan en este navegador en texto plano, incluso entre sesiones.
         </p>
 
         {props.accounts.length > 0 ? (
@@ -477,10 +511,18 @@ function Login(props: {
                 <button
                   type="button"
                   className={ghostButton + " px-3"}
-                  aria-label={`Quitar ${account.label}`}
+                  aria-label={`Editar ${account.label}`}
+                  onClick={() => startEdit(account)}
+                >
+                  <PencilSimpleIcon size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton + " px-3"}
+                  aria-label={`Borrar ${account.label}`}
                   onClick={() => props.onRemoveLocal(account.id)}
                 >
-                  ×
+                  <TrashIcon size={16} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -494,6 +536,9 @@ function Login(props: {
             onSubmit={submitAccount}
             className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-2 p-4"
           >
+            <p className="text-sm font-semibold text-ink">
+              {editingId ? "Editar cuenta" : "Nueva cuenta"}
+            </p>
             <label className="block">
               <span className="text-xs text-faint">Nombre</span>
               <input
@@ -527,17 +572,9 @@ function Login(props: {
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button type="submit" className={primaryButton}>
-                Agregar cuenta
+                {editingId ? "Guardar cambios" : "Agregar cuenta"}
               </button>
-              <button
-                type="button"
-                className={ghostButton}
-                onClick={() => {
-                  setAdding(false);
-                  setWords("");
-                  setAccountError(null);
-                }}
-              >
+              <button type="button" className={ghostButton} onClick={resetForm}>
                 Cancelar
               </button>
             </div>

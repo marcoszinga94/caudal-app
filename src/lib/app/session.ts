@@ -12,8 +12,8 @@ import { UserFacingError } from "./errors";
 //   trabajador → la wallet es la destinataria de algún stream
 //
 // Además de CIP-30 se pueden cargar cuentas de prueba por frase semilla para
-// alternar roles rápido. Quedan solo en `sessionStorage` (se borran al cerrar
-// la pestaña) y están pensadas para preprod.
+// alternar roles rápido. Quedan en `localStorage` de este navegador, en texto
+// plano, y están pensadas exclusivamente para preprod.
 
 export type Role = "admin" | "empresa" | "trabajador";
 
@@ -87,9 +87,31 @@ export function rolesFor(session: Session, recipients: string[]): Role[] {
 
 // ---------------------------- CUENTAS DE PRUEBA -------------------------------
 
-export function listLocalAccounts(): LocalAccount[] {
+function accountWords(mnemonic: string): string[] {
+  const words = mnemonic.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 12) {
+    throw new UserFacingError("La frase semilla tiene que tener al menos 12 palabras.");
+  }
+  return words;
+}
+
+/** Migra las cuentas que la versión anterior guardaba por pestaña. */
+function migrateLegacyAccounts(): void {
   try {
-    const raw = window.sessionStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    const legacy = window.sessionStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (legacy && !window.localStorage.getItem(LOCAL_ACCOUNTS_KEY)) {
+      window.localStorage.setItem(LOCAL_ACCOUNTS_KEY, legacy);
+    }
+    window.sessionStorage.removeItem(LOCAL_ACCOUNTS_KEY);
+  } catch {
+    // Sin storage disponible no hay nada que migrar.
+  }
+}
+
+export function listLocalAccounts(): LocalAccount[] {
+  migrateLegacyAccounts();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ACCOUNTS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as LocalAccount[];
     if (!Array.isArray(parsed)) return [];
@@ -101,17 +123,14 @@ export function listLocalAccounts(): LocalAccount[] {
 
 function persistLocalAccounts(accounts: LocalAccount[]): void {
   try {
-    window.sessionStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+    window.localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
   } catch {
-    // Storage bloqueado: la cuenta sigue disponible en memoria durante la sesión.
+    // Storage bloqueado: los cambios valen solo durante la sesión.
   }
 }
 
 export function saveLocalAccount(label: string, mnemonic: string): LocalAccount[] {
-  const words = mnemonic.trim().split(/\s+/).filter(Boolean);
-  if (words.length < 12) {
-    throw new UserFacingError("La frase semilla tiene que tener al menos 12 palabras.");
-  }
+  const words = accountWords(mnemonic);
   const account: LocalAccount = {
     id:
       typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -121,6 +140,21 @@ export function saveLocalAccount(label: string, mnemonic: string): LocalAccount[
     words: words.join(" "),
   };
   const next = [...listLocalAccounts(), account];
+  persistLocalAccounts(next);
+  return next;
+}
+
+export function updateLocalAccount(id: string, label: string, mnemonic: string): LocalAccount[] {
+  const words = accountWords(mnemonic);
+  const next = listLocalAccounts().map((account) =>
+    account.id === id
+      ? {
+          ...account,
+          label: label.trim() || account.label,
+          words: words.join(" "),
+        }
+      : account,
+  );
   persistLocalAccounts(next);
   return next;
 }
