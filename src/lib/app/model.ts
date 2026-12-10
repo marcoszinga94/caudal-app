@@ -1,0 +1,63 @@
+import type { UTxO } from "@meshsdk/core";
+
+// Modelo de la app: todo en lovelace (enteros) y con los key hashes visibles,
+// para poder filtrar por rol sin adivinar.
+
+export const LOVELACE = 1_000_000;
+export const DAY_MS = 86_400_000;
+
+export type ViewStream = {
+  id: string;
+  sender: string;
+  recipient: string;
+  /** Lovelace totales. */
+  total: number;
+  start: number;
+  end: number;
+  /** Lovelace ya cobrados. */
+  withdrawn: number;
+  status: "active" | "cancelled";
+  utxo?: UTxO;
+};
+
+const adaFormat = new Intl.NumberFormat("es-AR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export const toAda = (lovelace: number): number => lovelace / LOVELACE;
+export const toLovelace = (ada: number): number => Math.round(ada * LOVELACE);
+
+export const formatAda = (lovelace: number): string => adaFormat.format(toAda(lovelace));
+
+export function progress(stream: ViewStream, now: number): number {
+  const span = stream.end - stream.start;
+  if (span <= 0) return 1;
+  return Math.min(Math.max((now - stream.start) / span, 0), 1);
+}
+
+export function accruedLovelace(stream: ViewStream, now: number): number {
+  const at = Math.min(Math.max(now, stream.start), stream.end);
+  if (stream.end <= stream.start) return stream.total;
+  return Number(
+    (BigInt(stream.total) * BigInt(at - stream.start)) / BigInt(stream.end - stream.start),
+  );
+}
+
+export function claimableLovelace(stream: ViewStream, now: number): number {
+  if (stream.status !== "active") return 0;
+  return Math.max(accruedLovelace(stream, now) - stream.withdrawn, 0);
+}
+
+export function feeLovelace(amount: number, feeBps: number): number {
+  return Number((BigInt(amount) * BigInt(feeBps)) / 10_000n);
+}
+
+export function formatDuration(ms: number): string {
+  const safe = Math.max(ms, 0);
+  const days = Math.floor(safe / DAY_MS);
+  const hours = Math.floor((safe % DAY_MS) / 3_600_000);
+  if (days > 0) return `${days} d ${hours} h`;
+  const minutes = Math.floor((safe % 3_600_000) / 60_000);
+  return `${hours} h ${minutes} min`;
+}

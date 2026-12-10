@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-void: #000000;
+  --color-ink: #f4f4f2;
+  --color-muted: #9b9b9b;
+  --color-faint: #6e6e6e;
+
+  --color-surface: #181818;
+  --color-surface-2: #1f1f1f;
+  --color-surface-3: #272727;
+  --color-line: #2c2c2c;
+
+  --color-accent: #8ab4ff;
+  --color-money: #9be8b8;
+  --color-warn: #f0c674;
+  --color-danger: #f08c7e;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--color-void);
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+::selection {
+  background-color: var(--color-money);
+  color: var(--color-void);
+}
+
+/* Enlace de salto para teclado: fuera de pantalla hasta que recibe foco. */.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  border-radius: 0.75rem;
+  background-color: var(--color-ink);
+  color: var(--color-void);
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 16px;
+  top: 16px;
+}
+
+/* `<details>` sin el marcador nativo: el "+" del markup hace de indicador. */
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Revelado al entrar en viewport: fade up con blur y masa.
+   Solo se aplica si hay JS, para que la página se lea sin hidratación. */
+html.has-js [data-reveal] {
+  opacity: 0;
+  transform: translateY(64px);
+  filter: blur(12px);
+  transition:
+    opacity 800ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 800ms cubic-bezier(0.32, 0.72, 0, 1),
+    filter 800ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.has-js [data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* Tagline: cada palabra se enciende en orden de lectura. */
+html.has-js [data-word] {
+  opacity: 0.3;
+  transition: opacity 700ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.has-js [data-word].is-lit {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.has-js [data-reveal],
+  html.has-js [data-word] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}

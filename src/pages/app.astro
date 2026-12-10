@@ -1,0 +1,11 @@
+---
+import Layout from "../layouts/Layout.astro";
+import AppShell from "../components/AppShell.tsx";
+---
+
+<Layout
+  title="Caudal · app en preprod"
+  description="Panel de streams sobre Cardano preprod: admin, empresa y trabajador, con permisos derivados de la wallet."
+>
+  <AppShell client:only="react" />
+</Layout>

@@ -1,0 +1,584 @@
+// Debe ir primero: completa Buffer antes de que se evalúe @meshsdk/core.
+import "../lib/polyfills";
+
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import { deserializeAddress } from "@meshsdk/core";
+import { CopyIcon, SignOutIcon, WalletIcon } from "@phosphor-icons/react";
+
+import { config, isChainReady } from "../lib/cardano/config";
+import {
+  claimableLovelace,
+  feeLovelace,
+  formatAda,
+  formatDuration,
+  progress,
+  toLovelace,
+  type ViewStream,
+} from "../lib/app/model";
+import {
+  connectWallet,
+  listWallets,
+  rolesFor,
+  shortAddress,
+  type Role,
+  type Session,
+  type WalletOption,
+} from "../lib/app/session";
+import { streamTotals, useStreams } from "../lib/app/useStreams";
+
+const ROLE_LABEL: Record<Role, string> = {
+  admin: "Admin",
+  empresa: "Empresa",
+  trabajador: "Trabajador",
+};
+
+const inputClass =
+  "w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-base text-ink placeholder:text-faint transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+const primaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+
+const ghostButton =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+
+export default function AppShell() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<Role>("empresa");
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [now, setNow] = useState<number>(() => Date.now());
+
+  const store = useStreams(session);
+
+  useEffect(() => {
+    setWallets(listWallets());
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const recipients = useMemo(
+    () => store.streams.map((stream) => stream.recipient),
+    [store.streams],
+  );
+  const roles = useMemo(
+    () => (session ? rolesFor(session, recipients) : []),
+    [session, recipients],
+  );
+  const roleKey = roles.join(",");
+
+  useEffect(() => {
+    const available = roleKey.split(",").filter(Boolean) as Role[];
+    if (available.length > 0 && !available.includes(role)) setRole(available[0]);
+  }, [roleKey, role]);
+
+  const visible = useMemo(() => {
+    if (!session) return [];
+    return store.streams.filter((stream) => {
+      if (role === "admin") return true;
+      if (role === "empresa") return stream.sender === session.pkh;
+      return stream.recipient === session.pkh;
+    });
+  }, [store.streams, session, role]);
+
+  const totals = useMemo(() => streamTotals(visible, now), [visible, now]);
+
+  const signIn = async (name: string): Promise<void> => {
+    setConnecting(name);
+    setLoginError(null);
+    try {
+      const next = await connectWallet(name);
+      setSession(next);
+      setRole("empresa");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setConnecting(null);
+    }
+  };
+
+  if (!session) {
+    return (
+      <Login
+        wallets={wallets}
+        connecting={connecting}
+        error={loginError}
+        onConnect={signIn}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-6 py-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-money" aria-hidden="true" />
+          <a href="/" className="text-sm font-semibold text-ink hover:underline">
+            Caudal
+          </a>
+          <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
+            preprod
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+            <WalletIcon size={16} className="text-muted" aria-hidden="true" />
+            <div className="leading-tight">
+              <p className="text-xs text-faint">{shortAddress(session.address)}</p>
+              <p className="text-sm font-semibold text-ink">wallet conectada</p>
+            </div>
+          </div>
+          <button type="button" className={ghostButton} onClick={() => setSession(null)}>
+            <SignOutIcon size={16} aria-hidden="true" />
+            Salir
+          </button>
+        </div>
+      </header>
+
+      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Roles">
+        {roles.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setRole(item)}
+            aria-current={role === item ? "page" : undefined}
+            className={
+              "rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+              (role === item
+                ? "border-money/40 bg-money/10 text-money"
+                : "border-line bg-surface text-muted hover:bg-surface-2")
+            }
+          >
+            {ROLE_LABEL[item]}
+          </button>
+        ))}
+        <span className="ml-auto self-center text-xs text-faint">
+          Permisos derivados de la wallet y de la cadena
+        </span>
+      </nav>
+
+      {store.missing.length > 0 ? (
+        <p className="mt-6 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
+          Falta configuración para operar en preprod: {store.missing.join(", ")}. Completala en{" "}
+          <code className="text-warn">frontend/.env</code>.
+        </p>
+      ) : null}
+
+      {store.error ? (
+        <p className="mt-6 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+          {store.error}
+        </p>
+      ) : null}
+
+      <section className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-xs text-faint">Disponible ahora</p>
+          <p className="mt-1 text-2xl font-semibold text-money">{formatAda(totals.available)} ADA</p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-xs text-faint">Streams activos</p>
+          <p className="mt-1 text-2xl font-semibold text-ink">{totals.active}</p>
+          <p className="text-xs text-faint">
+            fee {(config.feeBps / 100).toFixed(2).replace(".", ",")} %
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-xs text-faint">Fee acumulado</p>
+          <p className="mt-1 text-2xl font-semibold text-ink">{formatAda(totals.fee)} ADA</p>
+          <p className="text-xs text-faint">
+            {store.paused === null
+              ? "pausa desconocida"
+              : store.paused
+                ? "protocolo pausado"
+                : "protocolo activo"}
+          </p>
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="space-y-6">
+          {role === "empresa" ? (
+            <CreateForm
+              onCreate={store.create}
+              pending={store.pending === "create"}
+              disabled={store.missing.length > 0}
+            />
+          ) : null}
+          {role === "admin" ? (
+            <AdminPanel
+              scriptAddress={store.scriptAddress}
+              paused={store.paused}
+              onRefresh={store.refresh}
+            />
+          ) : null}
+          {role === "trabajador" ? (
+            <div className="rounded-2xl border border-line bg-surface p-6">
+              <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
+              <p className="mt-2 text-sm text-muted text-pretty">
+                Entrás, ves cuánto tenés disponible y cobrás cuando querés. Cada cobro deja el
+                resto corriendo.
+              </p>
+              <p className="mt-4 text-xs text-faint">
+                {store.streams.length === 0
+                  ? "Todavía no hay streams para esta wallet."
+                  : `${visible.length} stream${visible.length === 1 ? "" : "s"} a tu nombre.`}
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="space-y-3">
+          {store.loading ? (
+            <div className="space-y-3" aria-busy="true">
+              <div className="h-40 rounded-2xl border border-line bg-surface" />
+              <div className="h-40 rounded-2xl border border-line bg-surface" />
+            </div>
+          ) : visible.length === 0 ? (
+            <EmptyState role={role} />
+          ) : (
+            visible.map((stream) => (
+              <StreamCard
+                key={stream.id}
+                stream={stream}
+                now={now}
+                role={role}
+                paused={store.paused === true}
+                pending={store.pending === stream.id}
+                onClaim={() => void store.claim(stream)}
+                onCancel={() => void store.cancel(stream)}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------- LOGIN ----------------------------------------
+
+function Login(props: {
+  wallets: WalletOption[];
+  connecting: string | null;
+  error: string | null;
+  onConnect: (name: string) => Promise<void>;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-2xl px-6 py-16">
+      <a href="/" className="text-sm text-muted hover:text-ink">
+        ← Caudal
+      </a>
+      <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance">
+        Entrá con tu wallet
+      </h1>
+      <p className="mt-4 text-base text-muted text-pretty">
+        No hay usuario ni contraseña: la identidad es la wallet y los permisos salen de la
+        cadena. Admin ve el protocolo, empresa abre streams, trabajador cobra.
+      </p>
+
+      <div className="mt-8 rounded-3xl border border-line bg-surface p-6">
+        <h2 className="text-lg font-semibold text-ink">Wallet CIP-30 en preprod</h2>
+        {props.wallets.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">
+            No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
+          </p>
+        ) : (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {props.wallets.map((wallet) => (
+              <button
+                key={wallet.name}
+                type="button"
+                className={primaryButton}
+                disabled={props.connecting !== null}
+                onClick={() => void props.onConnect(wallet.name)}
+              >
+                <WalletIcon size={16} aria-hidden="true" />
+                {props.connecting === wallet.name ? "Conectando…" : wallet.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {props.error ? (
+          <p className="mt-4 text-sm text-danger" role="alert">
+            {props.error}
+          </p>
+        ) : null}
+      </div>
+
+      <p className="mt-6 text-xs text-faint">
+        {isChainReady()
+          ? "Preprod configurado: las acciones firman transacciones reales."
+          : "Falta la configuración de preprod (Settings y tesorería). Las acciones quedan deshabilitadas hasta completarla."}
+      </p>
+    </div>
+  );
+}
+
+// ------------------------------ COMPONENTS ------------------------------------
+
+function CreateForm(props: {
+  onCreate: (input: { recipientAddress: string; totalLovelace: number; days: number }) => Promise<void>;
+  pending: boolean;
+  disabled: boolean;
+}) {
+  const [recipient, setRecipient] = useState("");
+  const [amount, setAmount] = useState("600");
+  const [days, setDays] = useState("30");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = async (event) => {
+    event.preventDefault();
+    const address = recipient.trim();
+    const ada = Number(amount.replace(",", "."));
+    const duration = Number(days);
+
+    if (address.length < 10) {
+      setError("Pegá la dirección de la wallet del trabajador.");
+      return;
+    }
+    try {
+      deserializeAddress(address);
+    } catch {
+      setError("Esa dirección no es válida. Copiala de la wallet del trabajador y que empiece con addr_test1.");
+      return;
+    }
+    if (!Number.isFinite(ada) || ada < 10) {
+      setError("El monto mínimo es 10 ADA.");
+      return;
+    }
+    if (!Number.isFinite(duration) || duration < 1 || duration > 365) {
+      setError("La duración va de 1 a 365 días.");
+      return;
+    }
+    setError(null);
+    await props.onCreate({
+      recipientAddress: address,
+      totalLovelace: toLovelace(ada),
+      days: duration,
+    });
+  };
+
+  return (
+    <form onSubmit={(event) => void submit(event)} className="rounded-2xl border border-line bg-surface p-6">
+      <h2 className="text-lg font-semibold text-ink">Abrir un stream</h2>
+      <p className="mt-1 text-sm text-muted text-pretty">
+        Bloquea el monto en el script y empieza a devengarse ahora.
+      </p>
+
+      <div className="mt-6 space-y-4">
+        <label className="block">
+          <span className="text-xs text-faint">Dirección del trabajador</span>
+          <input
+            className={inputClass + " mt-1"}
+            value={recipient}
+            onChange={(event) => setRecipient(event.target.value)}
+            placeholder="addr_test1…"
+            autoComplete="off"
+          />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-xs text-faint">Monto total (ADA)</span>
+            <input className={inputClass + " mt-1"} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" />
+          </label>
+          <label className="block">
+            <span className="text-xs text-faint">Duración (días)</span>
+            <input className={inputClass + " mt-1"} value={days} onChange={(event) => setDays(event.target.value)} inputMode="numeric" />
+          </label>
+        </div>
+      </div>
+
+      {error ? (
+        <p className="mt-4 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <button
+        type="submit"
+        className={primaryButton + " mt-6 w-full"}
+        disabled={props.pending || props.disabled}
+      >
+        {props.pending ? "Firmando…" : "Abrir stream"}
+      </button>
+
+      {props.disabled ? (
+        <p className="mt-3 text-xs text-warn text-pretty">
+          Falta configurar Settings y la tesorería en <code>frontend/.env</code>. Sin eso el
+          contrato no tiene parámetros y la transacción no se puede construir.
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+function AdminPanel(props: {
+  scriptAddress: string | null;
+  paused: boolean | null;
+  onRefresh: () => Promise<void>;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async (): Promise<void> => {
+    if (!props.scriptAddress) return;
+    await navigator.clipboard.writeText(props.scriptAddress);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-6">
+      <h2 className="text-lg font-semibold text-ink">Panel del protocolo</h2>
+
+      <dl className="mt-4 space-y-3 text-sm">
+        <div>
+          <dt className="text-xs text-faint">Dirección del script</dt>
+          <dd className="mt-1 flex items-center gap-2">
+            <code className="truncate text-xs text-muted">
+              {props.scriptAddress ?? "se deriva al conectar la wallet"}
+            </code>
+            {props.scriptAddress ? (
+              <button type="button" onClick={() => void copy()} className={ghostButton + " px-2 py-1"} aria-label="Copiar dirección">
+                <CopyIcon size={14} aria-hidden="true" />
+                {copied ? "Copiada" : "Copiar"}
+              </button>
+            ) : null}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Fee</dt>
+          <dd className="text-muted">{(config.feeBps / 100).toFixed(2).replace(".", ",")} % al cobrar</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Tesorería</dt>
+          <dd className="truncate text-xs text-muted">{config.treasuryAddress || "sin configurar"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-faint">Pausa</dt>
+          <dd className="mt-1 flex items-center gap-2">
+            <span
+              className={
+                "rounded-full border px-3 py-1 text-xs " +
+                (props.paused ? "border-warn/40 bg-warn/10 text-warn" : "border-money/30 bg-money/10 text-money")
+              }
+            >
+              {props.paused === null ? "desconocida" : props.paused ? "pausado" : "activo"}
+            </span>
+            <button type="button" className={ghostButton} onClick={() => void props.onRefresh()}>
+              Actualizar
+            </button>
+          </dd>
+        </div>
+      </dl>
+
+      <p className="mt-4 text-xs text-faint text-pretty">
+        La pausa se cambia con <code>just -f off-chain/Justfile pause</code> o{" "}
+        <code>unpause</code>: es un propose y apply firmado por la key admin.
+      </p>
+    </div>
+  );
+}
+
+function StreamCard(props: {
+  stream: ViewStream;
+  now: number;
+  role: Role;
+  paused: boolean;
+  pending: boolean;
+  onClaim: () => void;
+  onCancel: () => void;
+}) {
+  const { stream, now } = props;
+  const available = claimableLovelace(stream, now);
+  const fee = feeLovelace(available, config.feeBps);
+  const done = progress(stream, now);
+  const canClaim =
+    props.role === "trabajador" &&
+    stream.status === "active" &&
+    available > 0 &&
+    !props.paused &&
+    isChainReady();
+  const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
+
+  return (
+    <article className="rounded-2xl border border-line bg-surface p-4">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-base font-semibold text-ink">
+            {stream.recipient.slice(0, 10)}… · {stream.sender.slice(0, 8)}…
+          </p>
+          <p className="text-xs text-faint">UTxO {stream.id}</p>
+        </div>
+        <span
+          className={
+            "rounded-full border px-3 py-1 text-xs " +
+            (stream.status === "active" ? "border-money/30 bg-money/10 text-money" : "border-line bg-surface-2 text-muted")
+          }
+        >
+          {stream.status === "active" ? "activo" : "cancelado"}
+        </span>
+      </header>
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-xs text-faint">Disponible</p>
+          <p className="text-3xl font-semibold text-ink">
+            {formatAda(available)} <span className="text-base font-normal text-muted">ADA</span>
+          </p>
+        </div>
+        <p className="text-xs text-muted">
+          {formatAda(stream.withdrawn)} cobrado de {formatAda(stream.total)} ADA
+        </p>
+      </div>
+
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-3">
+        <div
+          className="h-full rounded-full bg-money transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          style={{ width: `${Math.round(done * 100)}%` }}
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-faint">
+          {stream.status === "active" ? `termina en ${formatDuration(stream.end - now)}` : "cancelado"}
+        </p>
+        <div className="flex items-center gap-2">
+          {props.role === "empresa" ? (
+            <button type="button" className={ghostButton} disabled={!canCancel || props.pending} onClick={props.onCancel}>
+              {props.pending ? "Firmando…" : "Cancelar"}
+            </button>
+          ) : null}
+          {props.role === "trabajador" ? (
+            <button type="button" className={primaryButton} disabled={!canClaim || props.pending} onClick={props.onClaim}>
+              {props.pending ? "Firmando…" : `Cobrar ${formatAda(available - fee)} ADA`}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {props.role === "trabajador" && props.paused ? (
+        <p className="mt-2 text-xs text-warn">Protocolo pausado: los cobros están bloqueados.</p>
+      ) : null}
+    </article>
+  );
+}
+
+function EmptyState(props: { role: Role }) {
+  const copy =
+    props.role === "empresa"
+      ? "Todavía no abriste ningún stream. Usá el formulario para crear el primero."
+      : props.role === "trabajador"
+        ? "Esta wallet no es destinataria de ningún stream."
+        : "No hay streams en el script.";
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-6">
+      <p className="text-base font-semibold text-ink">Nada por acá</p>
+      <p className="mt-1 text-sm text-muted text-pretty">{copy}</p>
+    </div>
+  );
+}
