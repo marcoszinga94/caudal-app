@@ -5,6 +5,7 @@ import {
   referenceInput,
   spend,
   TxBuilder,
+  validity,
   type BuiltTx,
   type TxPart,
   type TxWallet,
@@ -26,6 +27,14 @@ import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
 export const DAY_MS = 86_400_000;
 
 const MIN_CONTINUATION = 1_500_000;
+
+// El validador usa el lower bound de la validez como "ahora" y exige que el
+// datum de continuación coincida al lovelace. El bound se expresa en slots
+// (preprod: 1 s), así que anclamos el tiempo al inicio del slot y usamos ese
+// mismo instante para calcular lo devengado.
+const VALIDITY_WINDOW_MS = 15 * 60_000;
+
+const slotAlignedNow = (): number => Math.floor(Date.now() / 1000) * 1000;
 
 type DatumFields = {
   sender: string;
@@ -87,7 +96,7 @@ export async function claimStreamTx(
   settingsUtxo?: UTxO,
 ): Promise<BuiltTx> {
   const settings = settingsUtxo ?? (await requireSettingsUtxo());
-  const now = Date.now();
+  const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
   if (owed <= 0) throw new Error("Todavía no hay nada devengado para cobrar.");
@@ -107,6 +116,7 @@ export async function claimStreamTx(
   }
 
   const parts: TxPart[] = [
+    validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
@@ -154,13 +164,14 @@ export async function cancelStreamTx(
   settingsUtxo?: UTxO,
 ): Promise<BuiltTx> {
   const settings = settingsUtxo ?? (await requireSettingsUtxo());
-  const now = Date.now();
+  const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);
   const fee = feeFor(owed, config.feeBps);
   const toRecipient = owed - fee;
 
   const parts: TxPart[] = [
+    validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
