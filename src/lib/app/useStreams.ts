@@ -13,6 +13,7 @@ import { cancelStreamTx, claimStreamTx, createStreamTx } from "../cardano/tx";
 import type { ViewStream } from "./model";
 import type { Session } from "./session";
 import { friendlyError, UserFacingError } from "./errors";
+import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients";
 
 export type StreamStore = {
   streams: ViewStream[];
@@ -153,6 +154,7 @@ export function useStreams(session: Session | null): StreamStore {
           );
         }
         if (!recipientPkh) throw new UserFacingError("La dirección del trabajador no es válida.");
+        rememberRecipientAddress(recipientPkh, input.recipientAddress.trim());
 
         const built = await createStreamTx(session.wallet, {
           senderPkh: session.pkh,
@@ -224,7 +226,7 @@ export function useStreams(session: Session | null): StreamStore {
             end: stream.end,
             withdrawn: stream.withdrawn,
           },
-          session.address,
+          await recipientPaymentAddress(stream.recipient),
         );
         await built.sign();
         await built.submit();

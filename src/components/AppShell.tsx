@@ -642,6 +642,12 @@ function StreamCard(props: {
         </div>
       </div>
 
+      {props.role === "empresa" && stream.status === "active" ? (
+        <p className="mt-2 text-xs text-faint">
+          Al cancelar, el trabajador recibe lo devengado hasta ese momento.
+        </p>
+      ) : null}
+
       {props.role === "trabajador" && available > 0 && available - fee < MIN_PAYOUT_LOVELACE ? (
         <p className="mt-2 text-xs text-faint">
           Mínimo para cobrar: {formatAda(MIN_PAYOUT_LOVELACE)} ADA. Faltan{" "}
