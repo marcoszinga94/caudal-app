@@ -12,6 +12,7 @@ import { streamScript } from "../cardano/scripts";
 import { cancelStreamTx, claimStreamTx, createStreamTx } from "../cardano/tx";
 import type { ViewStream } from "./model";
 import type { Session } from "./session";
+import { friendlyError, UserFacingError } from "./errors";
 
 export type StreamStore = {
   streams: ViewStream[];
@@ -62,7 +63,7 @@ export function useStreams(session: Session | null): StreamStore {
   const refresh = useCallback(async () => {
     if (!session) return;
     if (!isChainReady() || !scriptAddress) {
-      setError("Falta configuración de preprod. Revisá el .env del frontend.");
+      setError("La app no está configurada para Preprod. Avisale al equipo.");
       return;
     }
     setLoading(true);
@@ -87,7 +88,7 @@ export function useStreams(session: Session | null): StreamStore {
       );
       setPaused(pausedState);
     } catch (err) {
-      setError(message(err));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -131,7 +132,7 @@ export function useStreams(session: Session | null): StreamStore {
         await refresh();
         return;
       }
-      setError(text);
+      setError(friendlyError(error));
     },
     [didLand, refresh],
   );
@@ -147,11 +148,11 @@ export function useStreams(session: Session | null): StreamStore {
         try {
           recipientPkh = deserializeAddress(input.recipientAddress).pubKeyHash ?? "";
         } catch {
-          throw new Error(
+          throw new UserFacingError(
             "La dirección del trabajador no es válida. Copiala de su wallet en preprod.",
           );
         }
-        if (!recipientPkh) throw new Error("La dirección del trabajador no es válida.");
+        if (!recipientPkh) throw new UserFacingError("La dirección del trabajador no es válida.");
 
         const built = await createStreamTx(session.wallet, {
           senderPkh: session.pkh,
@@ -178,7 +179,7 @@ export function useStreams(session: Session | null): StreamStore {
       setError(null);
       const before = snapshotIds();
       try {
-        if (!stream.utxo) throw new Error("Este stream no viene de la cadena.");
+        if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
         const built = await claimStreamTx(
           session.wallet,
           {
@@ -211,7 +212,7 @@ export function useStreams(session: Session | null): StreamStore {
       setError(null);
       const before = snapshotIds();
       try {
-        if (!stream.utxo) throw new Error("Este stream no viene de la cadena.");
+        if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
         const built = await cancelStreamTx(
           session.wallet,
           {

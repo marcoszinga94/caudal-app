@@ -33,6 +33,7 @@ import {
   type WalletOption,
 } from "../lib/app/session";
 import { streamTotals, useStreams } from "../lib/app/useStreams";
+import { friendlyError } from "../lib/app/errors";
 
 const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
@@ -102,7 +103,7 @@ export default function AppShell() {
       setSession(next);
       setRole("empresa");
     } catch (error) {
-      setLoginError(error instanceof Error ? error.message : String(error));
+      setLoginError(friendlyError(error));
     } finally {
       setConnecting(null);
     }

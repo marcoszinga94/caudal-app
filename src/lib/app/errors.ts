@@ -1,0 +1,79 @@
+// Errores de Mesh, Koios y el ledger traducidos a mensajes accionables.
+// Los textos que ya están escritos para el usuario se distinguen con
+// UserFacingError y pasan sin cambios.
+
+export class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
+type Rule = { when: RegExp; message: string };
+
+const RULES: Rule[] = [
+  {
+    when: /err_network|network error|failed to fetch|fetch failed|load failed/i,
+    message: "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
+  },
+  {
+    when: /429|rate limit|too many requests|temporarily unavailable/i,
+    message: "El servicio de la red está saturado. Esperá unos segundos y volvé a intentar.",
+  },
+  {
+    when: /403|unauthorized|forbidden|api key/i,
+    message: "El servicio de la red rechazó la consulta. Probá de nuevo más tarde.",
+  },
+  {
+    when: /less than .*it needs|min ?utxo|minimum ada|below the minimum|output too small/i,
+    message: "El monto es muy chico para esa operación. Esperá a que se devengue un poco más.",
+  },
+  {
+    when: /script evaluation failed|spent budget|evaluat\w* script|evaluation failed|script\w* failed/i,
+    message:
+      "El contrato rechazó la operación. Si estás cobrando, esperá un poco más y volvé a intentar.",
+  },
+  {
+    when: /ledger refused|badinputs|value ?not ?conserved|missing \w* ?witness|outsidevalidity|utxo.*spent|transaction (rejected|refused)/i,
+    message: "La red no aceptó la transacción. Recargá la página y volvé a intentar.",
+  },
+  {
+    when: /insufficient|not enough|balance|funds/i,
+    message: "La wallet no tiene tADA suficiente en Preprod para pagar el fee y el colateral.",
+  },
+  {
+    when: /collateral/i,
+    message: "Necesitás al menos 5 ADA libres en la wallet como colateral.",
+  },
+  {
+    when: /declined|cancell?ed by|user reject|user cancel|request was rejected/i,
+    message: "Cancelaste la firma en la wallet.",
+  },
+  {
+    when: /timeout|timed out|time out/i,
+    message: "La red tardó demasiado en responder. Intentá de nuevo.",
+  },
+  {
+    when: /public_|falta configur|not configured|missing config/i,
+    message: "Falta configurar la app. Avisale al equipo.",
+  },
+  {
+    when: /no wallet|wallet.*not found|cardano.*not|wallet is not/i,
+    message: "No encontramos la wallet. Abrí Lace o Eternl en Preprod y recargá la página.",
+  },
+];
+
+const FALLBACK = "No pudimos completar la operación. Intentá de nuevo en unos segundos.";
+
+export function friendlyError(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message;
+
+  const raw = error instanceof Error ? error.message : String(error);
+  console.error("[caudal]", error);
+
+  for (const rule of RULES) {
+    if (rule.when.test(raw)) return rule.message;
+  }
+
+  return FALLBACK;
+}

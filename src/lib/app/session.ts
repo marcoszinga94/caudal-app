@@ -1,6 +1,7 @@
 import { BrowserWallet, deserializeAddress } from "@meshsdk/core";
 
 import { config } from "../cardano/config";
+import { UserFacingError } from "./errors";
 
 // Login sin backend: la identidad es la wallet CIP-30. Los permisos se derivan
 // de la cadena y de la configuración, nunca de un formulario.
@@ -31,11 +32,11 @@ export async function connectWallet(name: string): Promise<Session> {
   const wallet = await BrowserWallet.enable(name);
   const networkId = await wallet.getNetworkId();
   if (networkId !== 0) {
-    throw new Error("La wallet está en mainnet. Cambiala a preprod y volvé a intentar.");
+    throw new UserFacingError("La wallet está en mainnet. Cambiala a Preprod y volvé a intentar.");
   }
   const address = await wallet.getChangeAddress();
   const { pubKeyHash, stakeCredentialHash } = deserializeAddress(address);
-  if (!pubKeyHash) throw new Error("La wallet no expone una dirección de pago.");
+  if (!pubKeyHash) throw new UserFacingError("La wallet no expone una dirección de pago.");
 
   // Se compara por credenciales, no por dirección: las wallets HD rotan el
   // change address y la dirección completa cambia entre sesiones. El stake

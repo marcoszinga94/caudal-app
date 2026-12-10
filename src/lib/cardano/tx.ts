@@ -16,6 +16,7 @@ import { config, NETWORK } from "./config";
 import { accruedAt, feeFor, lovelaceOf, type ChainStream } from "./chain";
 import { getProvider } from "./chain";
 import { MIN_PAYOUT_LOVELACE } from "../app/model";
+import { UserFacingError } from "../app/errors";
 import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
 
 // Construcción de las transacciones del protocolo. Cada función devuelve un
@@ -99,18 +100,18 @@ export async function claimStreamTx(
   const now = slotAlignedNow();
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
-  if (owed <= 0) throw new Error("Todavía no hay nada devengado para cobrar.");
+  if (owed <= 0) throw new UserFacingError("Todavía no hay nada devengado para cobrar.");
 
   const fee = feeFor(owed, config.feeBps);
   const toRecipient = owed - fee;
   const remaining = lovelaceOf(stream.utxo) - owed;
   if (remaining < MIN_CONTINUATION) {
-    throw new Error(
+    throw new UserFacingError(
       "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar un poco antes de que termine.",
     );
   }
   if (toRecipient < MIN_PAYOUT_LOVELACE) {
-    throw new Error(
+    throw new UserFacingError(
       "Todavía no hay suficiente devengado: el pago tiene que superar el mínimo de 1,50 ADA.",
     );
   }
@@ -207,7 +208,7 @@ async function requireSettingsUtxo(): Promise<UTxO> {
   const { fetchSettingsUtxo } = await import("./chain");
   const utxo = await fetchSettingsUtxo();
   if (!utxo) {
-    throw new Error(
+    throw new UserFacingError(
       "No encontré el UTxO de Settings en preprod. Corré `just -f off-chain/Justfile settings-init` primero.",
     );
   }
