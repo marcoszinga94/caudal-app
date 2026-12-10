@@ -38,9 +38,13 @@ export default defineConfig({
     // `src/lib/polyfills.ts` completa Buffer antes de evaluar Mesh.
     resolve: {
       alias: {
+        // MeshWallet deriva la raíz BIP32 con pbkdf2Sync; el stub de Vite para
+        // `crypto` no la implementa. Con crypto-browserify las cuentas de prueba
+        // por frase semilla funcionan en el navegador.
+        crypto: "crypto-browserify",
         events: "events/events.js",
-        stream: "stream-browserify"
-      }
+        stream: "stream-browserify",
+      },
     },
     define: {
       global: "globalThis",

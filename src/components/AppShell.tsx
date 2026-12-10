@@ -24,10 +24,15 @@ import {
   type ViewStream,
 } from "../lib/app/model";
 import {
+  connectLocalAccount,
   connectWallet,
+  listLocalAccounts,
   listWallets,
+  removeLocalAccount,
   rolesFor,
+  saveLocalAccount,
   shortAddress,
+  type LocalAccount,
   type Role,
   type Session,
   type WalletOption,
@@ -54,6 +59,7 @@ export default function AppShell() {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role>("empresa");
   const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
@@ -62,6 +68,7 @@ export default function AppShell() {
 
   useEffect(() => {
     setWallets(listWallets());
+    setAccounts(listLocalAccounts());
   }, []);
 
   useEffect(() => {
@@ -109,13 +116,40 @@ export default function AppShell() {
     }
   };
 
+  const signInLocal = async (account: LocalAccount): Promise<void> => {
+    setConnecting(account.id);
+    setLoginError(null);
+    try {
+      const next = await connectLocalAccount(account);
+      setSession(next);
+      setRole("empresa");
+    } catch (error) {
+      setLoginError(friendlyError(error));
+    } finally {
+      setConnecting(null);
+    }
+  };
+
+  const addAccount = (label: string, words: string): void => {
+    setAccounts(saveLocalAccount(label, words));
+    setLoginError(null);
+  };
+
+  const dropAccount = (id: string): void => {
+    setAccounts(removeLocalAccount(id));
+  };
+
   if (!session) {
     return (
       <Login
         wallets={wallets}
+        accounts={accounts}
         connecting={connecting}
         error={loginError}
         onConnect={signIn}
+        onConnectLocal={signInLocal}
+        onSaveLocal={addAccount}
+        onRemoveLocal={dropAccount}
       />
     );
   }
@@ -290,10 +324,32 @@ export default function AppShell() {
 
 function Login(props: {
   wallets: WalletOption[];
+  accounts: LocalAccount[];
   connecting: string | null;
   error: string | null;
   onConnect: (name: string) => Promise<void>;
+  onConnectLocal: (account: LocalAccount) => Promise<void>;
+  onSaveLocal: (label: string, words: string) => void;
+  onRemoveLocal: (id: string) => void;
 }) {
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState("");
+  const [words, setWords] = useState("");
+  const [accountError, setAccountError] = useState<string | null>(null);
+
+  const submitAccount: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    setAccountError(null);
+    try {
+      props.onSaveLocal(label, words);
+      setLabel("");
+      setWords("");
+      setAdding(false);
+    } catch (error) {
+      setAccountError(friendlyError(error));
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
       <div className="flex items-center justify-between gap-3">
@@ -347,26 +403,145 @@ function Login(props: {
             </div>
           </div>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {props.wallets.map((wallet) => (
-              <button
-                key={wallet.name}
-                type="button"
-                className={primaryButton + " w-full"}
-                disabled={props.connecting !== null}
-                onClick={() => void props.onConnect(wallet.name)}
-              >
-                <WalletIcon size={16} aria-hidden="true" />
-                {props.connecting === wallet.name ? "Conectando…" : wallet.name}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {props.wallets.map((wallet) => (
+                <button
+                  key={wallet.name}
+                  type="button"
+                  className={primaryButton + " w-full capitalize"}
+                  disabled={props.connecting !== null}
+                  onClick={() => void props.onConnect(wallet.name)}
+                >
+                  {wallet.icon ? (
+                    <img src={wallet.icon} alt="" className="h-5 w-5 rounded" />
+                  ) : (
+                    <WalletIcon size={16} aria-hidden="true" />
+                  )}
+                  {props.connecting === wallet.name ? "Conectando…" : wallet.name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-faint text-pretty">
+              La cuenta la elegís en el popup de la wallet. Para cambiar de cuenta, salí y
+              volvé a conectar.
+            </p>
+          </>
         )}
 
         {props.error ? (
           <p className="mt-4 text-sm text-danger" role="alert">
             {props.error}
           </p>
+        ) : null}
+      </div>
+
+      <div className="mt-6 rounded-3xl border border-line bg-surface p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <UserIcon size={18} className="text-money" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-ink">Cuentas de prueba</h2>
+          </div>
+          {!adding ? (
+            <button
+              type="button"
+              className={ghostButton}
+              onClick={() => setAdding(true)}
+              disabled={props.connecting !== null}
+            >
+              Agregar
+            </button>
+          ) : null}
+        </div>
+
+        <p className="mt-2 text-sm text-muted text-pretty">
+          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Las frases
+          quedan solo en esta pestaña y se borran al cerrarla.
+        </p>
+
+        {props.accounts.length > 0 ? (
+          <div className="mt-4 space-y-2">
+            {props.accounts.map((account) => (
+              <div key={account.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className={ghostButton + " min-w-0 flex-1 justify-start"}
+                  disabled={props.connecting !== null}
+                  onClick={() => void props.onConnectLocal(account)}
+                >
+                  <UserIcon size={16} aria-hidden="true" />
+                  <span className="truncate">
+                    {props.connecting === account.id ? "Conectando…" : account.label}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton + " px-3"}
+                  aria-label={`Quitar ${account.label}`}
+                  onClick={() => props.onRemoveLocal(account.id)}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-faint">Todavía no agregaste ninguna.</p>
+        )}
+
+        {adding ? (
+          <form
+            onSubmit={submitAccount}
+            className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-2 p-4"
+          >
+            <label className="block">
+              <span className="text-xs text-faint">Nombre</span>
+              <input
+                className={inputClass + " mt-1"}
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                placeholder="Admin, Empresa, Trabajador"
+                autoComplete="off"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs text-faint">Frase semilla</span>
+              <textarea
+                className={inputClass + " mt-1 resize-none"}
+                value={words}
+                onChange={(event) => setWords(event.target.value)}
+                placeholder="doce o veinticuatro palabras separadas por espacios"
+                rows={3}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+            {accountError ? (
+              <p className="text-sm text-danger" role="alert">
+                {accountError}
+              </p>
+            ) : null}
+            <p className="text-xs text-warn text-pretty">
+              Solo para pruebas en Preprod. No uses una frase de mainnet NI una wallet con
+              fondos reales.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="submit" className={primaryButton}>
+                Agregar cuenta
+              </button>
+              <button
+                type="button"
+                className={ghostButton}
+                onClick={() => {
+                  setAdding(false);
+                  setWords("");
+                  setAccountError(null);
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         ) : null}
       </div>
 
