@@ -34,22 +34,28 @@ export async function connectWallet(name: string): Promise<Session> {
     throw new Error("La wallet está en mainnet. Cambiala a preprod y volvé a intentar.");
   }
   const address = await wallet.getChangeAddress();
-  const { pubKeyHash } = deserializeAddress(address);
+  const { pubKeyHash, stakeCredentialHash } = deserializeAddress(address);
   if (!pubKeyHash) throw new Error("La wallet no expone una dirección de pago.");
 
-  // Se compara por key hash, no por dirección: las wallets HD rotan el
-  // change address y la dirección completa cambia entre sesiones.
-  const adminPkhs = config.adminAddresses.flatMap((value) => {
+  // Se compara por credenciales, no por dirección: las wallets HD rotan el
+  // change address y la dirección completa cambia entre sesiones. El stake
+  // hash es estable entre direcciones de la misma cuenta.
+  const adminIds = config.adminAddresses.flatMap((value) => {
     try {
-      const { pubKeyHash: adminPkh } = deserializeAddress(value);
-      return adminPkh ? [adminPkh] : [];
+      const parsed = deserializeAddress(value);
+      return [parsed.pubKeyHash, parsed.stakeCredentialHash].filter(
+        (id): id is string => Boolean(id),
+      );
     } catch {
       return [];
     }
   });
+  const myIds = [pubKeyHash, stakeCredentialHash].filter(
+    (id): id is string => Boolean(id),
+  );
 
   const roles: Role[] = ["empresa"];
-  if (adminPkhs.includes(pubKeyHash)) roles.push("admin");
+  if (adminIds.some((id) => myIds.includes(id))) roles.push("admin");
 
   return { wallet, address, pkh: pubKeyHash, roles };
 }
