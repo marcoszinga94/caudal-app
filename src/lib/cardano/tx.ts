@@ -148,49 +148,51 @@ function builder(): TxBuilder {
   return new TxBuilder({ network: NETWORK, provider: getProvider(), evaluator: null });
 }
 
+export function createStreamParts(
+  input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
+  script: StreamScript = streamScript(),
+  now = Date.now(),
+): TxPart[] {
+  return [
+    output({
+      address: script.address,
+      value: { lovelace: BigInt(input.totalLovelace) },
+      datum: {
+        type: "inline",
+        data: streamDatum({
+          sender: input.senderPkh,
+          recipient: input.recipientPkh,
+          total: input.totalLovelace,
+          start: now,
+          end: now + input.days * DAY_MS,
+          withdrawn: 0,
+        }),
+      },
+      label: "stream",
+    }),
+  ];
+}
+
 export async function createStreamTx(
   wallet: TxWallet,
   input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
 ): Promise<BuiltTx> {
-  const script = streamScript();
-  const now = Date.now();
-  const datum = streamDatum({
-    sender: input.senderPkh,
-    recipient: input.recipientPkh,
-    total: input.totalLovelace,
-    start: now,
-    end: now + input.days * DAY_MS,
-    withdrawn: 0,
-  });
-
-  return builder().build(
-    [
-      output({
-        address: script.address,
-        value: { lovelace: BigInt(input.totalLovelace) },
-        datum: { type: "inline", data: datum },
-        label: "stream",
-      }),
-    ],
-    { payer: wallet },
-  );
+  return builder().build(createStreamParts(input), { payer: wallet });
 }
 
-export async function claimStreamTx(
-  wallet: TxWallet,
+export function claimStreamParts(
   stream: ChainStream,
+  script: StreamScript,
+  settings: UTxO,
   recipientAddress: string,
-  options: StreamTxOptions = {},
-): Promise<BuiltTx> {
-  const script = options.script ?? streamScript();
-  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
-  await prepareWallet(wallet, "claim", options.onProgress);
-  const now = slotAlignedNow();
+  now: number,
+  feeBps = config.feeBps,
+): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
   if (owed <= 0) throw new UserFacingError("Todavía no hay nada devengado para cobrar.");
 
-  const fee = feeFor(owed, config.feeBps);
+  const fee = feeFor(owed, feeBps);
   const toRecipient = owed - fee;
   const remaining = lovelaceOf(stream.utxo) - owed;
   if (remaining < MIN_CONTINUATION) {
@@ -243,10 +245,10 @@ export async function claimStreamTx(
     );
   }
 
-  return builder().build(parts, { payer: wallet });
+  return parts;
 }
 
-export async function cancelStreamTx(
+export async function claimStreamTx(
   wallet: TxWallet,
   stream: ChainStream,
   recipientAddress: string,
@@ -254,11 +256,22 @@ export async function cancelStreamTx(
 ): Promise<BuiltTx> {
   const script = options.script ?? streamScript();
   const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
-  await prepareWallet(wallet, "cancel", options.onProgress);
-  const now = slotAlignedNow();
+  await prepareWallet(wallet, "claim", options.onProgress);
+  const parts = claimStreamParts(stream, script, settings, recipientAddress, slotAlignedNow());
+  return builder().build(parts, { payer: wallet });
+}
+
+export function cancelStreamParts(
+  stream: ChainStream,
+  script: StreamScript,
+  settings: UTxO,
+  recipientAddress: string,
+  now: number,
+  feeBps = config.feeBps,
+): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);
-  const fee = feeFor(owed, config.feeBps);
+  const fee = feeFor(owed, feeBps);
   const toRecipient = owed - fee;
 
   const parts: TxPart[] = [
@@ -292,6 +305,19 @@ export async function cancelStreamTx(
     );
   }
 
+  return parts;
+}
+
+export async function cancelStreamTx(
+  wallet: TxWallet,
+  stream: ChainStream,
+  recipientAddress: string,
+  options: StreamTxOptions = {},
+): Promise<BuiltTx> {
+  const script = options.script ?? streamScript();
+  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
+  await prepareWallet(wallet, "cancel", options.onProgress);
+  const parts = cancelStreamParts(stream, script, settings, recipientAddress, slotAlignedNow());
   return builder().build(parts, { payer: wallet });
 }
 
