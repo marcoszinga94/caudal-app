@@ -30,6 +30,11 @@ export type StreamStore = {
 const message = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+// Mesh no siempre puede confirmar la entrega aunque la transacción haya entrado:
+// en ese caso lanza un error ambiguo. Antes de mostrarlo, reconciliamos contra
+// la cadena para no reportar como fallo algo que sí se envió.
+const AMBIGUOUS_DELIVERY = "the ledger refused the transaction";
+
 export function useStreams(session: Session | null): StreamStore {
   const [streams, setStreams] = useState<ViewStream[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,11 +97,51 @@ export function useStreams(session: Session | null): StreamStore {
     if (session && isChainReady()) void refresh();
   }, [session, refresh]);
 
+  const snapshotIds = useCallback(
+    () => new Set(streams.map((stream) => stream.id)),
+    [streams],
+  );
+
+  const didLand = useCallback(
+    async (before: Set<string>): Promise<boolean> => {
+      if (!scriptAddress) return false;
+      for (const delay of [0, 2500, 5000]) {
+        if (delay > 0) await new Promise((resolve) => window.setTimeout(resolve, delay));
+        try {
+          const chainStreams = await fetchStreams(scriptAddress);
+          const current = chainStreams.map(
+            (stream) => `${stream.utxo.input.txHash}#${stream.utxo.input.outputIndex}`,
+          );
+          if (current.length !== before.size || current.some((id) => !before.has(id))) {
+            return true;
+          }
+        } catch {
+          // La cadena puede tardar en indexar; seguimos intentando.
+        }
+      }
+      return false;
+    },
+    [scriptAddress],
+  );
+
+  const handleSubmitError = useCallback(
+    async (error: unknown, before: Set<string>): Promise<void> => {
+      const text = message(error);
+      if (text.includes(AMBIGUOUS_DELIVERY) && (await didLand(before))) {
+        await refresh();
+        return;
+      }
+      setError(text);
+    },
+    [didLand, refresh],
+  );
+
   const create = useCallback<StreamStore["create"]>(
     async (input) => {
       if (!session) return;
       setPending("create");
       setError(null);
+      const before = snapshotIds();
       try {
         let recipientPkh: string;
         try {
@@ -118,12 +163,12 @@ export function useStreams(session: Session | null): StreamStore {
         await built.submit();
         await refresh();
       } catch (err) {
-        setError(message(err));
+        await handleSubmitError(err, before);
       } finally {
         setPending(null);
       }
     },
-    [session, refresh],
+    [session, refresh, snapshotIds, handleSubmitError],
   );
 
   const claim = useCallback<StreamStore["claim"]>(
@@ -131,6 +176,7 @@ export function useStreams(session: Session | null): StreamStore {
       if (!session) return;
       setPending(stream.id);
       setError(null);
+      const before = snapshotIds();
       try {
         if (!stream.utxo) throw new Error("Este stream no viene de la cadena.");
         const built = await claimStreamTx(
@@ -150,12 +196,12 @@ export function useStreams(session: Session | null): StreamStore {
         await built.submit();
         await refresh();
       } catch (err) {
-        setError(message(err));
+        await handleSubmitError(err, before);
       } finally {
         setPending(null);
       }
     },
-    [session, refresh],
+    [session, refresh, snapshotIds, handleSubmitError],
   );
 
   const cancel = useCallback<StreamStore["cancel"]>(
@@ -163,6 +209,7 @@ export function useStreams(session: Session | null): StreamStore {
       if (!session) return;
       setPending(stream.id);
       setError(null);
+      const before = snapshotIds();
       try {
         if (!stream.utxo) throw new Error("Este stream no viene de la cadena.");
         const built = await cancelStreamTx(
@@ -182,12 +229,12 @@ export function useStreams(session: Session | null): StreamStore {
         await built.submit();
         await refresh();
       } catch (err) {
-        setError(message(err));
+        await handleSubmitError(err, before);
       } finally {
         setPending(null);
       }
     },
-    [session, refresh],
+    [session, refresh, snapshotIds, handleSubmitError],
   );
 
   return {

@@ -51,12 +51,10 @@ export function getProvider(): ChainProvider {
   if (provider) return provider;
 
   if (config.provider === "koios") {
-    // Koios público no necesita key; el token opcional sube el rate limit.
-    // La URL puede ser relativa para pasar por el proxy del host y evitar CORS.
-    const url = koiosBaseUrl();
-    provider = config.koiosToken
-      ? new KoiosProvider(url, config.koiosToken)
-      : new PublicKoiosProvider(url);
+    // Koios público no necesita key. La URL es relativa para pasar por el proxy
+    // del host y evitar CORS; `PublicKoiosProvider` saca el header Authorization
+    // que Mesh agrega con `Bearer undefined`.
+    provider = new PublicKoiosProvider(koiosBaseUrl());
   } else if (config.provider === "demeter") {
     if (!config.demeterKey) {
       throw new Error("Falta PUBLIC_DEMETER_API_KEY en el .env del frontend.");
