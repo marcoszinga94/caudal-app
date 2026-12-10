@@ -13,6 +13,22 @@ type Rule = { when: RegExp; message: string };
 
 const RULES: Rule[] = [
   {
+    when: /email.*rate limit|rate limit.*email|too many emails|email.*too many/i,
+    message: "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
+  },
+  {
+    when: /invalid login|email link is invalid|link.*expir|otp.*expir|token.*expir|invalid or has expired/i,
+    message: "El link de acceso no es válido o expiró. Pedí uno nuevo.",
+  },
+  {
+    when: /row-level security|permission denied|not authorized|jwt|refresh token/i,
+    message: "Tu sesión expiró o no tenés permiso. Volvé a entrar.",
+  },
+  {
+    when: /invalid api key|supabase.*url|missing.*supabase/i,
+    message: "Falta configurar el vault en la nube. Avisale al equipo.",
+  },
+  {
     when: /err_network|network error|failed to fetch|fetch failed|load failed/i,
     message: "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
   },

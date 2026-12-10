@@ -1,0 +1,59 @@
+-- Caudal · vault cifrado de cuentas de prueba
+-- Pegar en el SQL Editor de Supabase (una sola vez por proyecto).
+--
+-- El servidor guarda solo ciphertext: la app cifra cada frase semilla en el
+-- navegador con Argon2id + AES-256-GCM. La passphrase nunca llega a Supabase.
+
+create extension if not exists pgcrypto;
+
+-- Salt + verifier por usuario (permite validar la passphrase sin cuentas).
+create table if not exists public.vaults (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  salt text not null,
+  verifier text not null,
+  verifier_iv text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.vault_accounts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  label text not null,
+  ciphertext text not null,
+  iv text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists vault_accounts_user_idx on public.vault_accounts(user_id);
+
+alter table public.vaults enable row level security;
+alter table public.vault_accounts enable row level security;
+
+drop policy if exists "vaults own" on public.vaults;
+create policy "vaults own" on public.vaults
+  for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "accounts own" on public.vault_accounts;
+create policy "accounts own" on public.vault_accounts
+  for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists vault_accounts_touch on public.vault_accounts;
+create trigger vault_accounts_touch
+  before update on public.vault_accounts
+  for each row
+  execute function public.touch_updated_at();

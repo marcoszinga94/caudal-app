@@ -5,7 +5,13 @@ import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
+  CloudArrowUpIcon,
+  CloudIcon,
   CopyIcon,
+  EnvelopeSimpleIcon,
+  KeyIcon,
+  LockKeyIcon,
+  LockOpenIcon,
   PencilSimpleIcon,
   ShieldCheckIcon,
   SignOutIcon,
@@ -42,6 +48,7 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
+import { useCloudVault, type CloudVault } from "../lib/app/cloud";
 
 const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
@@ -68,6 +75,7 @@ export default function AppShell() {
   const [now, setNow] = useState<number>(() => Date.now());
 
   const store = useStreams(session);
+  const cloud = useCloudVault();
 
   useEffect(() => {
     setWallets(listWallets());
@@ -147,11 +155,20 @@ export default function AppShell() {
     setAccounts(removeLocalAccount(id));
   };
 
+  const importLocalAccounts = async (): Promise<void> => {
+    const local = listLocalAccounts();
+    const imported = await cloud.importLocal(local);
+    if (!imported) return;
+    local.forEach((account) => removeLocalAccount(account.id));
+    setAccounts(listLocalAccounts());
+  };
+
   if (!session) {
     return (
       <Login
         wallets={wallets}
         accounts={accounts}
+        cloud={cloud}
         connecting={connecting}
         error={loginError}
         onConnect={signIn}
@@ -159,6 +176,7 @@ export default function AppShell() {
         onSaveLocal={addAccount}
         onUpdateLocal={editAccount}
         onRemoveLocal={dropAccount}
+        onImportLocal={importLocalAccounts}
       />
     );
   }
@@ -334,6 +352,7 @@ export default function AppShell() {
 function Login(props: {
   wallets: WalletOption[];
   accounts: LocalAccount[];
+  cloud: CloudVault;
   connecting: string | null;
   error: string | null;
   onConnect: (name: string) => Promise<void>;
@@ -341,48 +360,123 @@ function Login(props: {
   onSaveLocal: (label: string, words: string) => void;
   onUpdateLocal: (id: string, label: string, words: string) => void;
   onRemoveLocal: (id: string) => void;
+  onImportLocal: () => Promise<void>;
 }) {
-  const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ scope: "local" | "cloud"; id: string | null } | null>(
+    null,
+  );
   const [label, setLabel] = useState("");
   const [words, setWords] = useState("");
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [passphrase, setPassphrase] = useState("");
+  const [linkSent, setLinkSent] = useState(false);
 
   const resetForm = (): void => {
-    setAdding(false);
-    setEditingId(null);
+    setEditing(null);
     setLabel("");
     setWords("");
     setAccountError(null);
   };
 
-  const startAdd = (): void => {
-    setEditingId(null);
+  const startAdd = (scope: "local" | "cloud"): void => {
+    setEditing({ scope, id: null });
     setLabel("");
     setWords("");
     setAccountError(null);
-    setAdding(true);
   };
 
-  const startEdit = (account: LocalAccount): void => {
-    setEditingId(account.id);
+  const startEdit = (scope: "local" | "cloud", account: LocalAccount): void => {
+    setEditing({ scope, id: account.id });
     setLabel(account.label);
     setWords(account.words);
     setAccountError(null);
-    setAdding(true);
   };
 
-  const submitAccount: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
-    event.preventDefault();
+  const saveAccount = async (): Promise<void> => {
+    if (!editing) return;
     setAccountError(null);
     try {
-      if (editingId) props.onUpdateLocal(editingId, label, words);
-      else props.onSaveLocal(label, words);
-      resetForm();
+      if (editing.scope === "local") {
+        if (editing.id) props.onUpdateLocal(editing.id, label, words);
+        else props.onSaveLocal(label, words);
+        resetForm();
+        return;
+      }
+      const ok = editing.id
+        ? await props.cloud.edit(editing.id, label, words)
+        : await props.cloud.add(label, words);
+      if (ok) resetForm();
     } catch (error) {
       setAccountError(friendlyError(error));
     }
   };
+
+  const submitAccount: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    void saveAccount();
+  };
+
+  const submitLink: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    void props.cloud.sendLink(email).then((ok) => {
+      if (ok) setLinkSent(true);
+    });
+  };
+
+  const submitUnlock: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    void props.cloud.unlock(passphrase).then(() => setPassphrase(""));
+  };
+
+  const accountForm = () => (
+    <form
+      onSubmit={submitAccount}
+      className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-2 p-4"
+    >
+      <p className="text-sm font-semibold text-ink">
+        {editing?.id ? "Editar cuenta" : "Nueva cuenta"}
+      </p>
+      <label className="block">
+        <span className="text-xs text-faint">Nombre</span>
+        <input
+          className={inputClass + " mt-1"}
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
+          placeholder="Admin, Empresa, Trabajador"
+          autoComplete="off"
+        />
+      </label>
+      <label className="block">
+        <span className="text-xs text-faint">Frase semilla</span>
+        <textarea
+          className={inputClass + " mt-1 resize-none"}
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+          placeholder="doce o veinticuatro palabras separadas por espacios"
+          rows={3}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      {accountError ? (
+        <p className="text-sm text-danger" role="alert">
+          {accountError}
+        </p>
+      ) : null}
+      <p className="text-xs text-warn text-pretty">
+        Solo para pruebas en Preprod. No uses una frase de mainnet NI una wallet con fondos reales.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="submit" className={primaryButton} disabled={props.connecting !== null}>
+          {editing?.id ? "Guardar cambios" : "Agregar cuenta"}
+        </button>
+        <button type="button" className={ghostButton} onClick={resetForm}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
@@ -418,20 +512,10 @@ function Login(props: {
               No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <a
-                href="https://www.lace.io"
-                target="_blank"
-                rel="noreferrer"
-                className={ghostButton}
-              >
+              <a href="https://www.lace.io" target="_blank" rel="noreferrer" className={ghostButton}>
                 Descargar Lace
               </a>
-              <a
-                href="https://eternl.io"
-                target="_blank"
-                rel="noreferrer"
-                className={ghostButton}
-              >
+              <a href="https://eternl.io" target="_blank" rel="noreferrer" className={ghostButton}>
                 Descargar Eternl
               </a>
             </div>
@@ -457,8 +541,8 @@ function Login(props: {
               ))}
             </div>
             <p className="mt-3 text-xs text-faint text-pretty">
-              La cuenta la elegís en el popup de la wallet. Para cambiar de cuenta, salí y
-              volvé a conectar.
+              La cuenta la elegís en el popup de la wallet. Para cambiar de cuenta, salí y volvé a
+              conectar.
             </p>
           </>
         )}
@@ -470,17 +554,195 @@ function Login(props: {
         ) : null}
       </div>
 
+      {props.cloud.configured ? (
+        <div className="mt-6 rounded-3xl border border-line bg-surface p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CloudIcon size={18} className="text-money" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-ink">Cuentas en la nube</h2>
+            </div>
+            {props.cloud.status === "unlocked" ? (
+              <button type="button" className={ghostButton} onClick={() => props.cloud.lock()}>
+                <LockKeyIcon size={16} aria-hidden="true" />
+                Bloquear
+              </button>
+            ) : null}
+          </div>
+          <p className="mt-2 text-sm text-muted text-pretty">
+            Cifradas en Supabase. La passphrase del vault nunca sale de este navegador.
+          </p>
+
+          {props.cloud.status === "signedOut" ? (
+            linkSent ? (
+              <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+                <p className="text-sm text-muted text-pretty">
+                  Te mandamos un link a <span className="text-ink">{email}</span>. Abrilo en este
+                  dispositivo para entrar.
+                </p>
+                <button
+                  type="button"
+                  className={ghostButton + " mt-3"}
+                  onClick={() => setLinkSent(false)}
+                >
+                  Usar otro email
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submitLink} className="mt-4 space-y-3">
+                <label className="block">
+                  <span className="text-xs text-faint">Email</span>
+                  <input
+                    type="email"
+                    required
+                    className={inputClass + " mt-1"}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="vos@ejemplo.com"
+                    autoComplete="email"
+                  />
+                </label>
+                <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                  <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                  {props.cloud.busy ? "Enviando…" : "Enviar link de acceso"}
+                </button>
+                <p className="text-xs text-faint text-pretty">
+                  Te llega un mail de Supabase con un link. No hay contraseña de cuenta: la del
+                  vault se pide después.
+                </p>
+              </form>
+            )
+          ) : props.cloud.status === "locked" ? (
+            <form onSubmit={submitUnlock} className="mt-4 space-y-3">
+              <p className="text-sm text-muted">
+                Sesión: <span className="text-ink">{props.cloud.email}</span>
+              </p>
+              <label className="block">
+                <span className="text-xs text-faint">Contraseña del vault</span>
+                <input
+                  type="password"
+                  required
+                  className={inputClass + " mt-1"}
+                  value={passphrase}
+                  onChange={(event) => setPassphrase(event.target.value)}
+                  autoComplete="current-password"
+                />
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                  <LockOpenIcon size={16} aria-hidden="true" />
+                  {props.cloud.busy ? "Abriendo…" : "Desbloquear"}
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => void props.cloud.signOut()}
+                >
+                  Salir
+                </button>
+              </div>
+              <p className="text-xs text-faint text-pretty">
+                La primera vez, esta contraseña crea el vault. Si la olvidás, las cuentas no se
+                pueden recuperar.
+              </p>
+            </form>
+          ) : (
+            <div className="mt-4">
+              <p className="text-sm text-muted">
+                Sesión: <span className="text-ink">{props.cloud.email}</span>
+              </p>
+
+              {props.cloud.accounts.length > 0 ? (
+                <div className="mt-4 space-y-2">
+                  {props.cloud.accounts.map((account) => (
+                    <div key={account.id} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className={ghostButton + " min-w-0 flex-1 justify-start"}
+                        disabled={props.connecting !== null}
+                        onClick={() => void props.onConnectLocal(account)}
+                      >
+                        <UserIcon size={16} aria-hidden="true" />
+                        <span className="truncate">
+                          {props.connecting === account.id ? "Conectando…" : account.label}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostButton + " px-3"}
+                        aria-label={`Editar ${account.label}`}
+                        onClick={() => startEdit("cloud", account)}
+                      >
+                        <PencilSimpleIcon size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={ghostButton + " px-3"}
+                        aria-label={`Borrar ${account.label}`}
+                        onClick={() => void props.cloud.remove(account.id)}
+                      >
+                        <TrashIcon size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-faint">Todavía no hay cuentas en la nube.</p>
+              )}
+
+              {editing?.scope === "cloud" ? accountForm() : null}
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {editing?.scope !== "cloud" ? (
+                  <button
+                    type="button"
+                    className={ghostButton}
+                    onClick={() => startAdd("cloud")}
+                    disabled={props.cloud.busy}
+                  >
+                    Agregar cuenta
+                  </button>
+                ) : null}
+                {props.accounts.length > 0 ? (
+                  <button
+                    type="button"
+                    className={ghostButton}
+                    onClick={() => void props.onImportLocal()}
+                    disabled={props.cloud.busy}
+                  >
+                    <CloudArrowUpIcon size={16} aria-hidden="true" />
+                    Importar locales ({props.accounts.length})
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => void props.cloud.signOut()}
+                >
+                  Salir
+                </button>
+              </div>
+            </div>
+          )}
+
+          {props.cloud.error ? (
+            <p className="mt-4 text-sm text-danger" role="alert">
+              {props.cloud.error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-6 rounded-3xl border border-line bg-surface p-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <UserIcon size={18} className="text-money" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">Cuentas de prueba</h2>
+            <KeyIcon size={18} className="text-money" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-ink">Cuentas en este navegador</h2>
           </div>
-          {!adding ? (
+          {editing?.scope !== "local" ? (
             <button
               type="button"
               className={ghostButton}
-              onClick={startAdd}
+              onClick={() => startAdd("local")}
               disabled={props.connecting !== null}
             >
               Agregar
@@ -489,8 +751,8 @@ function Login(props: {
         </div>
 
         <p className="mt-2 text-sm text-muted text-pretty">
-          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Las frases
-          se guardan en este navegador en texto plano, incluso entre sesiones.
+          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Quedan en
+          localStorage en texto plano: usalas solo en Preprod.
         </p>
 
         {props.accounts.length > 0 ? (
@@ -512,7 +774,7 @@ function Login(props: {
                   type="button"
                   className={ghostButton + " px-3"}
                   aria-label={`Editar ${account.label}`}
-                  onClick={() => startEdit(account)}
+                  onClick={() => startEdit("local", account)}
                 >
                   <PencilSimpleIcon size={16} aria-hidden="true" />
                 </button>
@@ -531,55 +793,7 @@ function Login(props: {
           <p className="mt-4 text-sm text-faint">Todavía no agregaste ninguna.</p>
         )}
 
-        {adding ? (
-          <form
-            onSubmit={submitAccount}
-            className="mt-4 space-y-3 rounded-2xl border border-line bg-surface-2 p-4"
-          >
-            <p className="text-sm font-semibold text-ink">
-              {editingId ? "Editar cuenta" : "Nueva cuenta"}
-            </p>
-            <label className="block">
-              <span className="text-xs text-faint">Nombre</span>
-              <input
-                className={inputClass + " mt-1"}
-                value={label}
-                onChange={(event) => setLabel(event.target.value)}
-                placeholder="Admin, Empresa, Trabajador"
-                autoComplete="off"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs text-faint">Frase semilla</span>
-              <textarea
-                className={inputClass + " mt-1 resize-none"}
-                value={words}
-                onChange={(event) => setWords(event.target.value)}
-                placeholder="doce o veinticuatro palabras separadas por espacios"
-                rows={3}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            {accountError ? (
-              <p className="text-sm text-danger" role="alert">
-                {accountError}
-              </p>
-            ) : null}
-            <p className="text-xs text-warn text-pretty">
-              Solo para pruebas en Preprod. No uses una frase de mainnet NI una wallet con
-              fondos reales.
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="submit" className={primaryButton}>
-                {editingId ? "Guardar cambios" : "Agregar cuenta"}
-              </button>
-              <button type="button" className={ghostButton} onClick={resetForm}>
-                Cancelar
-              </button>
-            </div>
-          </form>
-        ) : null}
+        {editing?.scope === "local" ? accountForm() : null}
       </div>
 
       <p className="mt-6 text-xs text-faint text-pretty">

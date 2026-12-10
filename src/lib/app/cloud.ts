@@ -1,0 +1,287 @@
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { friendlyError, UserFacingError } from "./errors";
+import type { LocalAccount } from "./session";
+import { decrypt, deriveKey, encrypt, newSalt, VAULT_CHECK } from "./vault-crypto";
+
+// Vault de cuentas de prueba en Supabase. El cliente cifra antes de subir y
+// descifra después de bajar: el servidor nunca ve frases ni passphrases.
+
+const url = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined)?.trim();
+const anonKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
+
+export const isCloudConfigured = Boolean(url && anonKey);
+
+let client: SupabaseClient | null = null;
+
+function supabase(): SupabaseClient {
+  if (!client) {
+    client = createClient(url ?? "", anonKey ?? "", {
+      auth: { persistSession: true, detectSessionInUrl: true },
+    });
+  }
+  return client;
+}
+
+function normalizeWords(mnemonic: string): string {
+  const words = mnemonic.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 12) {
+    throw new UserFacingError("La frase semilla tiene que tener al menos 12 palabras.");
+  }
+  return words.join(" ");
+}
+
+type VaultRow = { salt: string; verifier: string; verifier_iv: string };
+type AccountRow = { id: string; label: string; ciphertext: string; iv: string };
+
+export type CloudStatus = "disabled" | "signedOut" | "locked" | "unlocked";
+
+export function useCloudVault() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [key, setKey] = useState<CryptoKey | null>(null);
+  const [accounts, setAccounts] = useState<LocalAccount[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isCloudConfigured) return;
+    const sb = supabase();
+    void sb.auth.getSession().then(({ data }) => {
+      userIdRef.current = data.session?.user.id ?? null;
+      setSession(data.session);
+    });
+    const { data } = sb.auth.onAuthStateChange((_event, next) => {
+      const nextId = next?.user.id ?? null;
+      if (nextId !== userIdRef.current) {
+        userIdRef.current = nextId;
+        setKey(null);
+        setAccounts([]);
+      }
+      setSession(next);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const status: CloudStatus = !isCloudConfigured
+    ? "disabled"
+    : !session
+      ? "signedOut"
+      : key
+        ? "unlocked"
+        : "locked";
+
+  const sendLink = useCallback(async (email: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: authError } = await supabase().auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/app` },
+      });
+      if (authError) throw authError;
+      return true;
+    } catch (err) {
+      setError(friendlyError(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const signOut = useCallback(async (): Promise<void> => {
+    try {
+      await supabase().auth.signOut();
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setKey(null);
+      setAccounts([]);
+    }
+  }, []);
+
+  const lock = useCallback((): void => {
+    setKey(null);
+    setAccounts([]);
+  }, []);
+
+  const loadAccounts = useCallback(async (derived: CryptoKey, userId: string): Promise<LocalAccount[]> => {
+    const { data, error: rowsError } = await supabase()
+      .from("vault_accounts")
+      .select("id, label, ciphertext, iv")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: true });
+    if (rowsError) throw rowsError;
+    return Promise.all(
+      ((data ?? []) as AccountRow[]).map(async (row) => ({
+        id: row.id,
+        label: row.label,
+        words: await decrypt(derived, row.ciphertext, row.iv),
+      })),
+    );
+  }, []);
+
+  const unlock = useCallback(
+    async (passphrase: string): Promise<void> => {
+      if (!session) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const sb = supabase();
+        const userId = session.user.id;
+        const { data, error: vaultError } = await sb
+          .from("vaults")
+          .select("salt, verifier, verifier_iv")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (vaultError) throw vaultError;
+        const vault = data as VaultRow | null;
+
+        let derived: CryptoKey;
+        if (!vault) {
+          const salt = newSalt();
+          derived = await deriveKey(passphrase, salt);
+          const verifier = await encrypt(derived, VAULT_CHECK);
+          const { error: insertError } = await sb.from("vaults").insert({
+            user_id: userId,
+            salt,
+            verifier: verifier.ciphertext,
+            verifier_iv: verifier.iv,
+          });
+          if (insertError) throw insertError;
+        } else {
+          derived = await deriveKey(passphrase, vault.salt);
+          const check = await decrypt(derived, vault.verifier, vault.verifier_iv);
+          if (check !== VAULT_CHECK) {
+            throw new UserFacingError("La contraseña del vault no es correcta.");
+          }
+        }
+
+        setAccounts(await loadAccounts(derived, userId));
+        setKey(derived);
+      } catch (err) {
+        setError(friendlyError(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [session, loadAccounts],
+  );
+
+  const add = useCallback(
+    async (label: string, words: string): Promise<boolean> => {
+      if (!key || !session) return false;
+      setError(null);
+      try {
+        const normalized = normalizeWords(words);
+        const { ciphertext, iv } = await encrypt(key, normalized);
+        const { data, error: insertError } = await supabase()
+          .from("vault_accounts")
+          .insert({
+            user_id: session.user.id,
+            label: label.trim() || "Cuenta",
+            ciphertext,
+            iv,
+          })
+          .select("id, label")
+          .single();
+        if (insertError) throw insertError;
+        const row = data as { id: string; label: string };
+        setAccounts((prev) => [...prev, { id: row.id, label: row.label, words: normalized }]);
+        return true;
+      } catch (err) {
+        setError(friendlyError(err));
+        return false;
+      }
+    },
+    [key, session],
+  );
+
+  const edit = useCallback(
+    async (id: string, label: string, words: string): Promise<boolean> => {
+      if (!key) return false;
+      setError(null);
+      try {
+        const normalized = normalizeWords(words);
+        const { ciphertext, iv } = await encrypt(key, normalized);
+        const nextLabel = label.trim() || "Cuenta";
+        const { error: updateError } = await supabase()
+          .from("vault_accounts")
+          .update({ label: nextLabel, ciphertext, iv })
+          .eq("id", id);
+        if (updateError) throw updateError;
+        setAccounts((prev) =>
+          prev.map((account) =>
+            account.id === id ? { ...account, label: nextLabel, words: normalized } : account,
+          ),
+        );
+        return true;
+      } catch (err) {
+        setError(friendlyError(err));
+        return false;
+      }
+    },
+    [key],
+  );
+
+  const remove = useCallback(async (id: string): Promise<void> => {
+    setError(null);
+    try {
+      const { error: deleteError } = await supabase().from("vault_accounts").delete().eq("id", id);
+      if (deleteError) throw deleteError;
+      setAccounts((prev) => prev.filter((account) => account.id !== id));
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }, []);
+
+  const importLocal = useCallback(
+    async (local: LocalAccount[]): Promise<boolean> => {
+      if (!key || !session || local.length === 0) return false;
+      setError(null);
+      try {
+        for (const account of local) {
+          const { ciphertext, iv } = await encrypt(key, account.words);
+          const { data, error: insertError } = await supabase()
+            .from("vault_accounts")
+            .insert({
+              user_id: session.user.id,
+              label: account.label,
+              ciphertext,
+              iv,
+            })
+            .select("id, label")
+            .single();
+          if (insertError) throw insertError;
+          const row = data as { id: string; label: string };
+          setAccounts((prev) => [...prev, { id: row.id, label: row.label, words: account.words }]);
+        }
+        return true;
+      } catch (err) {
+        setError(friendlyError(err));
+        return false;
+      }
+    },
+    [key, session],
+  );
+
+  return {
+    configured: isCloudConfigured,
+    status,
+    email: session?.user.email ?? null,
+    accounts,
+    busy,
+    error,
+    sendLink,
+    signOut,
+    lock,
+    unlock,
+    add,
+    edit,
+    remove,
+    importLocal,
+  };
+}
+
+export type CloudVault = ReturnType<typeof useCloudVault>;

@@ -50,6 +50,22 @@ npm run build
 npm run typecheck
 ```
 
+### Vault de cuentas de prueba (opcional)
+
+Las cuentas de prueba se pueden guardar cifradas en Supabase. El servidor solo
+almacena ciphertext: el navegador cifra con Argon2id + AES-256-GCM y la
+passphrase nunca se envía.
+
+1. Creá un proyecto en https://supabase.com.
+2. En el SQL Editor, ejecutá `supabase/schema.sql`.
+3. En Authentication → URL Configuration, agregá el Site URL y los Redirect URLs
+   (`https://<tu-app>/app` y `http://localhost:4321/app`).
+4. Copiá Project URL y anon public key desde Project Settings → API.
+5. Cargá `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en Vercel y en `.env`.
+
+El acceso es por magic link (email). La passphrase del vault se pide después de
+entrar y no se guarda en ningún lado.
+
 ## El blueprint
 
 `blueprint/plutus.json` es el CIP-57 compilado del validador `stream`. El
