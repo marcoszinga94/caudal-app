@@ -33,6 +33,37 @@ export type StreamStore = {
 const message = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+function safeJson(value: unknown): string {
+  try {
+    return typeof value === "string" ? value : JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+/** Texto técnico completo: mensaje, causa del proveedor y detalles del ledger. */
+function describeError(error: unknown, depth = 0): string {
+  if (error === null || error === undefined) return "";
+  if (!(error instanceof Error)) return safeJson(error);
+  if (depth > 4) return error.message;
+  const lines = [`${error.name}: ${error.message}`];
+  const anyError = error as Error & {
+    code?: unknown;
+    status?: unknown;
+    details?: unknown;
+    cause?: unknown;
+    response?: { data?: unknown; status?: unknown };
+  };
+  for (const key of ["code", "status", "details"] as const) {
+    if (anyError[key] !== undefined) lines.push(`${key}: ${safeJson(anyError[key])}`);
+  }
+  if (anyError.response?.data !== undefined) {
+    lines.push(`response: ${safeJson(anyError.response.data)}`);
+  }
+  if (anyError.cause) lines.push(`cause: ${describeError(anyError.cause, depth + 1)}`);
+  return lines.join("\n");
+}
+
 // Mesh no siempre puede confirmar la entrega aunque la transacción haya entrado:
 // en ese caso lanza un error ambiguo. Antes de mostrarlo, reconciliamos contra
 // la cadena para no reportar como fallo algo que sí se envió.
@@ -71,7 +102,7 @@ export function useStreams(session: Session | null): StreamStore {
 
   const setFailure = useCallback((err: unknown): void => {
     setError(friendlyError(err));
-    setErrorDetail(message(err));
+    setErrorDetail(describeError(err));
   }, []);
 
   const refresh = useCallback(async () => {
