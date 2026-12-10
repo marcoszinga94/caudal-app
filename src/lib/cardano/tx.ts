@@ -29,6 +29,12 @@ export const DAY_MS = 86_400_000;
 
 const MIN_CONTINUATION = 1_500_000;
 
+// El validador usa el lower bound de validez como "ahora", pero Mesh evalúa
+// el script antes de aplicar la validez, así que la evaluación previa ve un
+// rango sin bound y falla. Desactivamos esa evaluación y damos ExUnits fijos:
+// el ledger evalúa la transacción final, que sí lleva el intervalo.
+const EX_UNITS = { mem: 500_000, steps: 200_000_000 };
+
 // El validador usa el lower bound de la validez como "ahora" y exige que el
 // datum de continuación coincida al lovelace. El bound se expresa en slots
 // (preprod: 1 s), así que anclamos el tiempo al inicio del slot y usamos ese
@@ -58,7 +64,7 @@ const streamDatum = (fields: DatumFields) =>
   ]);
 
 function builder(): TxBuilder {
-  return new TxBuilder({ network: NETWORK, provider: getProvider() });
+  return new TxBuilder({ network: NETWORK, provider: getProvider(), evaluator: null });
 }
 
 export async function createStreamTx(
@@ -121,7 +127,7 @@ export async function claimStreamTx(
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
-      redeemer: { data: mConStr0([]) },
+      redeemer: { data: mConStr0([]), exUnits: EX_UNITS },
       label: "stream",
     }),
     output({ address: recipientAddress, value: { lovelace: BigInt(toRecipient) }, label: "pay" }),
@@ -176,7 +182,7 @@ export async function cancelStreamTx(
     spend.plutus({
       utxo: stream.utxo,
       script: { code: script.code, version: "V3" },
-      redeemer: { data: mConStr1([]) },
+      redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
       label: "stream",
     }),
     referenceInput({ utxo: settings, label: "settings" }),
