@@ -69,6 +69,17 @@ vi.mock("../lib/app/session", () => ({
   removeLocalAccount: mocks.removeLocalAccount,
 }));
 
+vi.mock("../lib/app/useProtocolActivity", () => ({
+  useProtocolActivity: () => ({
+    events: [],
+    loading: false,
+    error: null,
+    hasMore: false,
+    loadMore: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("../lib/app/cloud", () => ({
   useCloudVault: () => ({
     configured: false,

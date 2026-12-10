@@ -49,6 +49,7 @@ import {
 import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
 import { useCloudVault, type CloudVault } from "../lib/app/cloud";
+import AdminDashboard from "./AdminDashboard";
 
 const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
@@ -328,7 +329,7 @@ export default function AppShell() {
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {role === null ? (
             <div className="neon-frame rounded-2xl p-6" aria-busy="true">
               <div className="h-5 w-40 rounded bg-surface-3 motion-safe:animate-pulse" />
@@ -366,7 +367,7 @@ export default function AppShell() {
           ) : null}
         </div>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           {store.loading || role === null ? (
             <div className="space-y-3" aria-busy="true">
               <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
@@ -390,6 +391,15 @@ export default function AppShell() {
           )}
         </div>
       </div>
+
+      {role === "admin" ? (
+        <AdminDashboard
+          streams={store.streams}
+          scriptAddress={store.scriptAddress}
+          paused={store.paused}
+          onRefresh={store.refresh}
+        />
+      ) : null}
     </div>
   );
 }
@@ -979,8 +989,8 @@ function AdminPanel(props: {
       <dl className="mt-4 space-y-3 text-sm">
         <div>
           <dt className="text-xs text-faint">Dirección del script</dt>
-          <dd className="mt-1 flex items-center gap-2">
-            <code className="truncate text-xs text-muted">
+          <dd className="mt-1 flex min-w-0 items-center gap-2">
+            <code className="min-w-0 truncate text-xs text-muted">
               {props.scriptAddress ?? "se deriva al conectar la wallet"}
             </code>
             {props.scriptAddress ? (
@@ -1003,7 +1013,7 @@ function AdminPanel(props: {
         </div>
         <div>
           <dt className="text-xs text-faint">Pausa</dt>
-          <dd className="mt-1 flex items-center gap-2">
+          <dd className="mt-1 flex min-w-0 items-center gap-2">
             <span
               className={
                 "rounded-full border px-3 py-1 text-xs " +
