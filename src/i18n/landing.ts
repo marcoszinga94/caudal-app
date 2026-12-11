@@ -20,6 +20,7 @@ export interface LandingCopy {
     body: string;
     primary: string;
     secondary: string;
+    secondaryHint: string;
   };
   stats: {
     feeLabel: string;
@@ -84,7 +85,8 @@ const en: LandingCopy = {
     title: "Your salary unlocks second by second.",
     body: "The company deposits the full amount once and the money releases automatically. The employee signs in, checks the available balance, and claims whenever they choose. If the contract ends early, they keep what has accrued and the rest returns to the company.",
     primary: "Open the app",
-    secondary: "See how it works",
+    secondary: "View documentation",
+    secondaryHint: "opens in a new tab",
   },
   stats: {
     feeLabel: "Opening fee",
@@ -206,7 +208,8 @@ const es: LandingCopy = {
     title: "El sueldo se libera segundo a segundo.",
     body: "La empresa deposita el monto una sola vez y el dinero se libera de forma automática. El trabajador ingresa, consulta el saldo disponible y cobra cuando lo decide. Si el contrato finaliza antes de tiempo, cobra lo devengado y el resto regresa a la empresa.",
     primary: "Abrir la aplicación",
-    secondary: "Ver cómo funciona",
+    secondary: "Ver documentación",
+    secondaryHint: "se abre en una pestaña nueva",
   },
   stats: {
     feeLabel: "Comisión al abrir",
