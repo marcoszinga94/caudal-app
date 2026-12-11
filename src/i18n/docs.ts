@@ -148,12 +148,12 @@ const en: DocsCopy = {
           rows: [
             [
               "Company",
-              "Any wallet, unless it is an employee",
+              "Wallet that chose “To pay”",
               "Open streams, cancel them and review their own streams",
             ],
             [
               "Employee",
-              "Wallet that is the recipient of at least one stream",
+              "Wallet that chose “To collect”",
               "See accrued balance and claim it when the minimum is reached",
             ],
             [
@@ -166,7 +166,7 @@ const en: DocsCopy = {
         {
           kind: "note",
           tone: "info",
-          text: "Roles are not chosen by the user: the app reads the chain, resolves the available roles and opens the first one. A company wallet cannot claim, and an employee wallet cannot cancel.",
+          text: "On first use, each non-admin wallet chooses its use: pay (company) or collect (employee). The app shows only that panel. The admin role comes from configuration; a company panel does not claim and an employee panel does not cancel.",
         },
       ],
     },
@@ -622,12 +622,12 @@ const es: DocsCopy = {
           rows: [
             [
               "Empresa",
-              "Cualquier wallet, salvo que sea trabajadora",
+              "Wallet que eligió “Para pagar”",
               "Abrir streams, cancelarlas y revisar las propias",
             ],
             [
               "Trabajador",
-              "Wallet destinataria de al menos un stream",
+              "Wallet que eligió “Para cobrar”",
               "Ver el saldo devengado y cobrarlo cuando alcanza el mínimo",
             ],
             [
@@ -640,7 +640,7 @@ const es: DocsCopy = {
         {
           kind: "note",
           tone: "info",
-          text: "Los roles no los elige el usuario: la app lee la cadena, resuelve los roles disponibles y abre el primero. Una wallet de empresa no puede cobrar y una de trabajador no puede cancelar.",
+          text: "La primera vez, cada wallet no admin elige su uso: pagar (empresa) o cobrar (trabajador). La app muestra solo ese panel. El rol admin sale de la configuración; el panel de empresa no cobra y el de trabajador no cancela.",
         },
       ],
     },
