@@ -63,6 +63,14 @@ import {
   type WalletOption,
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
+import {
+  contactName,
+  listContacts,
+  removeContact,
+  saveContact,
+  type Contact,
+  type ContactInput,
+} from "../lib/app/contacts";
 import { friendlyError } from "../lib/app/errors";
 import {
   MIN_ACCOUNT_PASSWORD,
@@ -83,6 +91,9 @@ const primaryButton =
 
 const ghostButton =
   "btn-ghost-neon inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+
+const iconButton =
+  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 // Input de contraseña con botón para alternar entre texto y puntos.
 function PasswordField(props: {
@@ -179,6 +190,7 @@ function Shell(props: { alternateHref: string }) {
   const [role, setRole] = useState<Role | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
@@ -189,6 +201,7 @@ function Shell(props: { alternateHref: string }) {
   useEffect(() => {
     setWallets(listWallets());
     setAccounts(listLocalAccounts());
+    setContacts(listContacts());
   }, []);
 
   useEffect(() => {
@@ -269,6 +282,14 @@ function Shell(props: { alternateHref: string }) {
 
   const dropAccount = (id: string): void => {
     setAccounts(removeLocalAccount(id));
+  };
+
+  const upsertContact = (input: ContactInput): void => {
+    setContacts(saveContact(input));
+  };
+
+  const dropContact = (id: string): void => {
+    setContacts(removeContact(id));
   };
 
   const importLocalAccounts = async (): Promise<void> => {
@@ -463,11 +484,19 @@ function Shell(props: { alternateHref: string }) {
                 </div>
               ) : null}
               {role === "empresa" ? (
-                <CreateForm
-                  onCreate={store.create}
-                  pending={store.pending === "create"}
-                  disabled={store.missing.length > 0}
-                />
+                <>
+                  <CreateForm
+                    onCreate={store.create}
+                    pending={store.pending === "create"}
+                    disabled={store.missing.length > 0}
+                    contacts={contacts}
+                  />
+                  <ContactsPanel
+                    contacts={contacts}
+                    onSave={upsertContact}
+                    onRemove={dropContact}
+                  />
+                </>
               ) : null}
               {role === "trabajador" ? (
                 <div className="neon-frame rounded-2xl p-6">
@@ -1264,9 +1293,11 @@ function CreateForm(props: {
   }) => Promise<void>;
   pending: boolean;
   disabled: boolean;
+  contacts: Contact[];
 }) {
   const { locale, t } = useI18n();
   const [recipient, setRecipient] = useState("");
+  const [selectedContact, setSelectedContact] = useState("");
   const [amount, setAmount] = useState("600");
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
@@ -1322,12 +1353,38 @@ function CreateForm(props: {
       <p className="mt-1 text-sm text-muted text-pretty">{t.create.body}</p>
 
       <div className="mt-6 space-y-4">
+        {props.contacts.length > 0 ? (
+          <label className="block">
+            <span className="text-xs text-faint">{t.contacts.use}</span>
+            <select
+              className={inputClass + " mt-1"}
+              value={selectedContact}
+              onChange={(event) => {
+                const id = event.target.value;
+                setSelectedContact(id);
+                const contact = props.contacts.find((item) => item.id === id);
+                if (contact) setRecipient(contact.address);
+              }}
+            >
+              <option value="">{t.contacts.choose}</option>
+              {props.contacts.map((contact) => (
+                <option key={contact.id} value={contact.id}>
+                  {contactName(contact)}
+                  {contact.account ? ` · ${contact.account}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="block">
           <span className="text-xs text-faint">{t.create.recipientLabel}</span>
           <input
             className={inputClass + " mt-1"}
             value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
+            onChange={(event) => {
+              setRecipient(event.target.value);
+              setSelectedContact("");
+            }}
             placeholder="addr_test1…"
             autoComplete="off"
           />
@@ -1377,6 +1434,219 @@ function CreateForm(props: {
         <p className="mt-3 text-xs text-warn text-pretty">{t.create.disabledHint}</p>
       ) : null}
     </form>
+  );
+}
+
+type ContactDraft = {
+  id: string | null;
+  firstName: string;
+  lastName: string;
+  account: string;
+  address: string;
+};
+
+const EMPTY_CONTACT: ContactDraft = {
+  id: null,
+  firstName: "",
+  lastName: "",
+  account: "",
+  address: "",
+};
+
+// Destinatarios frecuentes de la empresa. Se guardan en este navegador y se
+// reutilizan desde el formulario de apertura de streams.
+function ContactsPanel(props: {
+  contacts: Contact[];
+  onSave: (input: ContactInput) => void;
+  onRemove: (id: string) => void;
+}) {
+  const { locale, t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<ContactDraft>(EMPTY_CONTACT);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const sorted = useMemo(
+    () => [...props.contacts].sort((a, b) => contactName(a).localeCompare(contactName(b), locale)),
+    [props.contacts, locale],
+  );
+
+  const startAdd = (): void => {
+    setDraft(EMPTY_CONTACT);
+    setError(null);
+    setSaved(false);
+    setOpen(true);
+  };
+
+  const startEdit = (contact: Contact): void => {
+    setDraft({ ...contact });
+    setError(null);
+    setSaved(false);
+    setOpen(true);
+  };
+
+  const close = (): void => {
+    setOpen(false);
+    setDraft(EMPTY_CONTACT);
+    setError(null);
+  };
+
+  const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    const address = draft.address.trim();
+    if (!draft.firstName.trim() || !draft.lastName.trim() || !address) {
+      setError(t.contacts.required);
+      return;
+    }
+    try {
+      deserializeAddress(address);
+    } catch {
+      setError(t.contacts.invalidAddress);
+      return;
+    }
+    props.onSave({
+      id: draft.id ?? undefined,
+      firstName: draft.firstName,
+      lastName: draft.lastName,
+      account: draft.account,
+      address,
+    });
+    setError(null);
+    setSaved(true);
+    close();
+  };
+
+  const remove = (contact: Contact): void => {
+    props.onRemove(contact.id);
+    if (draft.id === contact.id) close();
+  };
+
+  return (
+    <section className="neon-frame rounded-2xl p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-ink">{t.contacts.title}</h2>
+          <p className="mt-1 text-sm text-muted text-pretty">{t.contacts.body}</p>
+        </div>
+        <button type="button" className={ghostButton} onClick={startAdd}>
+          <UserPlusIcon size={16} aria-hidden="true" />
+          {t.contacts.add}
+        </button>
+      </div>
+
+      {saved ? (
+        <p
+          className="mt-4 rounded-xl border border-money/40 bg-money/10 px-3 py-2 text-sm text-money"
+          role="status"
+        >
+          {t.contacts.saved}
+        </p>
+      ) : null}
+
+      {open ? (
+        <form
+          onSubmit={(event) => void submit(event)}
+          className="mt-4 space-y-3 rounded-xl border border-line bg-surface-2 p-4"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-xs text-faint">{t.contacts.firstName}</span>
+              <input
+                className={inputClass + " mt-1"}
+                value={draft.firstName}
+                onChange={(event) =>
+                  setDraft((prev) => ({ ...prev, firstName: event.target.value }))
+                }
+                autoComplete="off"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs text-faint">{t.contacts.lastName}</span>
+              <input
+                className={inputClass + " mt-1"}
+                value={draft.lastName}
+                onChange={(event) =>
+                  setDraft((prev) => ({ ...prev, lastName: event.target.value }))
+                }
+                autoComplete="off"
+              />
+            </label>
+          </div>
+          <label className="block">
+            <span className="text-xs text-faint">{t.contacts.account}</span>
+            <input
+              className={inputClass + " mt-1"}
+              value={draft.account}
+              onChange={(event) => setDraft((prev) => ({ ...prev, account: event.target.value }))}
+              placeholder={t.contacts.accountPlaceholder}
+              autoComplete="off"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs text-faint">{t.contacts.address}</span>
+            <input
+              className={inputClass + " mt-1"}
+              value={draft.address}
+              onChange={(event) => setDraft((prev) => ({ ...prev, address: event.target.value }))}
+              placeholder={t.contacts.addressPlaceholder}
+              autoComplete="off"
+            />
+          </label>
+          {error ? (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className={primaryButton}>
+              {t.contacts.save}
+            </button>
+            <button type="button" className={ghostButton} onClick={close}>
+              {t.contacts.cancel}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {sorted.length === 0 ? (
+        <p className="mt-4 text-sm text-faint">{t.contacts.empty}</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line">
+          {sorted.map((contact) => {
+            const name = contactName(contact);
+            return (
+              <li key={contact.id} className="flex items-start justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{name}</p>
+                  <p className="truncate text-xs text-faint">
+                    {contact.account || t.contacts.noAccount}
+                  </p>
+                  <p className="truncate text-xs text-muted">{shortAddress(contact.address)}</p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label={t.contacts.editAria(name)}
+                    onClick={() => startEdit(contact)}
+                  >
+                    <PencilSimpleIcon size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label={t.contacts.deleteAria(name)}
+                    onClick={() => remove(contact)}
+                  >
+                    <TrashIcon size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -367,6 +367,32 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Cancelando…" })).toBeDisabled();
   });
 
+  it("guarda un contacto y lo usa para completar el destinatario", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+    await screen.findByRole("heading", { name: "Abrir un stream" });
+
+    await user.click(screen.getByRole("button", { name: "Agregar contacto" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ana");
+    await user.type(screen.getByLabelText("Apellido"), "Pérez");
+    await user.type(screen.getByLabelText("Cuenta"), "Nómina");
+    await user.type(screen.getByLabelText("Dirección de la cuenta"), WORKER_ADDRESS);
+    await user.click(screen.getByRole("button", { name: "Guardar contacto" }));
+
+    expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Contacto guardado.");
+
+    await user.selectOptions(
+      screen.getByRole("combobox"),
+      screen.getByRole("option", { name: "Ana Pérez · Nómina" }),
+    );
+    expect(screen.getByPlaceholderText("addr_test1…")).toHaveValue(WORKER_ADDRESS);
+  });
+
   it("como admin muestra solo el dashboard y no el panel de empresa", async () => {
     const user = userEvent.setup();
     mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["admin"]);

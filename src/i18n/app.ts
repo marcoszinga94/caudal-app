@@ -134,6 +134,30 @@ export interface AppCopy {
     pendingIndexing: string;
     pendingHint: string;
   };
+  contacts: {
+    title: string;
+    body: string;
+    add: string;
+    edit: string;
+    empty: string;
+    firstName: string;
+    lastName: string;
+    account: string;
+    accountPlaceholder: string;
+    address: string;
+    addressPlaceholder: string;
+    save: string;
+    cancel: string;
+    delete: string;
+    editAria: (name: string) => string;
+    deleteAria: (name: string) => string;
+    use: string;
+    choose: string;
+    required: string;
+    invalidAddress: string;
+    saved: string;
+    noAccount: string;
+  };
   streamCard: {
     from: string;
     to: string;
@@ -393,6 +417,30 @@ const en: AppCopy = {
     pendingSubmitting: "Submitting transaction…",
     pendingIndexing: "Confirming on-chain…",
     pendingHint: "This can take a few seconds. You do not need to reload the page.",
+  },
+  contacts: {
+    title: "Contacts",
+    body: "Save recipients once and reuse them when opening a new stream.",
+    add: "Add contact",
+    edit: "Edit contact",
+    empty: "No contacts yet.",
+    firstName: "First name",
+    lastName: "Last name",
+    account: "Account",
+    accountPlaceholder: "Payroll, account 123…",
+    address: "Account address",
+    addressPlaceholder: "addr_test1…",
+    save: "Save contact",
+    cancel: "Cancel",
+    delete: "Delete",
+    editAria: (name) => `Edit ${name}`,
+    deleteAria: (name) => `Delete ${name}`,
+    use: "Use contact",
+    choose: "Choose a saved contact",
+    required: "First name, last name and address are required.",
+    invalidAddress: "The address is not valid for this network.",
+    saved: "Contact saved.",
+    noAccount: "No account",
   },
   streamCard: {
     from: "From",
@@ -658,6 +706,30 @@ const es: AppCopy = {
     pendingSubmitting: "Enviando transacción…",
     pendingIndexing: "Confirmando en la cadena…",
     pendingHint: "Puede tardar unos segundos. No hace falta recargar la página.",
+  },
+  contacts: {
+    title: "Contactos",
+    body: "Guarda destinatarios una vez y reutilízalos al abrir una nueva stream.",
+    add: "Agregar contacto",
+    edit: "Editar contacto",
+    empty: "Todavía no hay contactos.",
+    firstName: "Nombre",
+    lastName: "Apellido",
+    account: "Cuenta",
+    accountPlaceholder: "Nómina, cuenta 123…",
+    address: "Dirección de la cuenta",
+    addressPlaceholder: "addr_test1…",
+    save: "Guardar contacto",
+    cancel: "Cancelar",
+    delete: "Eliminar",
+    editAria: (name) => `Editar ${name}`,
+    deleteAria: (name) => `Eliminar ${name}`,
+    use: "Usar contacto",
+    choose: "Elegir un contacto guardado",
+    required: "Nombre, apellido y dirección son obligatorios.",
+    invalidAddress: "La dirección no es válida para esta red.",
+    saved: "Contacto guardado.",
+    noAccount: "Sin cuenta",
   },
   streamCard: {
     from: "De",

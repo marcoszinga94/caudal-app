@@ -88,6 +88,19 @@ aparece **Admin**: no se muestra el perfil de empresa ni el de trabajador.
 La empresa paga el monto **más** la comisión. El monto queda bloqueado en el
 script; la comisión va a tesorería.
 
+### Contactos
+
+Para no pegar la dirección en cada stream, la empresa puede registrar contactos:
+
+1. En **Empresa**, completá **Agregar contacto** con nombre, apellido, cuenta
+   (texto libre, por ejemplo "Nómina") y la dirección `addr_test1…`.
+2. El contacto aparece en la lista con su dirección corta; se puede editar o
+   eliminar.
+3. Al abrir una stream, elegí el contacto en **Usar contacto** y la dirección se
+   completa sola.
+
+Los contactos se guardan solo en este navegador, como los alias del admin.
+
 ### Cancelar
 
 En la tarjeta de la stream, **Cancelar**:
