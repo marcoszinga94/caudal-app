@@ -20,7 +20,6 @@ export interface AppCopy {
     pauseUnknown: string;
     pausePaused: string;
     pauseActive: string;
-    yourStreams: string;
   };
   worker: {
     title: string;
@@ -32,7 +31,6 @@ export interface AppCopy {
     title: string;
     body: string;
     walletTitle: string;
-    accountTabs: string;
     noWallets: string;
     download: (wallet: string) => string;
     connecting: string;
@@ -157,9 +155,6 @@ export interface AppCopy {
   emptyState: {
     title: string;
     empresa: string;
-    empresaStep1: string;
-    empresaStep2: string;
-    empresaStep3: string;
     trabajador: string;
     admin: string;
   };
@@ -271,7 +266,6 @@ const en: AppCopy = {
     pauseUnknown: "unknown",
     pausePaused: "protocol paused",
     pauseActive: "protocol active",
-    yourStreams: "Your streams",
   },
   worker: {
     title: "Your claim",
@@ -283,7 +277,6 @@ const en: AppCopy = {
     title: "Sign in with your wallet",
     body: "Identity is the wallet and permissions come from the chain. Admin oversees the protocol, the company opens streams, and the employee claims. Cloud accounts are optional: they add an email sign in.",
     walletTitle: "CIP-30 wallet on Preprod",
-    accountTabs: "Accounts",
     noWallets: "No wallets were detected. Install Lace or Eternl and reload the page.",
     download: (wallet) => `Download ${wallet}`,
     connecting: "Connecting…",
@@ -422,9 +415,6 @@ const en: AppCopy = {
   emptyState: {
     title: "Nothing here yet",
     empresa: "No stream has been opened yet. Use the form to create the first one.",
-    empresaStep1: "Enter the employee wallet address.",
-    empresaStep2: "Choose the amount and duration.",
-    empresaStep3: "Sign and the stream starts accruing.",
     trabajador: "This wallet is not the recipient of any stream.",
     admin: "There are no streams in the script.",
   },
@@ -540,7 +530,6 @@ const es: AppCopy = {
     pauseUnknown: "pausa desconocida",
     pausePaused: "protocolo pausado",
     pauseActive: "protocolo activo",
-    yourStreams: "Tus streams",
   },
   worker: {
     title: "Su cobro",
@@ -552,7 +541,6 @@ const es: AppCopy = {
     title: "Ingrese con su wallet",
     body: "La identidad es la wallet y los permisos se derivan de la cadena. El administrador supervisa el protocolo, la empresa abre streams y el trabajador cobra. Las cuentas en la nube son opcionales: agregan un inicio de sesión con email.",
     walletTitle: "Wallet CIP-30 en Preprod",
-    accountTabs: "Cuentas",
     noWallets: "No se detectaron wallets instaladas. Instale Lace o Eternl y recargue la página.",
     download: (wallet) => `Descargar ${wallet}`,
     connecting: "Conectando…",
@@ -692,9 +680,6 @@ const es: AppCopy = {
   emptyState: {
     title: "Sin datos por ahora",
     empresa: "Todavía no se abrió ningún stream. Utilice el formulario para crear el primero.",
-    empresaStep1: "Ingresá la dirección de la wallet del trabajador.",
-    empresaStep2: "Elegí el monto y la duración.",
-    empresaStep3: "Firmá y el stream empieza a devengarse.",
     trabajador: "Esta wallet no es destinataria de ningún stream.",
     admin: "No hay streams en el script.",
   },

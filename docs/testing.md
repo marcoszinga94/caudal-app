@@ -153,7 +153,6 @@ npm run test:e2e
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
 - `e2e/a11y.spec.ts` corre axe A/AA en landing/app (desktop y mobile) y falla ante critical/serious.
 - `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en/en-es.
-- `e2e/viewport.spec.ts` verifica `/app` y `/es/app` en 1280×720 y 1920×1080 sin scroll.
 
 ## 7. Cobertura actual
 
