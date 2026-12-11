@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { UTxO } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 

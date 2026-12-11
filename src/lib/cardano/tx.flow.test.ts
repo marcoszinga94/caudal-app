@@ -35,6 +35,7 @@ const SCRIPT = streamScript({
   settingsPolicyId: "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce",
   settingsTokenName: "settings",
   feeBps: 0,
+  createFeeBps: 75,
   treasuryPkh: "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8",
 });
 

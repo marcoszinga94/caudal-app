@@ -96,6 +96,8 @@ beforeEach(() => {
     address: "addr_test1wscript",
     hash: "hash",
     code: "code",
+    nftPolicyId: "policytest",
+    nftCode: "nftcode",
   });
   mocks.recipientPaymentAddress.mockResolvedValue(WORKER_ADDRESS);
 });
@@ -116,7 +118,7 @@ describe("useStreams", () => {
     const { result } = renderHook(() => useStreams(session));
 
     await waitFor(() => expect(result.current.loaded).toBe(true));
-    expect(mocks.fetchStreams).toHaveBeenCalledWith("addr_test1wscript");
+    expect(mocks.fetchStreams).toHaveBeenCalledWith("addr_test1wscript", "policytest");
     expect(mocks.fetchPaused).toHaveBeenCalled();
     expect(result.current.streams).toHaveLength(1);
     expect(result.current.streams[0].id).toBe(`${"aa".repeat(32)}#0`);

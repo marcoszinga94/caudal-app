@@ -53,8 +53,8 @@ contrato y en los datums.
 | `src/lib/app/useProtocolActivity.ts` | Carga perezosa del historial. |
 | `src/lib/cardano/config.ts` | Env, red, provider, tesorería, comisión. |
 | `src/lib/cardano/chain.ts` | Provider, lectura de UTxOs, datums y pausa. |
-| `src/lib/cardano/scripts.ts` | Derivación del script y su dirección. |
-| `src/lib/cardano/tx.ts` | Construcción de create/claim/cancel. |
+| `src/lib/cardano/scripts.ts` | Derivación de la policy del NFT y del script de stream. |
+| `src/lib/cardano/tx.ts` | Construcción de create (mint), claim (preserva NFT) y cancel (burn). |
 | `src/lib/cardano/activity.ts` | Clasificación de transacciones del script. |
 | `src/lib/cardano/blueprint.generated.ts` | Blueprint CIP-57 embebido en build. |
 | `src/test/fixtures.ts` | Direcciones, protocolo, streams y UTxOs de test. |
@@ -123,7 +123,8 @@ Consecuencias:
 1. `AppShell` monta; `useStreams(session)` se dispara al conectar.
 2. `scriptAddress` se deriva del blueprint + parámetros (`streamScript()`).
 3. En paralelo:
-   - `fetchStreams(scriptAddress)` → `fetchAddressUTxOs` → decodifica datums.
+   - `fetchStreams(scriptAddress, nftPolicyId)` → `fetchAddressUTxOs` →
+     decodifica datums y descarta los UTxOs sin el NFT de recibo.
    - `fetchPaused()` → busca el UTxO de Settings por policy + token y lee el
      flag.
 4. Se arma `ViewStream[]` con `id = txHash#index`, y se calculan roles.
@@ -134,14 +135,15 @@ Consecuencias:
 1. La empresa ingresa dirección del trabajador, monto (mín. 10 ADA) y duración
    (1–365 días).
 2. Se valida la dirección y se extrae su `pubKeyHash`.
-3. `createStreamParts` arma:
-   - output al script con el monto y datum inline (`withdrawn: 0`);
-   - output a tesorería con la comisión de creación, si supera el mínimo.
+3. `createStreamParts` calcula el recibo (hash de los campos inmutables) y arma:
+   - `mint` del NFT de recibo con la policy `stream_nft`;
+   - output al script con `total` ADA + el NFT y datum inline (`withdrawn: 0`);
+   - output a tesorería con la comisión, si supera el mínimo.
 4. `createStreamTx` construye la tx con la wallet como payer.
 5. La UI firma, envía, limpia la caché del provider y refresca.
 
-La creación es **permissionless**: no hay validador de creación. El contrato
-solo valida los gastos posteriores.
+La creación es **trustless**: `stream_nft` exige firma del sender, monto
+coherente, `withdrawn = 0` y comisión. Un mint sin esos requisitos falla.
 
 ### 5.3 Cobrar
 
@@ -155,7 +157,8 @@ solo valida los gastos posteriores.
    - guard del `recipient` como required signer;
    - spend del UTxO con redeemer `Constr 0 []` y ExUnits fijos;
    - output al trabajador por `owed`;
-   - continuación al script con `withdrawn = accrued` y el resto del valor;
+   - continuación al script con `withdrawn = accrued`, el resto del valor y el
+     mismo NFT de recibo;
    - reference input del UTxO de Settings.
 4. `prepareWallet` asegura colateral (ver 5.6), la UI firma y envía.
 5. Se limpia la caché y se refresca.
@@ -167,7 +170,8 @@ devengado.
 
 1. La empresa cancela desde la tarjeta de la stream.
 2. `cancelStreamParts` exige la firma del `sender`, gasta el UTxO con redeemer
-   `Constr 1 []`, paga lo devengado al trabajador y **no deja continuación**.
+   `Constr 1 []`, quema el NFT de recibo, paga lo devengado al trabajador y
+   **no deja continuación**.
 3. El sobrante vuelve a la empresa como cambio de la transacción.
 4. Si lo devengado es menor a `1,5 ADA`, el pago se eleva a ese mínimo (el
    contrato acepta pagar de más al trabajador).
@@ -235,6 +239,7 @@ La última siempre es válida, aunque no tenga stake key.
 | Destino | `PUBLIC_TREASURY_ADDRESS` |
 | Mínimo de output | 1,5 ADA |
 | Fee por cobro | **0** (contrato derivado con `fee_bps = 0`) |
+| Enforcement | Policy `stream_nft` (trustless) |
 
 Ejemplos:
 
@@ -242,9 +247,10 @@ Ejemplos:
 - 200 ADA → 1,50 ADA (justo el mínimo).
 - 100 ADA → 0,75 ADA, por debajo del mínimo: **se condona**.
 
-La comisión de creación la aplica la app. El contrato no puede exigirla porque
-no valida la transacción de apertura. Para que sea trustless hace falta un
-validador de creación o una minting policy (ver `roadmap.md`).
+La comisión la exige `stream_nft` al acuñar el NFT de recibo. La app arma la
+transacción, pero si omite el fee, el NFT o la firma del sender, la policy
+rechaza el mint. Cambiar `PUBLIC_CREATE_FEE_BPS` o la tesorería cambia la policy
+ID y la dirección del stream, así que exige recrear las streams.
 
 ## 7. Manejo de errores y estado
 
@@ -276,9 +282,11 @@ validador de creación o una minting policy (ver `roadmap.md`).
 ## 9. Decisiones y límites
 
 - La comisión se movió de “0,30 % por cobro con mínimo de 1,5 ADA” a “0,75 % al
-  crear” para que sea un porcentaje real y no un monto fijo en cobros chicos.
-- El script actual (`ac17b162…`) tiene `fee_bps = 0`; las streams de la
-  dirección anterior (`3c821678…`) no se muestran.
+  crear”, y ahora la exige la policy del NFT de recibo.
+- El script actual es `a26b7b40…` / `addr_test1wz3xk76…`, con NFT policy
+  `61cb72df…`. La versión anterior (`ac17b162…` / `addr_test1wzkp0…`) tenía la
+  comisión app-enforced y no usaba NFT; las streams de direcciones anteriores no
+  se muestran.
 - El dashboard de empresas/trabajadores usa las streams **activas**; un cierre
   desaparece de esa vista pero queda en Actividad.
 - Los cierres no muestran empresa/trabajador porque el datum está en la entrada

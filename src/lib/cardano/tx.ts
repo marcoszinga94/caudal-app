@@ -2,6 +2,7 @@ import {
   guard,
   mConStr0,
   mConStr1,
+  mint,
   output,
   referenceInput,
   spend,
@@ -24,7 +25,10 @@ import {
   MIN_STREAM_LOVELACE,
 } from "../app/model";
 import { UserFacingError } from "../app/errors";
+import { streamReceipt } from "./receipt";
 import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
+
+export { streamReceipt };
 
 // Construcción de las transacciones del protocolo. Cada función devuelve un
 // `BuiltTx` sin firmar: la UI llama `sign()` y `submit()` con la wallet CIP-30.
@@ -149,6 +153,18 @@ const streamDatum = (fields: DatumFields) =>
     fields.withdrawn,
   ]);
 
+const assetValue = (
+  lovelace: bigint,
+  assets: readonly { unit: string; quantity: string }[] = [],
+): { lovelace: bigint } & Record<string, bigint> => {
+  const value: { lovelace: bigint } & Record<string, bigint> = { lovelace };
+  for (const asset of assets) {
+    if (asset.unit === "lovelace" || asset.quantity === "0") continue;
+    value[asset.unit] = BigInt(asset.quantity);
+  }
+  return value;
+};
+
 function builder(): TxBuilder {
   return new TxBuilder({ network: NETWORK, provider: getProvider(), evaluator: null });
 }
@@ -170,10 +186,21 @@ export function createStreamParts(
     throw new UserFacingError("La duración de la stream está fuera de rango.");
   }
 
+  const end = now + input.days * DAY_MS;
+  const receipt = streamReceipt({
+    sender: input.senderPkh,
+    recipient: input.recipientPkh,
+    total: input.totalLovelace,
+    start: now,
+    end,
+  });
+  const nftUnit = `${script.nftPolicyId}${receipt}`;
   const parts: TxPart[] = [
     output({
       address: script.address,
-      value: { lovelace: BigInt(input.totalLovelace) },
+      value: assetValue(BigInt(input.totalLovelace), [
+        { unit: nftUnit, quantity: "1" },
+      ]),
       datum: {
         type: "inline",
         data: streamDatum({
@@ -181,11 +208,17 @@ export function createStreamParts(
           recipient: input.recipientPkh,
           total: input.totalLovelace,
           start: now,
-          end: now + input.days * DAY_MS,
+          end,
           withdrawn: 0,
         }),
       },
       label: "stream",
+    }),
+    mint.plutus({
+      script: { code: script.nftCode, version: "V3" },
+      redeemer: { data: mConStr0([]), exUnits: EX_UNITS },
+      assets: { [receipt]: 1n },
+      label: "stream-nft",
     }),
   ];
 
@@ -247,7 +280,10 @@ export function claimStreamParts(
     output({ address: recipientAddress, value: { lovelace: BigInt(owed) }, label: "pay" }),
     output({
       address: script.address,
-      value: { lovelace: BigInt(remaining) },
+      value: assetValue(
+        BigInt(remaining),
+        stream.utxo.output.amount.filter((asset) => asset.unit !== "lovelace"),
+      ),
       datum: {
         type: "inline",
         data: streamDatum({
@@ -287,6 +323,18 @@ export function cancelStreamParts(
 ): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = Math.max(accrued - stream.withdrawn, 0);
+  const receipt = streamReceipt({
+    sender: stream.sender,
+    recipient: stream.recipient,
+    total: stream.total,
+    start: stream.start,
+    end: stream.end,
+  });
+  const nftUnit = `${script.nftPolicyId}${receipt}`;
+  const held = stream.utxo.output.amount.find((asset) => asset.unit === nftUnit)?.quantity ?? "0";
+  if (held === "0") {
+    throw new UserFacingError("Este stream no tiene el recibo NFT.");
+  }
 
   const parts: TxPart[] = [
     validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
@@ -296,6 +344,12 @@ export function cancelStreamParts(
       script: { code: script.code, version: "V3" },
       redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
       label: "stream",
+    }),
+    mint.plutus({
+      script: { code: script.nftCode, version: "V3" },
+      redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
+      assets: { [receipt]: -BigInt(held) },
+      label: "stream-nft-burn",
     }),
     referenceInput({ utxo: settings, label: "settings" }),
   ];

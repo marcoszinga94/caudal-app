@@ -1,4 +1,4 @@
-import { castProtocol, mConStr0, serializeData, type UTxO } from "@meshsdk/core";
+import { castProtocol, mConStr0, resolveDataHash, serializeData, type UTxO } from "@meshsdk/core";
 
 import type { ChainStream } from "../lib/cardano/chain";
 import type { ViewStream } from "../lib/app/model";
@@ -19,8 +19,9 @@ export const COMPANY_ADDRESS =
 export const TREASURY_ADDRESS =
   "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf";
 export const TREASURY_PKH = "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8";
-export const SCRIPT_ADDRESS = "addr_test1wzkp0vtz9sk0v865sxsgy89yav9yagm9642zhs4sujt9atspv4qew";
-export const SCRIPT_HASH = "ac17b1622c2cf61f5481a0821ca4eb0a4ea365d5542bc2b0e4965eae";
+export const SCRIPT_ADDRESS = "addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3";
+export const NFT_POLICY_ID = "61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99";
+export const SCRIPT_HASH = "a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2";
 export const SETTINGS_ADDRESS = "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg";
 export const SETTINGS_POLICY_ID = "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce";
 export const SETTINGS_UNIT = `${SETTINGS_POLICY_ID}73657474696e6773`;
@@ -77,11 +78,23 @@ export function makeStream(options: StreamFixtureOptions = {}): ChainStream & { 
     end: options.end ?? STREAM_END,
     withdrawn: options.withdrawn ?? 0,
   };
+  const receipt = resolveDataHash(
+    mConStr0([
+      COMPANY_PKH,
+      WORKER_PKH,
+      resolved.total,
+      resolved.start,
+      resolved.end,
+    ]),
+  );
   const utxo: UTxO = {
     input: { txHash: resolved.id, outputIndex: 0 },
     output: {
       address: SCRIPT_ADDRESS,
-      amount: [{ unit: "lovelace", quantity: String(resolved.total) }],
+      amount: [
+        { unit: "lovelace", quantity: String(resolved.total) },
+        { unit: `${NFT_POLICY_ID}${receipt}`, quantity: "1" },
+      ],
       plutusData: streamDatum(resolved),
     },
   };

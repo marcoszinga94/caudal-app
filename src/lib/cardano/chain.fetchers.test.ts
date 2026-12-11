@@ -2,7 +2,7 @@
 import { mConStr0, mConStr1, serializeData, type UTxO } from "@meshsdk/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeStream, SETTINGS_ADDRESS, SETTINGS_UTXO } from "../../test/fixtures";
+import { makeStream, NFT_POLICY_ID, SETTINGS_ADDRESS, SETTINGS_UTXO } from "../../test/fixtures";
 
 const mocks = vi.hoisted(() => ({
   fetchAddressUTxOs: vi.fn(),
@@ -55,6 +55,23 @@ describe("fetchStreams", () => {
       recipient: stream.recipient,
       total: stream.total,
     });
+  });
+
+  it("ignora UTxOs con datum pero sin el NFT de recibo", async () => {
+    const stream = makeStream();
+    const spoofed: UTxO = {
+      input: { txHash: "ab".repeat(32), outputIndex: 0 },
+      output: {
+        address: "addr_test1wscript",
+        amount: [{ unit: "lovelace", quantity: "100000000" }],
+        plutusData: stream.utxo.output.plutusData,
+      },
+    };
+    mocks.fetchAddressUTxOs.mockResolvedValue([stream.utxo, spoofed]);
+
+    const streams = await fetchStreams("addr_test1wscript", NFT_POLICY_ID);
+    expect(streams).toHaveLength(1);
+    expect(streams[0].utxo.input.txHash).toBe(stream.utxo.input.txHash);
   });
 });
 

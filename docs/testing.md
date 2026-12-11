@@ -59,8 +59,8 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/config.test.ts` | Provider, fee, settings, tesorería, `missingConfig`. |
 | `src/lib/cardano/chain.test.ts` | Decode de datum, devengado, fee, lovelace. |
 | `src/lib/cardano/chain.fetchers.test.ts` | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`. |
-| `src/lib/cardano/scripts.test.ts` | Derivación del validador, hash y dirección. |
-| `src/lib/cardano/tx.test.ts` | Partes de create/claim/cancel + build smoke. |
+| `src/lib/cardano/scripts.test.ts` | Derivación de la policy del NFT, del validador, hash y dirección. |
+| `src/lib/cardano/tx.test.ts` | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke. |
 | `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
 | `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, límite, saltos. |
 | `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
@@ -70,7 +70,10 @@ Archivo: `vitest.config.ts`.
 
 - **Partes puras:** `createStreamParts`, `claimStreamParts`,
   `cancelStreamParts` no usan red. Se validan outputs, datum, continuation,
-  fee de creación, required signers y validez.
+  NFT de recibo (mint/preserva/burn), fee de creación, required signers y
+  validez.
+- **Recibo compartido:** un test vector compara `streamReceipt` (Mesh
+  `resolveDataHash`) con el hash que calcula Aiken.
 - **Build smoke:** `TxBuilder` con provider fake, payer snapshot,
   `DEFAULT_V3_COST_MODEL_LIST` y `evaluator: null`. Se deserializa la tx y se
   inspeccionan outputs/datum.
@@ -79,7 +82,7 @@ Archivo: `vitest.config.ts`.
   `clearProviderCache`). Cubre búsqueda de Settings, split de colateral y
   errores de fondos.
 - No se evalúa el script: el ledger lo hace en la tx final. Los tests del
-  contrato están en `on-chain/`.
+  contrato están en `on-chain/` (36 checks con `aiken check`).
 
 ## 5. Tests E2E
 
@@ -148,15 +151,15 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 89,9 % | 60 % |
-| Branches | 74,4 % | 50 % |
-| Functions | 95,5 % | 60 % |
-| Lines | 94,0 % | 60 % |
+| Statements | 90,7 % | 60 % |
+| Branches | 76,0 % | 50 % |
+| Functions | 95,6 % | 60 % |
+| Lines | 94,8 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.
-- `src/lib/cardano`: ~90,5 % statements; `tx.ts` ~96 %, `activity.ts` ~93 %,
-  `chain.ts` ~83 %.
+- `src/lib/cardano`: ~93 % statements; `tx.ts` ~95 %, `activity.ts` ~93 %,
+  `chain.ts` ~90 %. `fetchStreams` filtra UTxOs sin el NFT de recibo.
 - `blueprint.generated.ts` se excluye.
 
 ## 8. Fixtures
@@ -177,9 +180,9 @@ Los tests de Cardano usan `// @vitest-environment node` cuando dependen de
 
 ## 9. Trampas conocidas
 
-- **core-cst en jsdom:** `applyParamsToScript` y `serializeAddress` fallan con
-  “Unsupported Plutus version” o “radix2.encode input should be Uint8Array”.
-  Esos tests corren en `node`.
+- **core-cst en jsdom:** `applyParamsToScript`, `serializeAddress` y
+  `resolveDataHash` fallan en jsdom. Esos tests corren en `node` (`scripts`,
+  `tx`, `activity`, `chain`, `session.derive`, `vault-crypto`).
 - **MeshWallet en jsdom:** la derivación desde mnemonic falla; usar node
   (`session.derive.test.ts`).
 - **Mock de `@meshsdk/core`:** si se mockea, incluir todos los named exports que

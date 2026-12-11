@@ -9,6 +9,7 @@ import {
 } from "@meshsdk/core";
 
 import { config } from "./config";
+import { streamReceipt } from "./receipt";
 
 // Lectura de la cadena en preprod. Un solo provider por pestaña: Mesh cachea
 // parámetros de protocolo y cost models dentro de la instancia.
@@ -124,14 +125,27 @@ export function accruedAt(
 }
 
 /** Todos los streams del script, decodificados desde sus datums inline. */
-export async function fetchStreams(address: string): Promise<ChainStream[]> {
+export async function fetchStreams(
+  address: string,
+  nftPolicyId?: string,
+): Promise<ChainStream[]> {
   const utxos = await getProvider().fetchAddressUTxOs(address);
   const streams: ChainStream[] = [];
   for (const utxo of utxos) {
     const raw = utxo.output.plutusData;
     if (!raw) continue;
     try {
-      streams.push(decodeStream(utxo, raw));
+      const stream = decodeStream(utxo, raw);
+      if (nftPolicyId) {
+        const unit = `${nftPolicyId}${streamReceipt(stream)}`;
+        const hasReceipt = utxo.output.amount.some(
+          (asset) => asset.unit === unit && BigInt(asset.quantity) >= 1n,
+        );
+        // Un UTxO con datum pero sin el NFT de recibo no es una stream válida:
+        // puede ser polvo o un intento de spoofing del dashboard.
+        if (!hasReceipt) continue;
+      }
+      streams.push(stream);
     } catch {
       // Un UTxO con datum ajeno no es un stream: se ignora.
     }

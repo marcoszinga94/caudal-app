@@ -52,14 +52,14 @@ no alcanza: hay que redeployar.
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
 | `PUBLIC_SETTINGS_ADDRESS` | Recomendada | — | Para leer la pausa. Sin esto, `paused = null`. |
-| `PUBLIC_TREASURY_ADDRESS` | Sí | — | Dirección que cobra la comisión. |
-| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps (0–1000). |
+| `PUBLIC_TREASURY_ADDRESS` | Sí | — | Dirección que cobra la comisión; también parametriza la policy. |
+| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps (0–1000). Cambia la policy ID y la dirección del stream. |
 | `PUBLIC_ADMIN_ADDRESSES` | No | — | Direcciones admin separadas por coma. |
 | `PUBLIC_SUPABASE_URL` | No | — | Vault cifrado (opcional). |
 | `PUBLIC_SUPABASE_ANON_KEY` | No | — | Clave pública de Supabase. |
 
 `PUBLIC_FEE_BPS` quedó **deprecada**. El script se deriva siempre con
-`fee_bps = 0`; la comisión se cobra al crear.
+`fee_bps = 0` y la comisión la exige la policy del NFT de recibo al crear.
 
 ### Qué cambia la dirección del script
 
@@ -68,9 +68,9 @@ no alcanza: hay que redeployar.
 | Blueprint / validador Aiken | Sí |
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | Sí |
-| `PUBLIC_TREASURY_ADDRESS` | Sí (también cambia el destino de la comisión) |
+| `PUBLIC_TREASURY_ADDRESS` | Sí (policy ID + stream; también el destino de la comisión) |
 | `PUBLIC_SETTINGS_ADDRESS` | No (solo lectura de pausa) |
-| `PUBLIC_CREATE_FEE_BPS` | No (solo output de comisión) |
+| `PUBLIC_CREATE_FEE_BPS` | Sí (policy ID + stream) |
 | `PUBLIC_ADMIN_ADDRESSES` | No |
 
 Si cambia la dirección, las streams viejas quedan en la dirección anterior y
@@ -202,14 +202,20 @@ del script. La pausa es un `propose` +
 
 | Elemento | Valor |
 |---|---|
-| Stream script | `addr_test1wzkp0vtz9sk0v865sxsgy89yav9yagm9642zhs4sujt9atspv4qew` |
-| Stream hash | `ac17b1622c2cf61f5481a0821ca4eb0a4ea365d5542bc2b0e4965eae` |
+| NFT policy ID | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` |
+| Stream script | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3` |
+| Stream hash | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2` |
 | Settings policy | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` |
 | Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg` |
 | Tesorería | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
-| Comisión | 0,75 % al abrir |
+| Comisión | 0,75 % al abrir, exigida por `stream_nft` |
 | Fee por cobro | 0 |
 | Red | preprod |
+
+Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
+stream. Las streams de la dirección anterior no se migran: hay que recrearlas.
+La versión previa (`addr_test1wzkp0…` / `ac17b162…`) no usaba NFT y tenía la
+comisión app-enforced.
 
 El deploy de referencia es <https://caudalapp.vercel.app>.
 
@@ -262,4 +268,4 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
   cifradas.
 - `PUBLIC_ADMIN_ADDRESSES` y las direcciones on-chain son públicas.
 - El vault depende de Supabase Auth + RLS; sin RLS correcta, no usarlo.
-- La comisión de creación es app-enforced; no es una garantía del contrato.
+- La comisión de creación es trustless: la exige `stream_nft`; el script actual no la puede omitir.

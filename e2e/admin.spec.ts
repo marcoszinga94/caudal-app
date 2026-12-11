@@ -6,6 +6,8 @@ const SETTINGS_ADDRESS = "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh
 const TREASURY_ADDRESS =
   "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf";
 const TX_HASH = "ab".repeat(32);
+const NFT_POLICY_ID = "61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99";
+const STREAM_RECEIPT = "bf13edbb62d6dba45cc0c68b55709447f856297ad072d7459d044dc024629219";
 
 // Constr 0 [sender, recipient, total, start, end, withdrawn] para 600 ADA.
 const STREAM_DATUM =
@@ -23,9 +25,11 @@ async function clickCentered(locator: Locator): Promise<void> {
 const streamOutput = {
   tx_hash: TX_HASH,
   tx_index: 0,
-  payment_addr: { bech32: "addr_test1wzkp0vtz9sk0v865sxsgy89yav9yagm9642zhs4sujt9atspv4qew" },
+  payment_addr: { bech32: "addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3" },
   value: "600000000",
-  asset_list: [],
+  asset_list: [
+    { policy_id: NFT_POLICY_ID, asset_name: STREAM_RECEIPT, quantity: "1" },
+  ],
   datum_hash: null,
   inline_datum: { bytes: STREAM_DATUM },
   reference_script: null,

@@ -12,6 +12,8 @@
 | **Validador / script** | Contrato Aiken que autoriza o rechaza el gasto de un UTxO. |
 | **Dirección de script** | Dirección derivada del hash del validador; custodia los UTxOs del stream. |
 | **Continuación** | Output que devuelve el stream al script con el estado actualizado. |
+| **NFT de recibo** | Token que emite `stream_nft` al crear; ata la stream a sus términos y se quema al cancelar. |
+| **Policy de creación** | `stream_nft`: exige firma del sender, monto y comisión para acuñar el recibo. |
 | **Reference input** | UTxO que se lee pero no se gasta; se usa para leer Settings. |
 | **Settings** | Instancia del protocolo con NFT y flag `pause_protocol`. |
 | **Pausa** | Estado que bloquea los cobros nuevos (`Claim`). |

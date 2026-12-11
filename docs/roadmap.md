@@ -13,7 +13,7 @@ dependencia principal. La auditoría completa está en
 |---|---|
 | S-01 | **Hecho** |
 | S-02 | **Parcial** |
-| S-03 | **En diseño** |
+| S-03 | **Hecho** |
 | S-04 | **Hecho** |
 | S-05 | **Parcial** |
 | S-06 | **Parcial** |
@@ -29,16 +29,17 @@ dependencia principal. La auditoría completa está en
 
 ### 1. S-03 · Autenticar la creación y cobrar la comisión on-chain
 
-**Severidad:** Alta · **Esfuerzo:** L · **Estado:** En diseño.
+**Severidad:** Alta · **Esfuerzo:** L · **Estado:** Hecho.
 
-Hoy crear es permissionless: se puede esquivar el 0,75 % y crear un UTxO con un
-datum que nombre a otra empresa. El ADR
-[`0001-trustless-creation-fee.md`](adr/0001-trustless-creation-fee.md) propone
-una minting policy de NFT de recibo (opción A) o volver al fee por cobro
-(opción B). Falta aprobar el diseño antes de tocar el contrato.
+Implementado con la opción A del
+[`ADR 0001`](adr/0001-trustless-creation-fee.md): `stream_nft` emite un NFT de
+recibo y exige firma del sender, monto coherente y comisión; `stream` exige el
+NFT, lo preserva al cobrar y lo quema al cancelar. El script nuevo es
+`a26b7b40…` / `addr_test1wz3xk76…`, con policy `61cb72df…`.
 
 **Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
-no autorizado no se muestra; la comisión del dashboard coincide con la tesorería.
+no autorizado no se crea; la comisión del dashboard coincide con la tesorería.
+**Cumplido en contrato y app.**
 
 ### 2. S-01 · Sacar claves de provider del bundle
 
@@ -330,7 +331,8 @@ Estos puntos son decisiones actuales, no tareas pendientes:
 - No hay backend propio ni base de datos de negocio.
 - Empresas/trabajadores se derivan de las streams activas.
 - Los alias son locales al navegador.
-- La comisión de creación es app-enforced hasta S-03.
+- La comisión de creación ya es trustless (S-03); las streams de direcciones
+  anteriores no se migran.
 - Las streams de la dirección anterior no se migran.
 - El mínimo de pago/continuación es 1,5 ADA.
 - La app es preprod-only.

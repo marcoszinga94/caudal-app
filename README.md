@@ -89,14 +89,14 @@ Resumen:
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | Policy del NFT de Settings |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`) | Asset name **legible** del NFT; la app lo pasa a hex |
 | `PUBLIC_SETTINGS_ADDRESS` | Recomendada | Leer el flag de pausa |
-| `PUBLIC_TREASURY_ADDRESS` | Sí | Tesorería que cobra la comisión |
-| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en puntos básicos (0–1000) |
+| `PUBLIC_TREASURY_ADDRESS` | Sí | Tesorería que cobra la comisión; parametriza la policy |
+| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en bps (0–1000); cambia policy ID y dirección |
 | `PUBLIC_ADMIN_ADDRESSES` | No | Direcciones con rol admin, separadas por coma |
 | `PUBLIC_SUPABASE_URL` | No | Vault cifrado de cuentas |
 | `PUBLIC_SUPABASE_ANON_KEY` | No | Clave pública de Supabase |
 
-`PUBLIC_FEE_BPS` quedó **deprecada**: el contrato de esta versión se deriva con
-`fee_bps = 0` y la comisión se cobra al crear la stream.
+`PUBLIC_FEE_BPS` quedó **deprecada**: el contrato se deriva con `fee_bps = 0`
+y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ## Scripts
 
@@ -135,11 +135,13 @@ Resumen:
 ## Estado actual y límites
 
 - Opera **solo en preprod**. No hay selector de red ni soporte mainnet.
-- La comisión de creación la aplica **la app**: crear es permissionless y el
-  contrato no valida la transacción de apertura.
-- La dirección actual del script (`ac17b162…`) es la del despliegue con fee 0
-  por cobro. Las streams creadas contra la dirección anterior
-  (`3c821678…`) no aparecen en la app.
+- La comisión de creación es **trustless**: la exige `stream_nft` al acuñar el
+  NFT de recibo (firma del sender + fee + monto coherente).
+- La dirección actual del script es `addr_test1wz3xk76…` (hash `a26b7b40…`),
+  con NFT policy `61cb72df…`. Las streams de direcciones anteriores
+  (`addr_test1wzkp0…` y `addr_test1wq7g…`) no aparecen en la app.
+- Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
+  script; hay que recrear las streams.
 - El dashboard admin deriva empresas y trabajadores de las streams **activas**;
   el historial completo de cierres está en la solapa Actividad.
 - Los alias del admin son locales a cada navegador.

@@ -89,14 +89,16 @@ export function useStreams(session: Session | null): StreamStore {
 
   const missing = missingConfig();
 
-  const scriptAddress = useMemo(() => {
+  const script = useMemo(() => {
     if (!isChainReady()) return null;
     try {
-      return streamScript().address;
+      return streamScript();
     } catch {
       return null;
     }
   }, []);
+  const scriptAddress = script?.address ?? null;
+  const nftPolicyId = script?.nftPolicyId ?? null;
 
   useEffect(() => {
     setStreams([]);
@@ -129,7 +131,7 @@ export function useStreams(session: Session | null): StreamStore {
     setError(null);
     try {
       const [chainStreams, pausedState] = await Promise.all([
-        fetchStreams(scriptAddress),
+        fetchStreams(scriptAddress, nftPolicyId ?? undefined),
         fetchPaused(),
       ]);
       setStreams(
@@ -152,7 +154,7 @@ export function useStreams(session: Session | null): StreamStore {
       setLoading(false);
       setLoaded(true);
     }
-  }, [session, scriptAddress, setFailure]);
+  }, [session, scriptAddress, nftPolicyId, setFailure]);
 
   useEffect(() => {
     if (session && isChainReady()) void refresh();
@@ -169,7 +171,7 @@ export function useStreams(session: Session | null): StreamStore {
       for (const delay of [0, 2500, 5000]) {
         if (delay > 0) await new Promise((resolve) => window.setTimeout(resolve, delay));
         try {
-          const chainStreams = await fetchStreams(scriptAddress);
+          const chainStreams = await fetchStreams(scriptAddress, nftPolicyId ?? undefined);
           const current = chainStreams.map(
             (stream) => `${stream.utxo.input.txHash}#${stream.utxo.input.outputIndex}`,
           );
@@ -182,7 +184,7 @@ export function useStreams(session: Session | null): StreamStore {
       }
       return false;
     },
-    [scriptAddress],
+    [scriptAddress, nftPolicyId],
   );
 
   const handleSubmitError = useCallback(

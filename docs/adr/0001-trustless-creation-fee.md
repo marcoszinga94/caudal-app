@@ -1,9 +1,9 @@
 # ADR 0001 — Comisión de creación trustless
 
-- **Estado:** propuesto
+- **Estado:** aceptado e implementado (opción A)
 - **Contexto:** S-03 del [`roadmap`](../roadmap.md) y de la
   [`auditoría`](../security-audit.md)
-- **Decisión pendiente:** opción A o B
+- **Decisión:** opción A (NFT de recibo)
 
 ## 1. Problema
 

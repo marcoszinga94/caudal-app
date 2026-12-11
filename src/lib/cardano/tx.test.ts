@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMPANY_PKH,
   FIXED_NOW,
+  NFT_POLICY_ID,
   PROTOCOL,
   SCRIPT_ADDRESS,
   SETTINGS_UTXO,
@@ -16,12 +17,13 @@ import {
   payerUtxos,
 } from "../../test/fixtures";
 import { streamScript } from "./scripts";
-import { cancelStreamParts, claimStreamParts, createStreamParts } from "./tx";
+import { cancelStreamParts, claimStreamParts, createStreamParts, streamReceipt } from "./tx";
 
 const SCRIPT = streamScript({
   settingsPolicyId: "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce",
   settingsTokenName: "settings",
   feeBps: 0,
+  createFeeBps: 75,
   treasuryPkh: "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8",
 });
 
@@ -53,11 +55,23 @@ describe("createStreamParts", () => {
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(1);
+    expect(parts).toHaveLength(2);
     const part = parts[0] as any;
     expect(part.kind).toBe("output");
     expect(part.output.address).toBe(SCRIPT_ADDRESS);
     expect(lovelaceOfPart(part)).toBe(100_000_000n);
+    const receipt = streamReceipt({
+      sender: COMPANY_PKH,
+      recipient: WORKER_PKH,
+      total: 100_000_000,
+      start: FIXED_NOW,
+      end: FIXED_NOW + 30 * 86_400_000,
+    });
+    expect((part.output.amount as any).multiasset[NFT_POLICY_ID][receipt]).toBe("1");
+    const nft = parts[1] as any;
+    expect(nft.kind).toBe("mint");
+    expect(nft.label).toBe("stream-nft");
+    expect(nft.assets[receipt]).toBe("1");
     expect(part.output.plutus_data?.type).toBe("DATA");
     const datum = deserializeDatum(part.output.plutus_data.value.hex);
     expect(datum.fields[0].bytes).toBe(COMPANY_PKH);
@@ -108,12 +122,24 @@ describe("createStreamParts", () => {
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(2);
-    const fee = parts[1] as any;
+    expect(parts).toHaveLength(3);
+    const fee = parts[2] as any;
     expect(fee.label).toBe("create-fee");
     expect(fee.output.address).toBe(TREASURY_ADDRESS);
     expect(lovelaceOfPart(fee)).toBe(4_500_000n);
   });
+});
+
+it("deriva el mismo recibo que el contrato", () => {
+  expect(
+    streamReceipt({
+      sender: "33333333333333333333333333333333333333333333333333333333",
+      recipient: "44444444444444444444444444444444444444444444444444444444",
+      total: 1_000,
+      start: 1_000,
+      end: 2_000,
+    }),
+  ).toBe("db349b927f9f1b8840b6a6aad7f397a1f2705b55bb80d6bb9f6ecb1e943c0d15");
 });
 
 describe("claimStreamParts", () => {

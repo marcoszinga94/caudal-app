@@ -7,13 +7,14 @@ import {
   SETTINGS_POLICY_ID,
   TREASURY_PKH,
 } from "../../test/fixtures";
-import { findValidator, paramsFromEnv, streamScript } from "./scripts";
+import { findValidator, paramsFromEnv, streamNftPolicy, streamScript } from "./scripts";
 
 const params = {
   settingsPolicyId: SETTINGS_POLICY_ID,
   settingsTokenName: "settings",
   feeBps: 0,
   treasuryPkh: TREASURY_PKH,
+  createFeeBps: 75,
 };
 
 describe("scripts", () => {
@@ -35,9 +36,15 @@ describe("scripts", () => {
     expect(other.address).not.toBe(SCRIPT_ADDRESS);
   });
 
-  it("encuentra el validador en el blueprint", () => {
-    const code = findValidator("stream.spend");
-    expect(typedHex(code)).toBe(true);
+  it("encuentra los validadores en el blueprint", () => {
+    expect(typedHex(findValidator("stream.spend"))).toBe(true);
+    expect(typedHex(findValidator("stream_nft.mint"))).toBe(true);
+  });
+
+  it("deriva la policy del NFT de recibo", () => {
+    const policy = streamNftPolicy({ treasuryPkh: TREASURY_PKH, feeBps: 75 });
+    expect(policy.policyId).toBe("61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99");
+    expect(typedHex(policy.code)).toBe(true);
   });
 });
 

@@ -15,8 +15,8 @@ respeta.
 Los riesgos más importantes son de **negocio y confianza**, no de pérdida
 directa de fondos:
 
-1. La creación es permissionless: se puede esquivar la comisión y “spoofear” una
-   empresa en el dashboard.
+1. La creación era permissionless: se podía esquivar la comisión y “spoofear”
+   una empresa; **mitigado** con `stream_nft` (S-03).
 2. El soporte de Blockfrost/Demeter en el cliente exponía la key en el bundle;
    **mitigado** al removerlo (S-01).
 3. El proxy de Koios ya tiene allowlist de endpoints; falta rate limit/WAF
@@ -26,8 +26,8 @@ directa de fondos:
 5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
-> Estado de remediación: S-01, S-04, S-10, S-12 y S-13 mitigados; S-02, S-05 y
-> S-06 parciales. El resto sigue pendiente; el orden está en
+> Estado de remediación: S-01, S-03, S-04, S-10, S-12 y S-13 mitigados; S-02,
+> S-05 y S-06 parciales. El resto sigue pendiente; el orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -88,7 +88,7 @@ proveedor comprometido y atacante de red.
 |---|---|---|---|
 | S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
 | S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
-| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (en diseño). |
+| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (mitigado). |
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
@@ -177,26 +177,25 @@ allowlist está; el rate limit/WAF sigue pendiente.
 
 ### S-03 — Creación permissionless: fee bypass y sender spoofing
 
-**Estado: en diseño.** El ADR
-[`0001-trustless-creation-fee.md`](adr/0001-trustless-creation-fee.md) compara
-una minting policy de NFT de recibo (A) y el fee por cobro (B). No se tocó el
-contrato todavía.
+**Estado: mitigado.** Implementado con la opción A del
+[`ADR 0001`](adr/0001-trustless-creation-fee.md): la policy `stream_nft` emite un
+NFT de recibo por stream, exige firma del sender, `total == lovelace(output)`,
+`withdrawn == 0` y el fee a tesorería. El validador `stream` exige el NFT, lo
+preserva al cobrar y lo quema al cancelar.
 
-**Descripción.** El contrato valida `Claim` y `Cancel`, pero **no** la creación.
-La comisión de 0,75 % la agrega la app en `createStreamParts`. Cualquiera puede
-construir la tx de apertura sin el output a tesorería o crear un UTxO en el
-script con un datum que nombre a otra empresa/trabajador.
+**Descripción original.** El contrato validaba `Claim` y `Cancel`, pero **no** la
+creación. La comisión de 0,75 % la agregaba la app en `createStreamParts`.
+Cualquiera podía construir la tx de apertura sin el output a tesorería o crear
+un UTxO en el script con un datum que nombre a otra empresa/trabajador.
 
-**Evidencia.**
+**Evidencia original.**
 
-- `src/lib/cardano/tx.ts:178-185`: el output `create-fee` lo arma la app.
-- El validador `stream` no tiene regla de creación; solo `spend`.
-- `src/lib/cardano/chain.ts:140-155`: `fetchStreams` acepta cualquier UTxO con
-  datum inline en la dirección del script.
+- `src/lib/cardano/tx.ts`: el output `create-fee` lo armaba la app.
+- El validador `stream` no tenía regla de creación; solo `spend`.
+- `src/lib/cardano/chain.ts`: `fetchStreams` acepta cualquier UTxO con datum
+  inline en la dirección del script.
 - `src/lib/app/admin.ts` agrupa por `sender`/`recipient` sin verificar origen.
-- `src/components/AdminDashboard.tsx:74-78` y `src/lib/app/useStreams.ts:342-344`:
-  la comisión mostrada es una estimación sobre `total`, no el fee realmente
-  cobrado.
+- La comisión mostrada era una estimación sobre `total`.
 
 **Impacto.**
 
@@ -209,8 +208,9 @@ script con un datum que nombre a otra empresa/trabajador.
 No hay robo directo del contrato: las reglas de `Claim`/`Cancel` siguen
 vigentes y requieren firmas.
 
-**Probabilidad.** Alta para bypass de comisión (basta construir la tx); media
-para spoofing (requiere fondear el UTxO falso).
+**Probabilidad original.** Alta para bypass de comisión; media para spoofing.
+**Actual:** baja para el bypass (la policy lo impide); el spoofing de datos
+históricos/de actividad puede persistir hasta validar los UTxOs (S-09).
 
 **Fix.**
 
@@ -447,7 +447,8 @@ actividad engañosa y confusión operativa. No hay robo directo.
 
 - Validar `lovelace + withdrawn == total`, `total > 0`, `start < end`,
   `withdrawn <= total`; ignorar o marcar lo inconsistente.
-- Implementar S-03 (origen autenticado).
+- S-03 ya autentica el origen; resta validar/flaggear UTxOs históricos y
+  calcular comisiones reales.
 - Calcular comisión real desde outputs a tesorería; etiquetar “estimado” lo que
   no se pueda verificar.
 - Evaluar un registro/indexer propio para el dashboard.
@@ -609,7 +610,8 @@ IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
   Supabase como plataformas.
 - La app es preprod-only; un deploy mainnet subiría la severidad de S-05, S-01 y
   S-07.
-- La comisión de creación sigue siendo app-enforced hasta implementar S-03.
+- La comisión de creación ya es trustless (S-03); las streams de direcciones
+  anteriores no se migran.
 - Los datos del dashboard son on-chain públicos y pueden ser spoofeados hasta
   S-03/S-09.
 
