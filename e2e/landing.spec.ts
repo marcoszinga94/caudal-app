@@ -84,6 +84,50 @@ test.describe("landing", () => {
       .toContain("rotate");
   });
 
+  test("la barra de progreso crece y el hero hace parallax al scrollear", async ({ page }) => {
+    await page.goto("/");
+    const bar = page.locator("[data-scroll-progress]");
+    await expect(bar).toBeAttached();
+
+    const before = await bar.evaluate((element) => getComputedStyle(element).transform);
+
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = "auto";
+      window.scrollTo(0, 600);
+    });
+
+    await expect
+      .poll(() => bar.evaluate((element) => getComputedStyle(element).transform))
+      .not.toBe(before);
+
+    await expect
+      .poll(() =>
+        page
+          .locator("[data-hero-copy]")
+          .evaluate((element) => (element as HTMLElement).style.transform),
+      )
+      .toContain("translate3d");
+  });
+
+  test.describe("con reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("el hero no aplica parallax", async ({ page }) => {
+      await page.goto("/");
+      await page.evaluate(() => {
+        document.documentElement.style.scrollBehavior = "auto";
+        window.scrollTo(0, 600);
+      });
+      await page.waitForTimeout(200);
+
+      const transform = await page
+        .locator("[data-hero-copy]")
+        .evaluate((element) => (element as HTMLElement).style.transform);
+
+      expect(transform).toBe("");
+    });
+  });
+
   test("no desborda horizontalmente", async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");

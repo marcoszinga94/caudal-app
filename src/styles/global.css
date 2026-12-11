@@ -82,6 +82,7 @@ html.has-js [data-reveal] {
     opacity 800ms cubic-bezier(0.32, 0.72, 0, 1),
     transform 800ms cubic-bezier(0.32, 0.72, 0, 1),
     filter 800ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 
 html.has-js [data-reveal].is-visible {
