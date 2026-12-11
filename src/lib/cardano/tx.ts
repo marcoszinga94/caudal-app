@@ -220,6 +220,8 @@ export function createStreamParts(
       assets: { [receipt]: 1n },
       label: "stream-nft",
     }),
+    // La policy exige la firma del sender (required signer).
+    guard.pubKey({ keyHash: input.senderPkh, label: "sender" }),
   ];
 
   // La comisión se cobra una sola vez, al abrir la stream, y la paga la

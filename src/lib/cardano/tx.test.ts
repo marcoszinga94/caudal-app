@@ -55,7 +55,7 @@ describe("createStreamParts", () => {
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(2);
+    expect(parts).toHaveLength(3);
     const part = parts[0] as any;
     expect(part.kind).toBe("output");
     expect(part.output.address).toBe(SCRIPT_ADDRESS);
@@ -72,6 +72,9 @@ describe("createStreamParts", () => {
     expect(nft.kind).toBe("mint");
     expect(nft.label).toBe("stream-nft");
     expect(nft.assets[receipt]).toBe("1");
+    const sender = parts[2] as any;
+    expect(sender.kind).toBe("guard");
+    expect(sender.credential.value).toBe(COMPANY_PKH);
     expect(part.output.plutus_data?.type).toBe("DATA");
     const datum = deserializeDatum(part.output.plutus_data.value.hex);
     expect(datum.fields[0].bytes).toBe(COMPANY_PKH);
@@ -122,8 +125,8 @@ describe("createStreamParts", () => {
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(3);
-    const fee = parts[2] as any;
+    expect(parts).toHaveLength(4);
+    const fee = parts[3] as any;
     expect(fee.label).toBe("create-fee");
     expect(fee.output.address).toBe(TREASURY_ADDRESS);
     expect(lovelaceOfPart(fee)).toBe(4_500_000n);
