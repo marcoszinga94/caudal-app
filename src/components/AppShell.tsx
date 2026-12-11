@@ -1389,6 +1389,7 @@ function CreateForm(props: {
 
   const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = async (event) => {
     event.preventDefault();
+    if (props.disabled || props.paused) return;
     const address = recipient.trim();
     const ada = Number(amount.replace(",", "."));
     const duration = Number(days);
