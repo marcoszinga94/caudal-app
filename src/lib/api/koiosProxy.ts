@@ -126,6 +126,7 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
         status: upstream.status,
         headers: {
           ...limitHeaders,
+          "x-koios-upstream": url.toString(),
           "content-type":
             upstream.headers.get("content-type") ?? "application/octet-stream",
           "cache-control": "no-store",
