@@ -103,6 +103,10 @@ perímetro. El WAF de Vercel no está disponible en el plan actual (la API
 responde 403); para un límite global haría falta un plan Pro/Enterprise o un
 storage compartido (Redis/Upstash).
 
+Vercel entrega el catch-all `[...path]` también como query `...path=tip`; el
+proxy descarta ese parámetro antes de reenviar para que PostgREST no lo
+interprete como tree path.
+
 ### Blockfrost / Demeter
 
 El cliente **no** soporta Blockfrost ni Demeter: sus API keys quedarían en el
