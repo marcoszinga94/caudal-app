@@ -13,7 +13,7 @@ dependencia principal. La auditoría completa está en
 |---|---|
 | S-01 | **Hecho** |
 | S-02 | **Parcial** |
-| S-03 | Pendiente |
+| S-03 | **En diseño** |
 | S-04 | **Hecho** |
 | S-05 | **Parcial** |
 | S-06 | **Parcial** |
@@ -29,13 +29,13 @@ dependencia principal. La auditoría completa está en
 
 ### 1. S-03 · Autenticar la creación y cobrar la comisión on-chain
 
-**Severidad:** Alta · **Esfuerzo:** L · **Depende de:** contrato + redeploy.
+**Severidad:** Alta · **Esfuerzo:** L · **Estado:** En diseño.
 
 Hoy crear es permissionless: se puede esquivar el 0,75 % y crear un UTxO con un
-datum que nombre a otra empresa. Un validador de creación o una minting policy
-debe exigir firma del `sender`, output a tesorería y coherencia
-`lovelace == total`, `withdrawn == 0`. Mientras tanto, validar esos campos en la
-app y calcular la comisión real desde tesorería.
+datum que nombre a otra empresa. El ADR
+[`0001-trustless-creation-fee.md`](adr/0001-trustless-creation-fee.md) propone
+una minting policy de NFT de recibo (opción A) o volver al fee por cobro
+(opción B). Falta aprobar el diseño antes de tocar el contrato.
 
 **Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
 no autorizado no se muestra; la comisión del dashboard coincide con la tesorería.

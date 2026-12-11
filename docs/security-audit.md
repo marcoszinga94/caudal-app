@@ -88,7 +88,7 @@ proveedor comprometido y atacante de red.
 |---|---|---|---|
 | S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
 | S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
-| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
+| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (en diseño). |
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
@@ -176,6 +176,11 @@ allowlist está; el rate limit/WAF sigue pendiente.
 ---
 
 ### S-03 — Creación permissionless: fee bypass y sender spoofing
+
+**Estado: en diseño.** El ADR
+[`0001-trustless-creation-fee.md`](adr/0001-trustless-creation-fee.md) compara
+una minting policy de NFT de recibo (A) y el fee por cobro (B). No se tocó el
+contrato todavía.
 
 **Descripción.** El contrato valida `Claim` y `Cancel`, pero **no** la creación.
 La comisión de 0,75 % la agrega la app en `createStreamParts`. Cualquiera puede
