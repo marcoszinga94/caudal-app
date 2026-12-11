@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
     progress: null as string | null,
     paused: false,
     scriptAddress: "addr_test1wscript",
+    nftPolicyId: "policytest",
     missing: [] as string[],
     refresh: vi.fn(),
     create: vi.fn(),

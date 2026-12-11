@@ -108,9 +108,11 @@ Para rate limits conviene un proxy con token propio (requiere cambio de código)
 
 1. Crear un proyecto en <https://supabase.com>.
 2. Ejecutar [`supabase/schema.sql`](../supabase/schema.sql) en el SQL Editor.
-3. En Authentication → URL Configuration, agregar:
+3. En Authentication → URL Configuration, agregar **solo** orígenes exactos:
    - Site URL: `https://<tu-app>`
    - Redirect URLs: `https://<tu-app>/app` y `http://localhost:4321/app`
+   - Evitar wildcards de preview. El cliente usa PKCE; el link debe abrirse en
+     el mismo navegador.
 4. Copiar Project URL y anon public key.
 5. Cargar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` y redeployar.
 

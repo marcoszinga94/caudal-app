@@ -36,7 +36,7 @@ beforeEach(() => {
 describe("useProtocolActivity", () => {
   it("no consulta la cadena hasta que la solapa está activa", async () => {
     const { result, rerender } = renderHook(
-      ({ enabled }) => useProtocolActivity("addr_test1wscript", enabled),
+      ({ enabled }) => useProtocolActivity("addr_test1wscript", "nftpolicy", enabled),
       { initialProps: { enabled: false } },
     );
     expect(mocks.fetch).not.toHaveBeenCalled();
@@ -44,26 +44,26 @@ describe("useProtocolActivity", () => {
 
     rerender({ enabled: true });
     await waitFor(() => expect(result.current.events).toHaveLength(3));
-    expect(mocks.fetch).toHaveBeenCalledWith("addr_test1wscript", 2);
+    expect(mocks.fetch).toHaveBeenCalledWith("addr_test1wscript", "nftpolicy", 2);
     expect(result.current.hasMore).toBe(true);
   });
 
   it("carga más eventos al pedirlo", async () => {
     const { result, rerender } = renderHook(
-      ({ enabled }) => useProtocolActivity("addr_test1wscript", enabled),
+      ({ enabled }) => useProtocolActivity("addr_test1wscript", "nftpolicy", enabled),
       { initialProps: { enabled: false } },
     );
     rerender({ enabled: true });
     await waitFor(() => expect(result.current.events).toHaveLength(3));
 
     act(() => result.current.loadMore());
-    await waitFor(() => expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", 4));
+    await waitFor(() => expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", "nftpolicy", 4));
     expect(result.current.hasMore).toBe(false);
   });
 
   it("refresca con el límite actual", async () => {
     const { result, rerender } = renderHook(
-      ({ enabled }) => useProtocolActivity("addr_test1wscript", enabled),
+      ({ enabled }) => useProtocolActivity("addr_test1wscript", "nftpolicy", enabled),
       { initialProps: { enabled: false } },
     );
     rerender({ enabled: true });
@@ -71,12 +71,12 @@ describe("useProtocolActivity", () => {
 
     act(() => result.current.refresh());
     await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
-    expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", 2);
+    expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", "nftpolicy", 2);
   });
 
   it("traduce el error de la cadena", async () => {
     mocks.fetch.mockRejectedValue(new Error("Network Error"));
-    const { result } = renderHook(() => useProtocolActivity("addr_test1wscript", true));
+    const { result } = renderHook(() => useProtocolActivity("addr_test1wscript", "nftpolicy", true));
     await waitFor(() =>
       expect(result.current.error).toBe(
         "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
@@ -86,7 +86,7 @@ describe("useProtocolActivity", () => {
   });
 
   it("no hace nada sin dirección de script", async () => {
-    const { result } = renderHook(() => useProtocolActivity(null, true));
+    const { result } = renderHook(() => useProtocolActivity(null, null, true));
     await act(async () => {});
     expect(mocks.fetch).not.toHaveBeenCalled();
     expect(result.current.events).toEqual([]);

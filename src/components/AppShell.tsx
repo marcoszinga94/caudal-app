@@ -306,6 +306,7 @@ export default function AppShell() {
           streams={store.streams}
           now={now}
           scriptAddress={store.scriptAddress}
+          nftPolicyId={store.nftPolicyId}
           paused={store.paused}
           onRefresh={store.refresh}
         />

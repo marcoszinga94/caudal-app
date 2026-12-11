@@ -58,6 +58,7 @@ export default function AdminDashboard(props: {
   streams: ViewStream[];
   now?: number;
   scriptAddress: string | null;
+  nftPolicyId?: string | null;
   paused: boolean | null;
   onRefresh: () => Promise<void>;
 }) {
@@ -89,7 +90,11 @@ export default function AdminDashboard(props: {
     [props.streams],
   );
 
-  const activity = useProtocolActivity(props.scriptAddress, tab === "activity");
+  const activity = useProtocolActivity(
+    props.scriptAddress,
+    props.nftPolicyId ?? null,
+    tab === "activity",
+  );
 
   const commitAlias = (): void => {
     if (!editing) return;

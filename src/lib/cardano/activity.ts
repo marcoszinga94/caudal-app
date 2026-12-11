@@ -7,6 +7,7 @@ import {
 
 import { treasuryPkh } from "./config";
 import { decodeStream, getProvider, lovelaceOf } from "./chain";
+import { streamReceipt } from "./receipt";
 
 export type ActivityAction = "create" | "claim" | "cancel";
 
@@ -48,6 +49,7 @@ const paidTo = (utxos: UTxO[], pkh: string): number => {
  */
 export async function fetchProtocolActivity(
   scriptAddress: string,
+  nftPolicyId: string | null,
   limit = ACTIVITY_PAGE,
 ): Promise<ProtocolEvent[]> {
   const provider = getProvider();
@@ -82,6 +84,13 @@ export async function fetchProtocolActivity(
       }
 
       const stream = decodeStream(scriptOut, datum);
+      if (nftPolicyId) {
+        const unit = `${nftPolicyId}${streamReceipt(stream)}`;
+        const hasReceipt = scriptOut.output.amount.some(
+          (asset) => asset.unit === unit && BigInt(asset.quantity) >= 1n,
+        );
+        if (!hasReceipt) continue;
+      }
       events.push({
         txHash: tx.hash,
         slot,

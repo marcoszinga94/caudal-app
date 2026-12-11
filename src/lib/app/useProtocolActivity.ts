@@ -9,7 +9,11 @@ import {
 import { friendlyError } from "./errors";
 
 /** Carga perezosa del historial on-chain: solo cuando el admin abre la solapa. */
-export function useProtocolActivity(scriptAddress: string | null, enabled: boolean) {
+export function useProtocolActivity(
+  scriptAddress: string | null,
+  nftPolicyId: string | null,
+  enabled: boolean,
+) {
   const [events, setEvents] = useState<ProtocolEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +27,7 @@ export function useProtocolActivity(scriptAddress: string | null, enabled: boole
       setLoading(true);
       setError(null);
       try {
-        const next = await fetchProtocolActivity(scriptAddress, nextLimit);
+        const next = await fetchProtocolActivity(scriptAddress, nftPolicyId, nextLimit);
         if (request.current === id) setEvents(next);
       } catch (err) {
         if (request.current === id) setError(friendlyError(err));
@@ -31,12 +35,12 @@ export function useProtocolActivity(scriptAddress: string | null, enabled: boole
         if (request.current === id) setLoading(false);
       }
     },
-    [scriptAddress],
+    [scriptAddress, nftPolicyId],
   );
 
   useEffect(() => {
     if (enabled && scriptAddress) void load(limit);
-  }, [enabled, scriptAddress, limit, load]);
+  }, [enabled, scriptAddress, nftPolicyId, limit, load]);
 
   useEffect(() => {
     setEvents([]);

@@ -17,11 +17,11 @@ dependencia principal. La auditoría completa está en
 | S-04 | **Hecho** |
 | S-05 | **Parcial** |
 | S-06 | **Parcial** |
-| S-07 | Pendiente |
+| S-07 | **Parcial** |
 | S-08 | Pendiente |
-| S-09 | Pendiente |
+| S-09 | **Parcial** |
 | S-10 | **Hecho** |
-| S-11 | Pendiente |
+| S-11 | **Hecho** |
 | S-12 | **Hecho** |
 | S-13 | **Hecho** |
 
@@ -102,11 +102,10 @@ wallet y Supabase funcionando.
 
 ### 7. S-07 · Endurecer Supabase
 
-**Severidad:** Media · **Esfuerzo:** S/M · **Depende de:** Supabase.
+**Severidad:** Media · **Esfuerzo:** S/M · **Estado:** Parcial.
 
-Usar PKCE, allowlist exacta de redirects (sin wildcards de preview), revisar
-lifetime de sesión y cifrar los labels de las cuentas o no guardar nombres
-sensibles.
+PKCE activo (`flowType: "pkce"`) y redirects exactos documentados. **Falta**
+cifrar los labels de las cuentas o no guardar nombres sensibles.
 
 **Aceptación:** PKCE activo; redirects exactos; labels cifrados o ausentes;
 login probado en producción.
@@ -126,11 +125,11 @@ actualizadas y testeadas.
 
 ### 9. S-09 · Validar dashboard y comisión real
 
-**Severidad:** Media · **Esfuerzo:** M · **Depende de:** S-03.
+**Severidad:** Media · **Esfuerzo:** M · **Estado:** Parcial.
 
-Validar `lovelace + withdrawn == total`, rangos y coherencia; marcar o ignorar
-UTxOs inconsistentes; calcular la comisión desde outputs a tesorería y etiquetar
-como “estimado” lo que no se pueda verificar.
+`fetchStreams` filtra UTxOs sin NFT y la actividad filtra aperturas/cobros por
+NFT. **Falta** resolver empresa/trabajador en cierres y calcular la comisión
+desde outputs reales (hoy es una estimación que coincide con la policy).
 
 **Aceptación:** UTxOs inválidos no se muestran como streams; la comisión coincide
 con tesorería o está marcada como estimada.
@@ -148,11 +147,11 @@ de precisión. **Cumplido.**
 
 ### 11. S-11 · Blueprint bundling seguro
 
-**Severidad:** Baja · **Esfuerzo:** S · **Depende de:** build.
+**Severidad:** Baja · **Esfuerzo:** S · **Estado:** Hecho.
 
-Validar `plutus.json` contra un esquema y emitir una cadena parseada en runtime
-en vez de interpolar JSON crudo; validar título/hash del validador y comparar con
-el repo de contratos en CI.
+`bundle-blueprint.mjs` valida que el JSON tenga validadores y emite
+`JSON.parse("<json>")`; un blueprint inválido falla el build. Queda como
+hardening comparar el blueprint con el repo de contratos en CI.
 
 **Aceptación:** un blueprint inválido falla el build; no hay interpolación cruda.
 

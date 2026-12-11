@@ -20,7 +20,7 @@ let client: SupabaseClient | null = null;
 function supabase(): SupabaseClient {
   if (!client) {
     client = createClient(url ?? "", anonKey ?? "", {
-      auth: { persistSession: true, detectSessionInUrl: true },
+      auth: { persistSession: true, detectSessionInUrl: true, flowType: "pkce" },
     });
   }
   return client;

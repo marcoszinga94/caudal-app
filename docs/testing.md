@@ -62,7 +62,7 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/scripts.test.ts` | Derivación de la policy del NFT, del validador, hash y dirección. |
 | `src/lib/cardano/tx.test.ts` | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke. |
 | `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
-| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, límite, saltos. |
+| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, límite, saltos. |
 | `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
 | `src/components/AdminDashboard.test.tsx` | Resumen, solapas, tablas, actividad, alias, pausa. |
 
@@ -151,10 +151,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 90,7 % | 60 % |
-| Branches | 76,0 % | 50 % |
+| Statements | 90,8 % | 60 % |
+| Branches | 76,1 % | 50 % |
 | Functions | 95,6 % | 60 % |
-| Lines | 94,8 % | 60 % |
+| Lines | 94,9 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

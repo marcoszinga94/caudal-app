@@ -26,9 +26,9 @@ directa de fondos:
 5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
-> Estado de remediación: S-01, S-03, S-04, S-10, S-12 y S-13 mitigados; S-02,
-> S-05 y S-06 parciales. El resto sigue pendiente; el orden está en
-> [`roadmap.md`](roadmap.md).
+> Estado de remediación: S-01, S-03, S-04, S-10, S-11, S-12 y S-13 mitigados;
+> S-02, S-05, S-06, S-07 y S-09 parciales. S-08 sigue pendiente. El orden está
+> en [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -92,11 +92,11 @@ proveedor comprometido y atacante de red.
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
-| S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
+| S-07 | **Media** | Supabase | PKCE activo; labels en texto plano (parcial). |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
-| S-09 | **Media** | Integridad | Streams/actividad no validadas; comisión estimada. |
+| S-09 | **Media** | Integridad | Streams filtradas por NFT; actividad parcial (parcial). |
 | S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
-| S-11 | **Baja** | Build | Blueprint embebido como JSON crudo. |
+| S-11 | **Baja** | Build | Blueprint validado y parseado en runtime (mitigado). |
 | S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
 | S-13 | **Info** | Config | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada. |
 
@@ -355,17 +355,19 @@ reemplazar `'unsafe-inline'` por hashes/nonces y probar la CSP en producción.
 
 ### S-07 — Supabase: flujo, redirects y labels
 
-**Descripción.** El cliente usa la configuración por defecto de Supabase
-(`persistSession`, `detectSessionInUrl`), sin PKCE explícito. El magic link usa
-`window.location.origin`; la allowlist de redirects depende del proyecto. Los
-labels de las cuentas se guardan en texto plano.
+**Estado: parcial.** El cliente usa `flowType: "pkce"` y la documentación exige
+redirects exactos. Los labels siguen en texto plano.
 
-**Evidencia.**
+**Descripción original.** El cliente usaba la configuración por defecto de
+Supabase (`persistSession`, `detectSessionInUrl`), sin PKCE explícito. El magic
+link usa `window.location.origin`; la allowlist de redirects depende del
+proyecto. Los labels de las cuentas se guardan en texto plano.
 
-- `src/lib/app/cloud.ts:20-21`: `createClient(..., { auth: { persistSession: true,
-  detectSessionInUrl: true } })`, sin `flowType`.
-- `src/lib/app/cloud.ts:79-81`: `emailRedirectTo: ${window.location.origin}/app`.
-- `supabase/schema.sql:21`: `label text not null` (sin cifrar).
+**Evidencia actual.**
+
+- `src/lib/app/cloud.ts`: `flowType: "pkce"`.
+- `src/lib/app/cloud.ts`: `emailRedirectTo: ${window.location.origin}/app`.
+- `supabase/schema.sql`: `label text not null` (sin cifrar).
 
 **Impacto.** El token del magic link queda en el fragmento de la URL/historial;
 un XSS puede robar la sesión; una allowlist amplia (por ejemplo, previews con
@@ -384,7 +386,8 @@ wildcard) podría recibir links; los labels pueden revelar nombres o roles.
 - Documentar rate limits de magic link y monitoreo de auth.
 
 **Aceptación.** PKCE activo; redirects exactos; labels cifrados o ausentes;
-prueba de login en producción.
+prueba de login en producción. **Parcial:** PKCE y redirects documentados;
+labels pendientes.
 
 ---
 
@@ -426,17 +429,21 @@ actualizadas y testeadas; bundle sin regresiones.
 
 ### S-09 — Integridad de dashboard y actividad
 
-**Descripción.** El dashboard y la actividad confían en cualquier UTxO/datum de
-la dirección del script. No validan coherencia de valor/datum ni origen. La
-comisión del resumen es una estimación.
+**Estado: parcial.** `fetchStreams` descarta UTxOs sin el NFT de recibo; la
+actividad filtra aperturas/cobros por el NFT. Los cierres siguen sin partes y la
+comisión del resumen es una estimación (coincide con la policy actual).
 
-**Evidencia.**
+**Descripción original.** El dashboard y la actividad confiaban en cualquier
+UTxO/datum de la dirección del script. No validaban coherencia de valor/datum ni
+origen. La comisión del resumen era una estimación.
 
-- `src/lib/cardano/chain.ts:140-155`: decodifica cualquier datum.
-- `src/lib/cardano/activity.ts:55-95`: clasifica cualquier tx del script.
-- `src/components/AdminDashboard.tsx:74-78,151` y
-  `src/lib/app/useStreams.ts:342-344`: comisión estimada.
-- `src/lib/app/admin.ts:57-84`: agrupa sin verificación.
+**Evidencia actual.**
+
+- `src/lib/cardano/chain.ts`: `fetchStreams` filtra por `nftPolicyId`.
+- `src/lib/cardano/activity.ts`: filtra aperturas/cobros por el NFT.
+- `src/components/AdminDashboard.tsx` y `src/lib/app/useStreams.ts`: comisión
+  estimada sobre `total`.
+- `src/lib/app/admin.ts`: agrupa los streams ya filtrados.
 
 **Impacto.** Streams/empresas/trabajadores falsos, estadísticas infladas,
 actividad engañosa y confusión operativa. No hay robo directo.
@@ -454,7 +461,8 @@ actividad engañosa y confusión operativa. No hay robo directo.
 - Evaluar un registro/indexer propio para el dashboard.
 
 **Aceptación.** UTxOs inválidos no se muestran como streams; la comisión coincide
-con la tesorería o está marcada como estimada.
+con la tesorería o está marcada como estimada. **Parcial:** streams y
+aperturas/cobros filtrados; cierres y comisión real pendientes.
 
 ---
 
@@ -491,22 +499,23 @@ tests de precisión. **Cumplido.**
 
 ### S-11 — Blueprint embebido como JSON crudo
 
-**Descripción.** `bundle-blueprint.mjs` inserta el contenido de
+**Estado: mitigado.** `bundle-blueprint.mjs` valida que el JSON tenga
+validadores y emite `JSON.parse("<json>")`; un blueprint inválido falla el
+build.
+
+**Descripción original.** `bundle-blueprint.mjs` insertaba el contenido de
 `blueprint/plutus.json` directamente en un módulo TS.
 
-**Evidencia.** `scripts/bundle-blueprint.mjs:32-33`:
+**Evidencia original.** `scripts/bundle-blueprint.mjs`:
 `export const blueprint: unknown = ${json};`.
 
-**Impacto.** Un blueprint comprometido podría inyectar propiedades especiales
+**Impacto.** Un blueprint comprometido podía inyectar propiedades especiales
 (por ejemplo `__proto__`) o romper el bundle. El archivo es un artefacto de
 build confiable, pero es parte de la cadena de suministro.
 
-**Probabilidad.** Baja (requiere comprometer el blueprint o el build).
-
-**Fix.** Validar el JSON contra un esquema, normalizar con
-`JSON.parse(JSON.stringify(...))` y emitir una cadena parseada en runtime; validar
-título/hash del validador. En CI, comparar el blueprint con el del repo de
-contratos.
+**Fix.** Validar el JSON, emitir una cadena parseada en runtime y fallar el
+build si no hay validadores. **Cumplido.** Queda comparar el blueprint con el
+del repo de contratos en CI como hardening adicional.
 
 **Aceptación.** Un blueprint inválido falla el build; no hay interpolación
 cruda.

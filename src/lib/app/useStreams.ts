@@ -31,6 +31,7 @@ export type StreamStore = {
   progress: string | null;
   paused: boolean | null;
   scriptAddress: string | null;
+  nftPolicyId: string | null;
   missing: string[];
   refresh: () => Promise<void>;
   create: (input: { recipientAddress: string; totalLovelace: number; days: number }) => Promise<void>;
@@ -339,6 +340,7 @@ export function useStreams(session: Session | null): StreamStore {
     progress,
     paused,
     scriptAddress,
+    nftPolicyId,
     missing,
     refresh,
     create,

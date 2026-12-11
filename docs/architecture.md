@@ -221,7 +221,8 @@ La última siempre es válida, aunque no tenga stake key.
   activas, trabajadores, total, cobrado y rango de fechas.
 - **Trabajadores por empresa:** agrupa por `recipient` dentro de cada empresa.
 - **Actividad:** lee `address_txs` de la dirección del script y, por cada tx,
-  `tx_info` con outputs. Clasifica:
+  `tx_info` con outputs. Filtra aperturas/cobros por el NFT de recibo y
+  clasifica:
   - output al script con `withdrawn = 0` → **Apertura**;
   - output al script con `withdrawn > 0` → **Cobro**;
   - sin output al script → **Cierre**.

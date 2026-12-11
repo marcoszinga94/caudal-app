@@ -30,5 +30,22 @@ if (!existsSync(source)) {
 }
 
 const json = readFileSync(source, "utf8").trim();
-writeFileSync(target, `${header}export const blueprint: unknown = ${json};\n`);
+
+let data;
+try {
+  data = JSON.parse(json);
+} catch (error) {
+  console.error(`[blueprint] JSON inválido: ${error.message}`);
+  process.exit(1);
+}
+
+if (!data || !Array.isArray(data.validators) || data.validators.length === 0) {
+  console.error("[blueprint] el blueprint no tiene validadores.");
+  process.exit(1);
+}
+
+// Emitimos una cadena JSON y la parseamos en runtime: evita interpolar JSON
+// crudo como objeto literal (__proto__, propiedades especiales).
+const literal = JSON.stringify(JSON.stringify(data));
+writeFileSync(target, `${header}export const blueprint: unknown = JSON.parse(${literal});\n`);
 console.log("[blueprint] embebido en src/lib/cardano/blueprint.generated.ts");
