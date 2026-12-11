@@ -97,7 +97,8 @@ El proxy está limitado a los endpoints que usa la app: `tip`, `epoch_params`,
 en los cierres de la actividad.
 
 La función de Vercel aplica una allowlist y un límite de **120 requests por
-minuto por IP**; al exceder devuelve `429` con `Retry-After`. El estado vive en
+minuto por IP**, 40 cada 10 segundos y 10 envíos (`submittx`) por minuto; al
+exceder devuelve `429` con `Retry-After`. El estado vive en
 memoria de cada instancia, así que es un freno a ráfagas, no un WAF de
 perímetro. El WAF de Vercel no está disponible en el plan actual (la API
 responde 403); para un límite global haría falta un plan Pro/Enterprise o un
@@ -106,6 +107,14 @@ storage compartido (Redis/Upstash).
 Vercel entrega el catch-all `[...path]` también como query `...path=tip`; el
 proxy descarta ese parámetro antes de reenviar para que PostgREST no lo
 interprete como tree path.
+
+### WAF de Vercel (pendiente por plan)
+
+El plan actual no permite editar el firewall: `PUT /v1/security/firewall/config`
+responde **403**. Cuando el proyecto pase a Pro/Enterprise, crear una regla
+`rate_limit` para `/api/koios/*` con ventana fija de 60 s, 120 requests y clave
+`ip`. Mientras tanto, la función aplica 120/min + 40/10 s + 10 envíos/min por IP;
+el estado es por instancia, así que no reemplaza al WAF.
 
 ### Blockfrost / Demeter
 
@@ -273,11 +282,13 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 - No commitear `.env`.
 - No poner secretos en `PUBLIC_*`: se embeben en el bundle. Ver
   [`security-audit.md`](security-audit.md).
-- El proxy `/api/koios` está limitado a los endpoints de la app, solo GET/POST y
-  120 req/min por IP. El WAF de perímetro sigue pendiente (S-02).
+- El proxy `/api/koios` está limitado a los endpoints de la app, solo GET/POST,
+  120 req/min, 40 cada 10 s y 10 envíos/min por IP. El WAF de perímetro sigue
+  pendiente (S-02).
 - Vercel y Netlify definen HSTS, `frame-ancestors`, `nosniff`, `Referrer-Policy`
   y `Permissions-Policy`. La CSP con hashes la genera Astro en un `<meta>`;
-  `script-src` no usa `'unsafe-inline'` (S-06).
+  `script-src`/`style-src` no usan `'unsafe-inline'` y no hay atributos `style`
+  inline (S-06).
 - No usar frases de mainnet en las cuentas de prueba.
 - Las cuentas locales viven en `sessionStorage` por defecto; si se recuerdan,
   en `localStorage` en texto plano. Las de la nube, cifradas.

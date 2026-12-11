@@ -143,7 +143,7 @@ npm run test:e2e
 - Node 22, caché de npm.
 - `permissions: contents: read` y `checkout` sin credenciales persistidas.
 - Acciones pinneadas por SHA.
-- `npm ci --ignore-scripts` y `npm run audit` (allowlist de advisories Node-only).
+- `npm ci --ignore-scripts` y `npm run audit` (0 high/moderate; 4 low documentadas).
 - Dependabot semanal para npm y GitHub Actions.
 - Timeout 20 minutos.
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
@@ -154,10 +154,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 89,0 % | 60 % |
-| Branches | 75,1 % | 50 % |
-| Functions | 95,2 % | 60 % |
-| Lines | 92,9 % | 60 % |
+| Statements | 91,2 % | 60 % |
+| Branches | 77,1 % | 50 % |
+| Functions | 96,2 % | 60 % |
+| Lines | 95,2 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

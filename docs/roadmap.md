@@ -18,7 +18,7 @@ dependencia principal. La auditoría completa está en
 | S-05 | **Hecho** |
 | S-06 | **Hecho** |
 | S-07 | **Hecho** |
-| S-08 | Pendiente |
+| S-08 | **Hecho** |
 | S-09 | **Hecho** |
 | S-10 | **Hecho** |
 | S-11 | **Hecho** |
@@ -58,7 +58,8 @@ funciona; `.env.example` advierte que `PUBLIC_*` es público. **Cumplido.**
 **Severidad:** Alta · **Esfuerzo:** M · **Estado:** Parcial.
 
 `/api/koios/*` lo atiende una función (`api/koios/[...path].ts`) con allowlist,
-solo GET/POST y rate limit de 120 req/min por IP; el exceso devuelve 429. El WAF
+solo GET/POST y rate limit de 120 req/min, 40 cada 10 s y 10 envíos/min
+por IP; el exceso devuelve 429. El WAF
 de Vercel no está disponible en el plan actual (403), así que el límite es
 best-effort por instancia. Netlify mantiene redirects sin rate limit.
 
@@ -91,10 +92,10 @@ confirmación explícita; advertencia visible. **Cumplido.**
 
 **Severidad:** Media · **Esfuerzo:** M · **Estado:** Hecho.
 
-Astro genera CSP con hashes SHA-256 por página; `script-src` no usa
-`'unsafe-inline'`. Los atributos `style` se permiten con
-`style-src-attr 'unsafe-inline'`; los `<style>` van por hash. El header queda con
-`frame-ancestors 'none'` (ignorado en `<meta>`).
+Astro genera CSP con hashes SHA-256 por página; `script-src` y `style-src` no
+usan `'unsafe-inline'` y no hay `style-src-attr`. Los delays y anchos dinámicos
+usan `data-*`, clases y CSSOM. El header queda con `frame-ancestors 'none'`
+(ignorado en `<meta>`).
 
 **Aceptación:** headers presentes, sin violaciones de CSP en landing/app/admin,
 wallet y Supabase funcionando. **Cumplido:** probado en preview con Mesh/WASM.
@@ -112,16 +113,16 @@ login probado en producción. **Cumplido.**
 
 ### 8. S-08 · Dependencias y auditoría continua
 
-**Severidad:** Media · **Esfuerzo:** M · **Depende de:** upstream.
+**Severidad:** Media · **Esfuerzo:** M · **Estado:** Hecho.
 
-`npm audit` reporta 2 high, 8 moderate y 4 low (0 críticas). Las high
-(`undici`, `@fastify/busboy`) son Node/CI y no están en el bundle; las moderate
-son build; las low (`elliptic`/`crypto-browserify`) sí están en el bundle.
-Triar, exceptuar lo no embebido, actualizar Mesh/Astro con tests y evaluar
-reemplazar `crypto-browserify`. No usar `npm audit fix --force`.
+`overrides` fija `undici@6.29.2` bajo `@connectrpc/connect-node` y
+`css-select@7.0.0` / `css-what@8.1.0` bajo `svgo`. `npm audit`: **0 high, 0
+moderate, 4 low** (polyfills de Mesh). El gate falla ante cualquier
+high/critical nuevo. Queda como hardening reemplazar `crypto-browserify` por
+WebCrypto.
 
 **Aceptación:** CI falla ante advisories nuevos no exceptuados; dependencias
-actualizadas y testeadas.
+actualizadas y testeadas. **Cumplido.**
 
 ### 9. S-09 · Validar dashboard y comisión real
 

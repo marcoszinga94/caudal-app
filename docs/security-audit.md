@@ -28,7 +28,7 @@ directa de fondos:
    de cuenta de prueba (S-05 mitigado).
 
 > Estado de remediación: S-01, S-03, S-04, S-05, S-06, S-07, S-09, S-10, S-11,
-> S-12 y S-13 mitigados; S-02 parcial y S-08 pendiente. El orden está en
+> S-12 y S-13 mitigados; S-02 parcial. El orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -94,7 +94,7 @@ proveedor comprometido y atacante de red.
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
 | S-06 | **Media** | Web | CSP con hashes; scripts sin `'unsafe-inline'` (hecho). |
 | S-07 | **Media** | Supabase | PKCE y labels cifrados; legacy se migra al desbloquear. |
-| S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
+| S-08 | **Media** | Dependencias | 4 low en polyfills; 0 high/moderate (hecho). |
 | S-09 | **Media** | Integridad | Streams y actividad filtradas; cierres con partes (hecho). |
 | S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
 | S-11 | **Baja** | Build | Blueprint validado y parseado en runtime (mitigado). |
@@ -146,8 +146,8 @@ cliente solo acepta Koios y no hay keys de provider en el bundle.
 lo atiende `api/koios/[...path].ts`, que usa `createKoiosHandlers`
 (`src/lib/api/koiosProxy.ts`). El proxy aplica una allowlist de endpoints
 (`KOIOS_ENDPOINTS`), solo acepta GET/POST y limita a **120 requests por minuto
-por IP** con una ventana fija en memoria; al exceder devuelve `429` con
-`Retry-After`. El WAF de Vercel no está disponible en el plan actual (la API
+por IP** (120/min, 40 cada 10 s y 10 envíos `submittx`/min) con ventanas
+fijas en memoria; al exceder devuelve `429` con `Retry-After`. El WAF de Vercel no está disponible en el plan actual (la API
 responde 403), así que el límite es **best-effort por instancia**: frena ráfagas
 contra una misma instancia, no un ataque distribuido. Netlify mantiene redirects
 sin rate limit como fallback.
@@ -332,12 +332,13 @@ opt-in a localStorage con advertencia.
 
 **Estado: mitigado.** Astro genera una CSP con hashes SHA-256 en un `<meta>` por
 página (`security.csp` en `astro.config.mjs`). `script-src` queda en `'self'`
-`'wasm-unsafe-eval'` + hashes; **no** incluye `'unsafe-inline'`. Los atributos
-`style` (barra de progreso, `--i` del menú) se permiten con
-`style-src-attr 'unsafe-inline'`; los `<style>` y estilos de Astro van por hash
-en `style-src-elem`. El bootstrap `has-js` pasó a `public/has-js.js` para no
-depender de un inline. El header CSP de Vercel/Netlify queda solo con
-`frame-ancestors 'none'` porque esa directiva se ignora en `<meta>`.
+`'wasm-unsafe-eval'` + hashes; **no** incluye `'unsafe-inline'`. `style-src`
+queda en `'self'` + hashes y **no** hay `style-src-attr`: los atributos `style`
+inline se bloquean. Los delays y anchos dinámicos se resolvieron con atributos
+`data-*`, clases y CSSOM (`element.style.width`), sin `style` en el HTML. El
+bootstrap `has-js` pasó a `public/has-js.js` para no depender de un inline. El
+header CSP de Vercel/Netlify queda solo con `frame-ancestors 'none'` porque esa
+directiva se ignora en `<meta>`.
 
 **Descripción original.** No había Content-Security-Policy, `frame-ancestors`,
 `Permissions-Policy` ni HSTS definidos por la app. Vercel solo agregaba el header
@@ -353,7 +354,8 @@ de cache del proxy; Netlify `nosniff` y `Referrer-Policy`.
 
 - `astro.config.mjs`: `security.csp` con directivas y recursos.
 - `dist/index.html` y `dist/app/index.html`: `<meta http-equiv="content-security-policy">`
-  con hashes; `script-src` sin `'unsafe-inline'`.
+  con hashes; `script-src`/`style-src` sin `'unsafe-inline'` y **0 atributos
+  `style`**.
 - `src/layouts/Layout.astro` + `public/has-js.js`: bootstrap externo.
 - `vercel.json` / `netlify.toml`: `Content-Security-Policy: frame-ancestors 'none'`
   y el resto de headers.
@@ -364,13 +366,13 @@ Vercel/Netlify pueden agregar algunos headers por defecto, pero no una CSP.
 
 **Probabilidad.** Media (requiere un XSS o un iframe malicioso).
 
-**Fix.** CSP con hashes/nonces, headers y prueba en producción. **Hecho.**
-Limitación conocida: `style-src-attr 'unsafe-inline'` sigue permitiendo atributos
-`style` inyectados; no permite `<script>` ni `<style>` inline.
+**Fix.** CSP con hashes/nonces, headers y prueba en producción. **Hecho:**
+`script-src` y `style-src` sin `'unsafe-inline'`; los atributos `style` inline
+quedan bloqueados.
 
 **Aceptación.** Headers presentes, sin violaciones de CSP en landing/app/admin,
 y el flujo de wallet/Supabase funciona. **Cumplido:** build/preview sin errores
-de CSP y cuenta local (Mesh/WASM) probada.
+de CSP, 0 atributos `style`, cuenta local (Mesh/WASM) y barra dinámica probadas.
 
 ---
 
@@ -417,13 +419,23 @@ legacy al desbloquear.
 
 ### S-08 — Dependencias y auditoría continua
 
-**Descripción.** `npm audit` reporta 14 advisories: **2 high, 8 moderate, 4
-low**, 0 críticas. Las high (`undici`, `@fastify/busboy`) vienen de dependencias
-Node de `@meshsdk/core`; **no aparecen en `dist/_astro`**. Las moderate de
-`astro`/`svgo`/`css-*` son de build. Las low de `crypto-browserify`/`elliptic`
-sí están en el bundle.
+**Estado: mitigado.** `npm audit` queda en **0 high, 0 moderate y 4 low** (0
+críticas). Los highs de `undici`/`@fastify/busboy` se resolvieron con un
+`overrides` de npm que fija `undici@6.29.2` solo bajo
+`@connectrpc/connect-node`; las moderate de `svgo`/`css-select`/`css-what` se
+resolvieron fijando `css-select@7.0.0` y `css-what@8.1.0` bajo `svgo`. Las 4 low
+restantes (`browserify-sign`, `create-ecdh`, `crypto-browserify`, `elliptic`)
+son polyfills de navegador que usa Mesh; no hay fix sin reemplazar
+`crypto-browserify` por WebCrypto. El gate `npm run audit` falla ante cualquier
+high/critical nuevo y verifica que `undici`/`busboy` no estén en `dist/_astro`.
 
-**Evidencia.**
+**Descripción original.** `npm audit` reportaba 14 advisories: **2 high, 8
+moderate y 4 low**, 0 críticas. Las high (`undici`, `@fastify/busboy`) venían de
+dependencias Node de `@meshsdk/core`; no aparecían en `dist/_astro`. Las
+moderate de `astro`/`svgo`/`css-*` eran de build. Las low de
+`crypto-browserify`/`elliptic` sí están en el bundle.
+
+**Evidencia original.**
 
 - `npm audit`: `@fastify/busboy` high, `undici` high; `astro`, `svgo`,
   `css-select`, `css-what`, `@connectrpc/connect-node`, `@utxorpc/sdk`,
@@ -431,23 +443,34 @@ sí están en el bundle.
   `create-ecdh` low.
 - Inspección del bundle: `undici`/`busboy` = 0 ocurrencias; `elliptic` = 7,
   `crypto-browserify` = 1.
-- `.github/workflows/ci.yml` no corre `npm audit`.
-- Los fixes automáticos proponen downgrades mayores (`@meshsdk/core` 1.7.9,
-  `astro` 5.15.9, `crypto-browserify` 3.3.0).
+- `.github/workflows/ci.yml` no corría `npm audit`.
 
-**Impacto.** Riesgo de supply chain/build/CI; las high no están en el navegador;
-la low de `elliptic` está en el bundle (sin exploit conocido directo en este
-uso). No hay un gate que detecte regresiones.
+**Evidencia actual.**
 
-**Probabilidad.** Media para build/CI; baja para el runtime del navegador.
+- `package.json`: `overrides` para `undici`, `css-select` y `css-what`.
+- `npm audit`: **0 high, 0 moderate, 4 low**.
+- `scripts/audit.mjs`: gate sin allowlist de highs; valida que los paquetes
+  Node-only no estén en el bundle.
+- `.github/workflows/ci.yml` ejecuta el gate y Dependabot sigue activo.
 
-**Fix.** Triage documentado, `npm audit --omit=dev` en CI con allowlist de
-advisories no embebidas, Dependabot/Renovate, evaluar actualizaciones de Mesh y
-Astro, y considerar reemplazar `crypto-browserify` por WebCrypto/PBKDF2 si Mesh
-lo permite. No ejecutar `npm audit fix --force` sin pruebas.
+**Impacto.** Riesgo de supply chain/build/CI; las high no estaban en el
+navegador. Las 4 low restantes están en polyfills de Mesh y no tienen un exploit
+conocido directo en este uso.
+
+**Probabilidad.** Baja para el runtime del navegador; el build/CI queda cubierto
+por el gate.
+
+**Fix.**
+- `overrides` de npm para las dependencias con fix disponible.
+- Gate `npm audit` sin allowlist de highs.
+- Dependabot semanal.
+- **Pendiente como hardening:** reemplazar `crypto-browserify` por
+  WebCrypto/PBKDF2 si Mesh lo permite. No usar `npm audit fix --force` sin
+  pruebas.
 
 **Aceptación.** CI falla ante advisories nuevos no exceptuados; dependencias
-actualizadas y testeadas; bundle sin regresiones.
+actualizadas y testeadas; bundle sin regresiones. **Cumplido:** 0
+high/moderate, 4 low documentadas.
 
 ---
 

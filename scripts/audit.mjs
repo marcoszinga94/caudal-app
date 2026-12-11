@@ -11,16 +11,9 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
-// Advisories high conocidos, todos en dependencias Node/CI de @meshsdk/core.
-// Se revisan en cada actualización de Mesh; si aparece uno nuevo, el gate falla.
-const ALLOWED_HIGH = new Set([
-  "GHSA-x8mw-p69m-v3mx", // @fastify/busboy (Node/CI)
-  "GHSA-vrm6-8vpv-qv8q", // undici (Node/CI)
-  "GHSA-v9p9-hfj2-hcw8", // undici (Node/CI)
-  "GHSA-2m5v-pch6-74hx", // undici (Node/CI)
-  "GHSA-qrxm-fqhp-jwvm", // undici (Node/CI)
-  "GHSA-vxpw-j846-p89q", // undici (Node/CI)
-]);
+// Ya no hay advisories high conocidos: los overrides de package.json fijan
+// undici, css-select y css-what. Cualquier high/critical nuevo falla.
+const ALLOWED_HIGH = new Set();
 
 // Si alguno de estos paquetes aparece en el bundle, la excepción deja de ser
 // válida y el gate falla.

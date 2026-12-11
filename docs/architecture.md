@@ -276,10 +276,12 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **Vault:** Argon2id (3 iteraciones, 64 MiB, 1 lane, clave de 32 bytes) +
   AES-256-GCM; salt de 16 bytes por vault, IV de 12 bytes por registro. La
   passphrase nunca sale del navegador. RLS por `auth.uid() = user_id`.
-- **Proxy Koios:** allowlist de endpoints, solo GET/POST y 120 req/min por IP.
-  El estado del límite es por instancia; el WAF de perímetro queda pendiente.
-- **CSP:** Astro genera hashes SHA-256 en un `<meta>`; `script-src` no usa
-  `'unsafe-inline'`. Los atributos `style` se permiten explícitamente.
+- **Proxy Koios:** allowlist de endpoints, solo GET/POST, 120 req/min, 40 cada
+  10 s y 10 envíos/min por IP. El estado del límite es por instancia; el WAF de
+  perímetro queda pendiente.
+- **CSP:** Astro genera hashes SHA-256 en un `<meta>`; `script-src` y
+  `style-src` no usan `'unsafe-inline'`. No hay atributos `style` inline: los
+  anchos dinámicos se aplican por CSSOM.
 - **Admin:** `PUBLIC_ADMIN_ADDRESSES` es configuración pública; el panel muestra
   datos on-chain que ya son públicos.
 - **Mainnet:** la red está fijada en preprod y la wallet debe reportar
