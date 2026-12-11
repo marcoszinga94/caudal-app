@@ -69,7 +69,7 @@ function describeError(error: unknown, depth = 0): string {
     lines.push(`response: ${safeJson(anyError.response.data)}`);
   }
   if (anyError.cause) lines.push(`cause: ${describeError(anyError.cause, depth + 1)}`);
-  return lines.join("\n");
+  return lines.join("\n").slice(0, 4_000);
 }
 
 // Mesh no siempre puede confirmar la entrega aunque la transacción haya entrado:

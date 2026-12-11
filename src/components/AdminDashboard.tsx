@@ -67,6 +67,7 @@ export default function AdminDashboard(props: {
   const [editing, setEditing] = useState<Editing>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   useEffect(() => {
     setAliases(listAliases());
@@ -103,9 +104,12 @@ export default function AdminDashboard(props: {
     try {
       await navigator.clipboard.writeText(props.scriptAddress);
       setCopied(true);
+      setCopyError(false);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       // Sin permiso de portapapeles: la dirección queda seleccionable igual.
+      setCopyError(true);
+      window.setTimeout(() => setCopyError(false), 2500);
     }
   };
 
@@ -346,6 +350,11 @@ export default function AdminDashboard(props: {
                 <CopyIcon size={14} aria-hidden="true" />
                 {copied ? "Copiada" : "Copiar"}
               </button>
+            ) : null}
+            {copyError ? (
+              <span className="text-xs text-danger" role="alert">
+                No se pudo copiar
+              </span>
             ) : null}
           </dd>
         </div>

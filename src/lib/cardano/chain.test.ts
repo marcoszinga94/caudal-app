@@ -2,7 +2,7 @@ import type { UTxO } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import { FIXED_NOW, STREAM_END, STREAM_START, makeStream } from "../../test/fixtures";
-import { accruedAt, decodeStream, feeFor, lovelaceOf } from "./chain";
+import { accruedAt, decodeStream, lovelaceOf } from "./chain";
 
 describe("chain", () => {
   it("decodifica el datum de un stream", () => {
@@ -26,11 +26,6 @@ describe("chain", () => {
     expect(accruedAt(total, start, end, FIXED_NOW)).toBe(50_000_000);
     expect(accruedAt(total, start, end, end + 1)).toBe(total);
     expect(accruedAt(total, end, end, FIXED_NOW)).toBe(total);
-  });
-
-  it("calcula el fee del protocolo", () => {
-    expect(feeFor(1_000_000_000, 30)).toBe(3_000_000);
-    expect(feeFor(1, 30)).toBe(0);
   });
 
   it("lee solo el lovelace del UTxO", () => {

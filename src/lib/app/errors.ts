@@ -90,7 +90,7 @@ export function friendlyError(error: unknown): string {
   if (error instanceof UserFacingError) return error.message;
 
   const raw = error instanceof Error ? error.message : String(error);
-  console.error("[caudal]", error);
+  if (import.meta.env.DEV) console.error("[caudal]", error);
 
   for (const rule of RULES) {
     if (rule.when.test(raw)) return rule.message;

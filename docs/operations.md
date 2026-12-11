@@ -49,7 +49,6 @@ no alcanza: hay que redeployar.
 |---|---|---|---|
 | `PUBLIC_PROVIDER` | No | `koios` | Solo `koios` en el cliente. Blockfrost/Demeter requieren proxy server-side. |
 | `PUBLIC_KOIOS_URL` | No | `/api/koios` | URL absoluta o path del proxy. |
-| `PUBLIC_KOIOS_TOKEN` | No | — | Reservada: el provider público actual **no** la usa. |
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
 | `PUBLIC_SETTINGS_ADDRESS` | Recomendada | — | Para leer la pausa. Sin esto, `paused = null`. |
@@ -103,8 +102,7 @@ bundle público. Para usarlos hay que mover el provider a un proxy server-side
 (ver `docs/security-audit.md`, S-01). Si `PUBLIC_PROVIDER` no es `koios`, la app
 muestra configuración faltante y deshabilita las acciones.
 
-`PUBLIC_KOIOS_TOKEN` está en `config` pero no se aplica al provider público; para
-rate limits conviene un proxy con token propio (requiere cambio de código).
+Para rate limits conviene un proxy con token propio (requiere cambio de código).
 
 ## 5. Supabase (opcional)
 

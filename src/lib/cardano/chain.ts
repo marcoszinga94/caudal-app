@@ -123,11 +123,6 @@ export function accruedAt(
   return Number((BigInt(total) * BigInt(at - start)) / BigInt(end - start));
 }
 
-/** Fee del protocolo sobre un monto, en lovelace. */
-export function feeFor(amount: number, feeBps: number): number {
-  return Number((BigInt(amount) * BigInt(feeBps)) / 10_000n);
-}
-
 /** Todos los streams del script, decodificados desde sus datums inline. */
 export async function fetchStreams(address: string): Promise<ChainStream[]> {
   const utxos = await getProvider().fetchAddressUTxOs(address);

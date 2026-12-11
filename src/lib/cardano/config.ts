@@ -31,7 +31,6 @@ const providerKind = PROVIDERS.includes(rawProvider as ProviderKind)
 export const config = {
   network: NETWORK,
   provider: providerKind,
-  koiosToken: text("PUBLIC_KOIOS_TOKEN"),
   koiosUrl: text("PUBLIC_KOIOS_URL", "/api/koios"),
   settingsPolicyId: text("PUBLIC_SETTINGS_POLICY_ID"),
   settingsTokenName: text("PUBLIC_SETTINGS_TOKEN_NAME", "settings"),

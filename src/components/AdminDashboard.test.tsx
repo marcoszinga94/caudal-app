@@ -214,6 +214,28 @@ describe("AdminDashboard", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it("avisa si no puede copiar la dirección del script", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+      configurable: true,
+    });
+
+    render(
+      <AdminDashboard
+        streams={streams}
+        scriptAddress="addr_test1wscript"
+        paused={false}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Copiar dirección del script" }),
+    );
+    expect(await screen.findByText("No se pudo copiar")).toBeInTheDocument();
+  });
+
   it("muestra el estado vacío sin empresas", () => {
     render(
       <AdminDashboard

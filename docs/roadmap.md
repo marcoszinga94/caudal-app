@@ -22,8 +22,8 @@ dependencia principal. La auditoría completa está en
 | S-09 | Pendiente |
 | S-10 | **Hecho** |
 | S-11 | Pendiente |
-| S-12 | Pendiente |
-| S-13 | Pendiente |
+| S-12 | **Hecho** |
+| S-13 | **Hecho** |
 
 ## Seguridad — orden de urgencia
 
@@ -157,22 +157,25 @@ el repo de contratos en CI.
 
 ### 12. S-12 · Higiene de errores y clipboard
 
-**Severidad:** Baja · **Esfuerzo:** S · **Depende de:** —
+**Severidad:** Baja · **Esfuerzo:** S · **Estado:** Hecho.
 
-Redactar/capear el “Detalle técnico”, evitar log en producción o gatearlo, y
-manejar el rechazo de `navigator.clipboard` con feedback.
+El “Detalle técnico” se capa a 4.000 caracteres, `console.error` quedó gateado a
+`import.meta.env.DEV` y el copiado de la dirección del script muestra “No se pudo
+copiar” si el clipboard falla.
 
 **Aceptación:** el detalle no incluye datos sensibles; el copiado muestra error
-si falla.
+si falla. **Cumplido.**
 
 ### 13. S-13 · Limpieza de configuración
 
-**Severidad:** Info · **Esfuerzo:** S · **Depende de:** —
+**Severidad:** Info · **Esfuerzo:** S · **Estado:** Hecho.
 
-Eliminar o implementar `config.koiosToken`; retirar `PUBLIC_FEE_BPS` cuando no
-queden clientes viejos; revisar `feeFor` si sigue sin uso.
+Se eliminaron `config.koiosToken` y `feeFor`; `PUBLIC_KOIOS_TOKEN` ya no se lee.
+`PUBLIC_FEE_BPS` queda documentada como deprecada para entornos viejos, pero el
+código no la usa.
 
 **Aceptación:** sin variables inertes; documentación y código coinciden.
+**Cumplido.**
 
 ## P0 — Confianza y correctitud
 

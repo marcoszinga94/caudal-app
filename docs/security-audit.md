@@ -26,8 +26,8 @@ directa de fondos:
 5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
-> Estado de remediación: S-01, S-04 y S-10 mitigados; S-02, S-05 y S-06
-> parciales. El resto sigue pendiente; el orden está en
+> Estado de remediación: S-01, S-04, S-10, S-12 y S-13 mitigados; S-02, S-05 y
+> S-06 parciales. El resto sigue pendiente; el orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -98,7 +98,7 @@ proveedor comprometido y atacante de red.
 | S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
 | S-11 | **Baja** | Build | Blueprint embebido como JSON crudo. |
 | S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
-| S-13 | **Info** | Config | `koiosToken` inerte y `PUBLIC_FEE_BPS` deprecada. |
+| S-13 | **Info** | Config | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada. |
 
 ## 6. Detalle
 
@@ -530,16 +530,24 @@ si falla.
 
 ### S-13 — Config deprecada/inerte
 
-**Descripción.** `config.koiosToken` se lee pero no se usa;
-`PUBLIC_FEE_BPS` quedó deprecada; `feeFor` de `chain.ts` no se usa en producción.
+**Estado: mitigado.** Se eliminaron `config.koiosToken` y `feeFor`; la app ya no
+lee `PUBLIC_KOIOS_TOKEN`. `PUBLIC_FEE_BPS` queda documentada como deprecada
+porque puede seguir en entornos viejos, pero el código no la usa.
 
-**Evidencia.** `src/lib/cardano/config.ts:33`; docs/operations; `chain.ts:135`.
+**Descripción original.** `config.koiosToken` se leía pero no se usaba;
+`PUBLIC_FEE_BPS` quedó deprecada; `feeFor` de `chain.ts` no se usaba en
+producción.
+
+**Evidencia original.** `src/lib/cardano/config.ts:33`; docs/operations;
+`chain.ts:135`.
 
 **Impacto.** Confusión y falsas expectativas (creer que el token de Koios sube
 el rate limit o que `PUBLIC_FEE_BPS` sigue activo). Sin impacto de seguridad
 directo.
 
 **Fix.** Eliminar o implementar; actualizar `.env.example` y docs.
+**Cumplido** para `koiosToken` y `feeFor`; `PUBLIC_FEE_BPS` queda como nota
+histórica.
 
 **Aceptación.** Sin variables inertes; documentación coincide con el código.
 
