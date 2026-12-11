@@ -32,10 +32,10 @@ test("conecta la wallet y muestra los permisos derivados", async ({ page }) => {
 
   await page.getByRole("button", { name: "lace", exact: true }).click();
 
-  await expect(page.getByText("Available now")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Company");
-  await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Protocol panel" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Admin");
+  await expect(page.getByRole("navigation", { name: "Roles" })).not.toContainText("Company");
+  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open a stream" })).toHaveCount(0);
 });
 
 test("agrega una cuenta de prueba al navegador", async ({ page }) => {

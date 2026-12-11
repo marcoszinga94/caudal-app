@@ -71,11 +71,11 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 
 No hay registro ni backend de identidad. La sesión sale de la wallet:
 
-| Rol          | Regla                                                                     |
-| ------------ | ------------------------------------------------------------------------- |
-| `empresa`    | Toda wallet arranca con este rol.                                         |
-| `admin`      | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. |
-| `trabajador` | La wallet es `recipient` de al menos una stream.                          |
+| Rol          | Regla                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `empresa`    | Toda wallet arranca con este rol.                                                                                                   |
+| `admin`      | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. El rol es exclusivo: no se mezcla con empresa/trabajador. |
+| `trabajador` | La wallet es `recipient` de al menos una stream.                                                                                    |
 
 Precedencia (`rolesFor`):
 

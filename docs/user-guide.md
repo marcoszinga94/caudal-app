@@ -68,9 +68,9 @@ La app deriva los permisos de la wallet y de la cadena:
 | **Trabajador** | Wallet destinataria de alguna stream        | Ver y cobrar lo devengado                |
 | **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES`          | Ver el protocolo completo y el dashboard |
 
-Las solapas **Admin / Empresa / Trabajador** aparecen arriba del panel. La app
-abre la primera disponible. Si sos admin y no tenés streams, puede abrir como
-**Empresa**: elegí **Admin** a mano para ver el dashboard.
+Las solapas **Admin / Empresa / Trabajador** aparecen según el rol de la
+wallet. La app abre la primera disponible. Si la wallet es admin, **solo**
+aparece **Admin**: no se muestra el perfil de empresa ni el de trabajador.
 
 ## 4. Empresa: abrir una stream
 

@@ -37,9 +37,10 @@ describe("roles", () => {
     expect(rolesFor(session(), [])).toEqual(["empresa"]);
   });
 
-  it("mantiene admin y suma trabajador si corresponde", () => {
-    expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["empresa", "admin"]);
-    expect(rolesFor(session(["empresa", "admin"]), [WORKER_PKH])).toEqual(["admin", "trabajador"]);
+  it("el admin es exclusivo", () => {
+    expect(rolesFor(session(["admin"]), [])).toEqual(["admin"]);
+    expect(rolesFor(session(["admin"]), [WORKER_PKH])).toEqual(["admin"]);
+    expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["admin"]);
   });
 
   it("acorta direcciones largas y deja las cortas", () => {

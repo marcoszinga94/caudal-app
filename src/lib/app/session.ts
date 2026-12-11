@@ -52,10 +52,9 @@ function adminIds(): string[] {
 }
 
 function rolesForPkh(pkh: string, stakeCredentialHash?: string): Role[] {
-  const roles: Role[] = ["empresa"];
   const mine = [pkh, stakeCredentialHash].filter((id): id is string => Boolean(id));
-  if (adminIds().some((id) => mine.includes(id))) roles.push("admin");
-  return roles;
+  // El admin es un rol exclusivo: no se mezcla con empresa/trabajador.
+  return adminIds().some((id) => mine.includes(id)) ? ["admin"] : ["empresa"];
 }
 
 function sessionFor(wallet: TxWallet, address: string): Session {
@@ -82,10 +81,11 @@ export async function connectWallet(name: string): Promise<Session> {
 }
 
 /**
- * Roles de la sesión. Si la wallet es destinataria de algún stream es
- * trabajadora y pierde empresa en la UI: no ve el panel para abrir streams.
+ * Roles de la sesión. El admin es exclusivo. Si la wallet no es admin y es
+ * destinataria de algún stream, es trabajadora y pierde empresa en la UI.
  */
 export function rolesFor(session: Session, recipients: string[]): Role[] {
+  if (session.roles.includes("admin")) return ["admin"];
   const roles = new Set<Role>(session.roles);
   if (recipients.some((pkh) => pkh === session.pkh)) {
     roles.delete("empresa");
