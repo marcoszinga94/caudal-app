@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DEFAULT_V3_COST_MODEL_LIST } from "@meshsdk/core";
 import { deserializeTx } from "@meshsdk/core-cst";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   COMPANY_PKH,
@@ -81,9 +81,16 @@ const fundedWallet = () => ({
 });
 
 beforeEach(() => {
+  // Los fixtures están anclados a FIXED_NOW; sin esto los tests dependen del
+  // reloj real y dejan de pasar cuando el stream de prueba vence.
+  vi.spyOn(Date, "now").mockReturnValue(FIXED_NOW);
   splitDone = false;
   mocks.getProvider.mockReturnValue(provider());
   mocks.fetchSettingsUtxo.mockResolvedValue(SETTINGS_UTXO);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("createStreamTx", () => {
