@@ -9,6 +9,7 @@ el resto vuelve.
 - **Landing:** `/`
 - **App:** `/app`
 - **Red:** Cardano **preprod** (la app no opera en mainnet)
+- **Cambios post-auditoría:** [`CHANGELOG.md`](CHANGELOG.md)
 
 > **Entrega oficial (app + contrato stream):**
 > <https://github.com/marcoszinga94/caudal-app>. Incluye el frontend desplegado,
