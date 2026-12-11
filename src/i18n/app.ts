@@ -2,7 +2,7 @@ import type { Locale } from "./index";
 
 export interface AppCopy {
   roles: Record<"admin" | "empresa" | "trabajador", string>;
-  switch: { to: string; short: string };
+  switch: { to: string; language: string };
   header: {
     walletConnected: string;
     signOut: string;
@@ -237,7 +237,7 @@ export interface AppCopy {
 
 const en: AppCopy = {
   roles: { admin: "Admin", empresa: "Company", trabajador: "Employee" },
-  switch: { to: "Switch to Spanish", short: "ES" },
+  switch: { to: "Switch to Spanish", language: "Language" },
   header: {
     walletConnected: "wallet connected",
     signOut: "Sign out",
@@ -489,7 +489,7 @@ const en: AppCopy = {
 
 const es: AppCopy = {
   roles: { admin: "Admin", empresa: "Empresa", trabajador: "Trabajador" },
-  switch: { to: "Cambiar a inglés", short: "EN" },
+  switch: { to: "Cambiar a inglés", language: "Idioma" },
   header: {
     walletConnected: "wallet conectada",
     signOut: "Salir",

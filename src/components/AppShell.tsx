@@ -136,6 +136,34 @@ const formatPercent = (bps: number, locale: Locale): string => {
   return locale === "es" ? value.replace(".", ",") : value;
 };
 
+function LanguageSwitch(props: { locale: Locale; alternateHref: string }) {
+  const { t } = useI18n();
+  const order: Locale[] = ["es", "en"];
+
+  return (
+    <div className="lang-switch" role="group" aria-label={t.switch.language} data-language-switch>
+      {order.map((code) =>
+        code === props.locale ? (
+          <span key={code} className="lang-switch-item is-active" aria-current="true">
+            {code.toUpperCase()}
+          </span>
+        ) : (
+          <a
+            key={code}
+            className="lang-switch-item"
+            href={props.alternateHref}
+            hrefLang={code}
+            lang={code}
+            aria-label={t.switch.to}
+          >
+            {code.toUpperCase()}
+          </a>
+        ),
+      )}
+    </div>
+  );
+}
+
 export default function AppShell(props: { locale: Locale; alternateHref: string }) {
   return (
     <I18nProvider locale={props.locale}>
@@ -294,15 +322,7 @@ function Shell(props: { alternateHref: string }) {
               </p>
             </div>
           </div>
-          <a
-            href={props.alternateHref}
-            hrefLang={locale === "en" ? "es" : "en"}
-            lang={locale === "en" ? "es" : "en"}
-            aria-label={t.switch.to}
-            className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-accent/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {t.switch.short}
-          </a>
+          <LanguageSwitch locale={locale} alternateHref={props.alternateHref} />
           <button
             type="button"
             className={ghostButton}
@@ -765,15 +785,7 @@ function Login(props: {
           <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
             preprod
           </span>
-          <a
-            href={props.alternateHref}
-            hrefLang={locale === "en" ? "es" : "en"}
-            lang={locale === "en" ? "es" : "en"}
-            aria-label={t.switch.to}
-            className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-accent/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {t.switch.short}
-          </a>
+          <LanguageSwitch locale={locale} alternateHref={props.alternateHref} />
         </div>
       </div>
 

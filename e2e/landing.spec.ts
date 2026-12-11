@@ -13,8 +13,8 @@ test.describe("landing", () => {
     await expect(cta).toHaveAttribute("href", "/app");
     await expect(page.getByText("Per-second payments on Cardano").first()).toBeVisible();
 
-    const switcher = page.locator('a[aria-label="View this page in Spanish"]').first();
-    await expect(switcher).toBeAttached();
+    const switcher = page.locator('[data-language-switch] a[hreflang="es"]');
+    await expect(switcher).toBeVisible();
     await expect(switcher).toHaveAttribute("href", "/es");
   });
 
@@ -27,8 +27,8 @@ test.describe("landing", () => {
     );
     await expect(page.getByRole("link", { name: "Abrir la aplicación" }).first()).toBeVisible();
 
-    const switcher = page.locator('a[hreflang="en"]').first();
-    await expect(switcher).toBeAttached();
+    const switcher = page.locator('[data-language-switch] a[hreflang="en"]');
+    await expect(switcher).toBeVisible();
     await expect(switcher).toHaveAttribute("href", "/");
   });
 
@@ -63,7 +63,7 @@ test.describe("landing", () => {
     const panel = page.locator("#mobile-menu");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("link", { name: "FAQ" })).toBeVisible();
-    await expect(panel.getByRole("link", { name: "View this page in Spanish" })).toBeVisible();
+    await expect(page.locator('[data-language-switch] a[hreflang="es"]')).toBeVisible();
 
     await page.getByRole("button", { name: "Close menu" }).click();
     await expect(panel).toBeHidden();

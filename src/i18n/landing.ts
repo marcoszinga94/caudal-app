@@ -12,8 +12,7 @@ export interface LandingCopy {
     openAppShort: string;
     openMenu: string;
     closeMenu: string;
-    switchTo: string;
-    switchShort: string;
+    language: string;
   };
   hero: {
     eyebrow: string;
@@ -79,8 +78,7 @@ const en: LandingCopy = {
     openAppShort: "Open",
     openMenu: "Open menu",
     closeMenu: "Close menu",
-    switchTo: "View this page in Spanish",
-    switchShort: "ES",
+    language: "Language",
   },
   hero: {
     eyebrow: "Per-second payments on Cardano",
@@ -198,8 +196,7 @@ const es: LandingCopy = {
     openAppShort: "Abrir",
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
-    switchTo: "Ver esta página en inglés",
-    switchShort: "EN",
+    language: "Idioma",
   },
   hero: {
     eyebrow: "Pagos por segundo sobre Cardano",
