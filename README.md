@@ -106,6 +106,7 @@ Resumen:
 | `npm run build` | Build estático en `dist/` (embebe el blueprint) |
 | `npm run preview` | Sirve el build local |
 | `npm run typecheck` | `astro check` |
+| `npm run audit` | Auditoría de dependencias con allowlist de advisories Node-only |
 | `npm run test` | Vitest, una pasada |
 | `npm run test:watch` | Vitest en watch |
 | `npm run test:coverage` | Vitest + cobertura V8 |

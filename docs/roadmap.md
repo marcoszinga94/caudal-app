@@ -7,6 +7,24 @@ Cada ítem describe el problema, el resultado esperado y, cuando aplica, la
 dependencia principal. La auditoría completa está en
 [`security-audit.md`](security-audit.md).
 
+### Estado de avance
+
+| Fix | Estado |
+|---|---|
+| S-01 | Pendiente |
+| S-02 | Pendiente |
+| S-03 | Pendiente |
+| S-04 | **Hecho** |
+| S-05 | Pendiente |
+| S-06 | Pendiente |
+| S-07 | Pendiente |
+| S-08 | Pendiente |
+| S-09 | Pendiente |
+| S-10 | Pendiente |
+| S-11 | Pendiente |
+| S-12 | Pendiente |
+| S-13 | Pendiente |
+
 ## Seguridad — orden de urgencia
 
 ### 1. S-03 · Autenticar la creación y cobrar la comisión on-chain

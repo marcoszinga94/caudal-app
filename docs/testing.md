@@ -125,15 +125,20 @@ Los tests interceptan `**/api/koios/**` y responden JSON. No hay red.
 `.github/workflows/ci.yml`:
 
 ```text
-npm ci
+npm ci --ignore-scripts
 npm run typecheck
 npm run test
 npm run build
+npm run audit
 npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
 - Node 22, caché de npm.
+- `permissions: contents: read` y `checkout` sin credenciales persistidas.
+- Acciones pinneadas por SHA.
+- `npm ci --ignore-scripts` y `npm run audit` (allowlist de advisories Node-only).
+- Dependabot semanal para npm y GitHub Actions.
 - Timeout 20 minutos.
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 
