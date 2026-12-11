@@ -1,0 +1,37 @@
+---
+import type { Locale } from "../i18n";
+
+interface Props {
+  locale: Locale;
+  hrefEs: string;
+  hrefEn: string;
+  label: string;
+}
+
+const { locale, hrefEs, hrefEn, label } = Astro.props;
+
+const options = [
+  { code: "es" as const, href: hrefEs },
+  { code: "en" as const, href: hrefEn },
+];
+---
+
+<div class="lang-switch" role="group" aria-label={label} data-language-switch>
+  {options.map((option) =>
+    option.code === locale ? (
+      <span class="lang-switch-item is-active" aria-current="true">
+        {option.code.toUpperCase()}
+      </span>
+    ) : (
+      <a
+        class="lang-switch-item"
+        href={option.href}
+        hreflang={option.code}
+        lang={option.code}
+        onclick={`localStorage.setItem("caudal:locale", "${option.code}")`}
+      >
+        {option.code.toUpperCase()}
+      </a>
+    ),
+  )}
+</div>

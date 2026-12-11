@@ -1,0 +1,119 @@
+---
+import "@fontsource-variable/manrope";
+import "../styles/global.css";
+import type { Locale } from "../i18n";
+import { localizePath } from "../i18n";
+import { commonCopy } from "../i18n/common";
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  noindex?: boolean;
+}
+
+const { title, description, locale, noindex = false } = Astro.props;
+const copy = commonCopy[locale];
+
+const pathname = Astro.url.pathname;
+const enPath = localizePath(pathname, "en");
+const esPath = localizePath(pathname, "es");
+const absolute = (path: string): string => new URL(path, Astro.site ?? Astro.url).toString();
+const ogLocale = locale === "en" ? "en_US" : "es_AR";
+const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={absolute(pathname)} />
+    <link rel="alternate" hreflang="en" href={absolute(enPath)} />
+    <link rel="alternate" hreflang="es" href={absolute(esPath)} />
+    <link rel="alternate" hreflang="x-default" href={absolute(esPath)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={ogLocaleAlternate} />
+    <meta name="theme-color" content="#000000" />
+    {noindex ? <meta name="robots" content="noindex" /> : null}
+    <script is:inline src="/has-js.js"></script>
+    <script is:inline src="/pwa.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      {copy.skipToContent}
+    </a>
+    <slot />
+
+    <script>
+      const revealTargets = document.querySelectorAll("[data-reveal]");
+
+      if ("IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add("is-visible");
+              revealObserver.unobserve(entry.target);
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px", threshold: 0.15 },
+        );
+
+        revealTargets.forEach((element) => revealObserver.observe(element));
+
+        // Red de seguridad: un salto brusco (hash, End, resize) puede dejar
+        // bloques arriba del viewport sin haber intersectado nunca.
+        // Un único listener pasivo, agrupado con requestAnimationFrame.
+        let queued = false;
+        const sweep = () => {
+          queued = false;
+          const limit = window.innerHeight;
+          revealTargets.forEach((element) => {
+            if (element.classList.contains("is-visible")) return;
+            if (element.getBoundingClientRect().top < limit) {
+              element.classList.add("is-visible");
+              revealObserver.unobserve(element);
+            }
+          });
+        };
+        const schedule = () => {
+          if (queued) return;
+          queued = true;
+          window.requestAnimationFrame(sweep);
+        };
+
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule);
+        window.addEventListener("hashchange", schedule);
+        schedule();
+      } else {
+        document.documentElement.classList.add("no-reveal");
+      }
+
+      const tagline = document.querySelector("[data-tagline]");
+      if (tagline) {
+        const words = Array.from(tagline.querySelectorAll("[data-word]"));
+        const taglineObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              words.forEach((word) => word.classList.add("is-lit"));
+              taglineObserver.disconnect();
+            }
+          },
+          { threshold: 0.4 },
+        );
+        taglineObserver.observe(tagline);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+---
+// Barra de progreso de lectura. El ancho lo mueve el script de la página con
+// una CSS var y scaleX, así no se toca el layout.
+---
+
+<div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+
+<style>
+  .scroll-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 60;
+    height: 2px;
+    pointer-events: none;
+    transform: scaleX(var(--scroll-progress, 0));
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--color-money), var(--color-accent));
+    box-shadow: 0 0 12px rgba(94, 231, 255, 0.55);
+  }
+</style>

@@ -1,0 +1,162 @@
+---
+import type { Locale } from "../i18n";
+import { localizePath } from "../i18n";
+import { landingCopy } from "../i18n/landing";
+import CaudalLogo from "./CaudalLogo";
+import LanguageSwitch from "./LanguageSwitch.astro";
+
+interface Props {
+  locale: Locale;
+  /** Base para los anclas de la landing cuando la nav se usa en otra página. */
+  anchorsBase?: string;
+  /** Ruta actual para el switch de idioma. */
+  alternateHref?: string;
+  currentPage?: "home" | "docs";
+}
+
+const { locale, anchorsBase = "", alternateHref = "/", currentPage = "home" } = Astro.props;
+const copy = landingCopy[locale];
+const appHref = localizePath("/app", locale);
+const docsHref = localizePath("/docs", locale);
+
+const navLinks = [
+  { href: `${anchorsBase}#como`, label: copy.nav.how },
+  { href: `${anchorsBase}#seguridad`, label: copy.nav.security },
+  { href: `${anchorsBase}#preguntas`, label: copy.nav.faq },
+  { href: docsHref, label: copy.nav.docs },
+];
+---
+
+<header class="sticky top-0 z-50 px-6 pt-4 pb-2">
+  <nav
+    class="neon-pill mx-auto flex w-full max-w-6xl items-center justify-between gap-2 rounded-full px-3 py-2 backdrop-blur-xl"
+    aria-label={copy.nav.main}
+  >
+    <a
+      href={localizePath("/", locale)}
+      aria-current={currentPage === "home" ? "page" : undefined}
+      class="flex items-center rounded-full px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <CaudalLogo markClassName="h-5 w-5" />
+    </a>
+
+    <div class="hidden items-center gap-1 sm:flex">
+      {navLinks.map((link) => (
+        <a
+          href={link.href}
+          aria-current={link.href === docsHref && currentPage === "docs" ? "page" : undefined}
+          class={
+            "whitespace-nowrap rounded-full px-3 py-1 text-sm transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+            (link.href === docsHref && currentPage === "docs"
+              ? "bg-white/5 text-ink"
+              : "text-muted hover:bg-white/5 hover:text-ink")
+          }
+        >
+          {link.label}
+        </a>
+      ))}
+    </div>
+
+    <div class="flex items-center gap-2">
+      <LanguageSwitch
+        locale={locale}
+        hrefEs={localizePath(alternateHref, "es")}
+        hrefEn={localizePath(alternateHref, "en")}
+        label={copy.nav.language}
+      />
+      <a
+        href={appHref}
+        class="inline-flex min-h-9 items-center whitespace-nowrap rounded-full bg-ink px-3 py-2 text-sm font-semibold text-void transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white hover:shadow-[0_0_28px_-8px_rgba(94,231,255,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-void active:translate-y-px"
+      >
+        <span class="hidden sm:inline">{copy.nav.openApp}</span>
+        <span class="sm:hidden">{copy.nav.openAppShort}</span>
+      </a>
+
+      <button
+        type="button"
+        class="menu-toggle relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label={copy.nav.openMenu}
+        data-label-open={copy.nav.openMenu}
+        data-label-close={copy.nav.closeMenu}
+        data-menu-toggle
+      >
+        <span class="flex flex-col gap-1" aria-hidden="true">
+          <span class="menu-line h-0.5 w-5 rounded-full bg-ink"></span>
+          <span class="menu-line h-0.5 w-5 rounded-full bg-ink"></span>
+        </span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<div id="mobile-menu" class="menu-panel fixed inset-0 z-40 sm:hidden" data-menu-panel hidden>
+  <div class="absolute inset-0 bg-black/80 backdrop-blur-3xl" data-menu-backdrop></div>
+
+  <nav
+    class="relative flex h-full flex-col justify-center gap-2 px-8 pb-16"
+    aria-label={copy.nav.menu}
+  >
+    {navLinks.map((link, index) => (
+      <a
+        href={link.href}
+        data-index={index}
+        aria-current={link.href === docsHref && currentPage === "docs" ? "page" : undefined}
+        class="rounded-2xl px-4 py-4 text-3xl font-semibold text-ink transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
+</div>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const panel = document.querySelector<HTMLElement>("[data-menu-panel]");
+
+  if (toggle && panel) {
+    let closeTimer: number | undefined;
+
+    const setOpen = (open: boolean): void => {
+      window.clearTimeout(closeTimer);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute(
+        "aria-label",
+        open
+          ? (toggle.dataset.labelClose ?? "Close menu")
+          : (toggle.dataset.labelOpen ?? "Open menu"),
+      );
+      document.documentElement.classList.toggle("is-locked", open);
+
+      if (open) {
+        panel.hidden = false;
+        window.requestAnimationFrame(() => panel.classList.add("is-open"));
+        panel.querySelector<HTMLElement>("a")?.focus();
+      } else {
+        panel.classList.remove("is-open");
+        closeTimer = window.setTimeout(() => {
+          panel.hidden = true;
+        }, 700);
+      }
+    };
+
+    toggle.addEventListener("click", () => {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    panel.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false));
+    });
+
+    panel.querySelector("[data-menu-backdrop]")?.addEventListener("click", () => setOpen(false));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 640) setOpen(false);
+    });
+  }
+</script>

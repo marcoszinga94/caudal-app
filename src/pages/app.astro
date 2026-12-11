@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import AppLoader from "../components/AppLoader.tsx";
+import { localizePath } from "../i18n";
+
+const locale = "es" as const;
+---
+
+<Layout
+  locale={locale}
+  title="Caudal · aplicación en Preprod"
+  description="Panel de streams sobre Cardano Preprod: administrador, empresa y trabajador, con permisos derivados de la wallet."
+>
+  <AppLoader client:only="react" locale={locale} alternateHref={localizePath("/app", "en")} />
+</Layout>

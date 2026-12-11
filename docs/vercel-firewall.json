@@ -1,0 +1,26 @@
+{
+  "action": "rules.insert",
+  "value": {
+    "name": "Rate limit Koios proxy",
+    "description": "Limita /api/koios/* a 120 requests por minuto por IP.",
+    "active": true,
+    "conditionGroup": [
+      {
+        "conditions": [
+          { "type": "path", "op": "pre", "value": "/api/koios/" }
+        ]
+      }
+    ],
+    "action": {
+      "mitigate": {
+        "action": "rate_limit",
+        "rateLimit": {
+          "algo": "fixed_window",
+          "window": 60,
+          "limit": 120,
+          "keys": ["ip"]
+        }
+      }
+    }
+  }
+}

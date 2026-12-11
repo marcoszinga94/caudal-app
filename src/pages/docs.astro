@@ -1,0 +1,12 @@
+---
+import Layout from "../layouts/Layout.astro";
+import DocsPage from "../components/DocsPage.astro";
+import { docsCopy } from "../i18n/docs";
+
+const locale = "es" as const;
+const copy = docsCopy[locale];
+---
+
+<Layout locale={locale} title={copy.meta.title} description={copy.meta.description}>
+  <DocsPage locale={locale} />
+</Layout>

@@ -1,0 +1,73 @@
+{
+  "name": "frontend",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "bundle-blueprint": "node scripts/bundle-blueprint.mjs",
+    "predev": "npm run bundle-blueprint",
+    "dev": "astro dev",
+    "prebuild": "npm run bundle-blueprint",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "audit": "node scripts/audit.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "smoke:preprod": "node scripts/preprod-smoke.mjs",
+    "astro": "astro",
+    "format": "prettier --write \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"off-chain/**/*.{ts,md,json}\" \"devnet/**/*.{mjs,md}\" \"spec/**/*.md\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"off-chain/**/*.{ts,md,json}\" \"devnet/**/*.{mjs,md}\" \"spec/**/*.md\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "lint": "npm run typecheck && npm run format:check"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.10",
+    "@contracts-library/meshjs": "^0.2.0",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@meshsdk/core": "^2.0.1",
+    "@meshsdk/core-cst": "^2.0.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^7.5.0",
+    "buffer": "^6.0.3",
+    "crypto-browserify": "^3.12.1",
+    "events": "^3.3.0",
+    "hash-wasm": "^4.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stream-browserify": "^3.0.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.1.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@connectrpc/connect-node": {
+      "undici": "6.29.2"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  }
+}

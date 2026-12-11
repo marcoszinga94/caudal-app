@@ -1,0 +1,90 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Proxy mismo-origen a Koios, limitado a los endpoints que usa la app.
+# En Vercel lo resuelve `api/koios/[...path].ts`, con rate limit por IP. En
+# Netlify estos redirects no aplican rate limit; es un fallback de despliegue.
+[[redirects]]
+  from = "/api/koios/tip"
+  to = "https://preprod.koios.rest/api/v1/tip"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/epoch_params"
+  to = "https://preprod.koios.rest/api/v1/epoch_params"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/address_info"
+  to = "https://preprod.koios.rest/api/v1/address_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/address_txs"
+  to = "https://preprod.koios.rest/api/v1/address_txs"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/tx_info"
+  to = "https://preprod.koios.rest/api/v1/tx_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/tx_utxos"
+  to = "https://preprod.koios.rest/api/v1/tx_utxos"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/tx_cbor"
+  to = "https://preprod.koios.rest/api/v1/tx_cbor"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/block_info"
+  to = "https://preprod.koios.rest/api/v1/block_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/credential_utxos"
+  to = "https://preprod.koios.rest/api/v1/credential_utxos"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/submittx"
+  to = "https://preprod.koios.rest/api/v1/submittx"
+  status = 200
+  force = true
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"

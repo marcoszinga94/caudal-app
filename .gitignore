@@ -1,25 +1,46 @@
-# Build artifacts
-/target/
-build/
+# build output
 dist/
-# Generated code (e.g. blueprint bundled into the off-chain library)
-*.generated.ts
+# generated types
+.astro/
 
-# Dependencies
+# dependencies
 node_modules/
 
-# Environment
-.env.local
-# The off-chain secrets file (MNEMONIC). The root .env is the shared
-# connection seam and is committed.
-off-chain/.env
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
 
-# OS
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
 .DS_Store
-Thumbs.db
+
+# jetbrains setting folder
+.idea/
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# on-chain mirror build artifacts
+on-chain/build/
+on-chain/plutus.json
+
+# off-chain build artifacts and local deployment state
+off-chain/dist/
+off-chain/settings.json
+off-chain/src/blueprint.generated.ts
+
+# local devnet
+.yaci-devnet.log
+
+# Yaci DevKit logs/history
+logs/
+yaci-cli.history

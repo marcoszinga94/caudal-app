@@ -1,12 +1,10 @@
 # On-chain component (Aiken + contracts-library, beta)
-# Part of Brigada_Hackathon_DevX
+# Part of caudal-app
 #
-# The Settings validator the gift card reads is not built here: it ships
-# precompiled in @contracts-library/meshjs. Deploy and update it from the
-# off-chain component (from the project root):
-#   just -f off-chain/Justfile settings-init
-#   just -f off-chain/Justfile pause
-#   just -f off-chain/Justfile unpause
+# The Settings validator the protocol reads is not built here: it ships
+# precompiled in @contracts-library/meshjs. Its initial deployment and the
+# pause/unpause proposals use the contracts-library CLI, which is not part of
+# this repo; the admin panel can then propose and apply the pause on-chain.
 
 build:
     @aiken build

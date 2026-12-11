@@ -9,7 +9,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
+import { StreamContract } from "./stream.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
 // Node-only helpers: reading configuration from the environment, persisting the
@@ -37,19 +37,20 @@ const demeterUrl = (network: Network, apiKey: string) =>
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
-  | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  { kind: "yaci"; url: string; adminUrl?: string } | { kind: "blockfrost"; url: string };
 
-export type GiftCardEnv = {
+export type StreamEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
   mnemonic: string[];
+  /** Treasury that receives the creation fee. Empty means the wallet address. */
+  treasuryAddress: string;
+  /** Creation fee in basis points (75 = 0.75%). */
+  createFeeBps: number;
 };
 
-export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
-  | { ok: false; missing: string[] };
+export type EnvResult = { ok: true; env: StreamEnv } | { ok: false; missing: string[] };
 
 /**
  * Load configuration from the environment. Reads the given dotenv files (the
@@ -60,22 +61,26 @@ export type EnvResult =
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
  * Connecting to Demeter (INDEXER_URL absent): requires DEMETER_API_KEY and
  * MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
- * default preview).
+ * default preprod).
  */
-export function loadEnv(
-  envFiles = ["../.env", ".env.local", ".env"],
-): EnvResult {
+export function loadEnv(envFiles = ["../.env", ".env.local", ".env"]): EnvResult {
   for (const path of envFiles) {
     if (existsSync(path)) loadDotenv({ path, override: false });
   }
 
-  const network = (process.env.CARDANO_NETWORK ?? "preview") as Network;
+  const network = (process.env.CARDANO_NETWORK ?? "preprod") as Network;
   const mnemonicRaw = process.env.MNEMONIC ?? "";
   const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
+  const treasuryAddress = (
+    process.env.PUBLIC_TREASURY_ADDRESS ??
+    process.env.TREASURY_ADDRESS ??
+    ""
+  ).trim();
+  const feeRaw = Number(process.env.PUBLIC_CREATE_FEE_BPS ?? process.env.CREATE_FEE_BPS ?? "75");
+  const createFeeBps = Number.isFinite(feeRaw) && feeRaw >= 0 && feeRaw <= 1_000 ? feeRaw : 75;
 
   const missing: string[] = [];
-  if (!(network in NETWORK_IDS))
-    missing.push("CARDANO_NETWORK (one of preview|preprod|mainnet)");
+  if (!(network in NETWORK_IDS)) missing.push("CARDANO_NETWORK (one of preview|preprod|mainnet)");
 
   // The connection seam: a local devnet (INDEXER_URL) wins over Demeter.
   let provider: ProviderConfig;
@@ -102,6 +107,8 @@ export function loadEnv(
       networkId: NETWORK_IDS[network],
       provider,
       mnemonic: mnemonicRaw.trim().split(/\s+/),
+      treasuryAddress,
+      createFeeBps,
     },
   };
 }
@@ -126,7 +133,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: StreamEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -169,10 +176,7 @@ export function loadDeployment(path = DEPLOYMENT_FILE): SettingsDeployment | nul
   return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
 }
 
-export function saveDeployment(
-  deployment: SettingsDeployment,
-  path = DEPLOYMENT_FILE,
-): void {
+export function saveDeployment(deployment: SettingsDeployment, path = DEPLOYMENT_FILE): void {
   writeFileSync(path, `${JSON.stringify(deployment, null, 2)}\n`);
 }
 
@@ -180,7 +184,7 @@ export function saveDeployment(
  * Wire up a provider (Yaci devnet or Demeter, per the environment) and a
  * mnemonic-backed MeshWallet. The wallet is initialized and ready to use.
  */
-export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
+export async function createWalletFromEnv(env: StreamEnv): Promise<{
   wallet: MeshWallet;
   provider: ChainProvider;
 }> {
@@ -201,14 +205,14 @@ export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
 
 /**
  * Wire up the provider, the wallet, the Settings instance in `deployment`, and
- * a GiftCardContract gated by it. Backend convenience; a frontend constructs
- * ProtocolSettings / GiftCardContract directly with its own wallet.
+ * a StreamContract bound to it. Backend convenience; a frontend constructs
+ * ProtocolSettings / StreamContract directly with its own wallet.
  */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
+export async function createStreamContractFromEnv(options: {
+  env: StreamEnv;
   deployment: SettingsDeployment;
 }): Promise<{
-  contract: GiftCardContract;
+  contract: StreamContract;
   settings: ProtocolSettings;
   wallet: MeshWallet;
   provider: ChainProvider;
@@ -218,11 +222,15 @@ export async function createGiftCardContractFromEnv(options: {
   const network = await resolveNetwork(env, provider);
 
   const settings = new ProtocolSettings({ provider, wallet, network, deployment });
-  const contract = new GiftCardContract({
+  const changeAddress = await wallet.getChangeAddress();
+  const treasuryAddress = env.treasuryAddress || changeAddress;
+  const contract = new StreamContract({
     provider,
     network,
     wallet,
     settings: settings.ref,
+    treasuryAddress,
+    createFeeBps: env.createFeeBps,
   });
 
   return { contract, settings, wallet, provider };
