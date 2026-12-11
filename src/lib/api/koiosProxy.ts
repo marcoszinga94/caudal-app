@@ -17,6 +17,9 @@ export const KOIOS_ENDPOINTS = new Set([
 const DEFAULT_BASE_URL = "https://preprod.koios.rest/api/v1";
 const DEFAULT_LIMIT = 120;
 const DEFAULT_WINDOW_MS = 60_000;
+const DEFAULT_BURST_LIMIT = 40;
+const DEFAULT_BURST_WINDOW_MS = 10_000;
+const DEFAULT_SUBMIT_LIMIT = 10;
 const MAX_BODY_BYTES = 1_000_000;
 
 export type KoiosProxyOptions = {
@@ -24,6 +27,10 @@ export type KoiosProxyOptions = {
   fetchImpl?: typeof fetch;
   limit?: number;
   windowMs?: number;
+  burstLimit?: number;
+  burstWindowMs?: number;
+  submitLimit?: number;
+  submitWindowMs?: number;
   now?: () => number;
 };
 
@@ -65,9 +72,17 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
   const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? (() => Date.now());
-  const limiter = new FixedWindowLimiter(
+  const minuteLimiter = new FixedWindowLimiter(
     options.limit ?? DEFAULT_LIMIT,
     options.windowMs ?? DEFAULT_WINDOW_MS,
+  );
+  const burstLimiter = new FixedWindowLimiter(
+    options.burstLimit ?? DEFAULT_BURST_LIMIT,
+    options.burstWindowMs ?? DEFAULT_BURST_WINDOW_MS,
+  );
+  const submitLimiter = new FixedWindowLimiter(
+    options.submitLimit ?? DEFAULT_SUBMIT_LIMIT,
+    options.submitWindowMs ?? DEFAULT_WINDOW_MS,
   );
 
   const handle = async (request: Request): Promise<Response> => {
@@ -81,8 +96,23 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
     }
 
     const timestamp = now();
-    const decision = limiter.check(clientKey(request), timestamp);
-    if (limiter.size > 10_000) limiter.prune(timestamp);
+    const key = clientKey(request);
+    const minute = minuteLimiter.check(key, timestamp);
+    const burst = burstLimiter.check(key, timestamp);
+    // `submittx` es la única escritura: un límite más bajo evita spam de txs.
+    const submit =
+      endpoint === "submittx"
+        ? submitLimiter.check(`submit:${key}`, timestamp)
+        : null;
+
+    if (minuteLimiter.size > 10_000) minuteLimiter.prune(timestamp);
+    if (burstLimiter.size > 10_000) burstLimiter.prune(timestamp);
+    if (submitLimiter.size > 10_000) submitLimiter.prune(timestamp);
+
+    const blocked = [minute, burst, submit].find(
+      (candidate) => candidate !== null && !candidate.allowed,
+    );
+    const decision = blocked ?? minute;
 
     const limitHeaders: Record<string, string> = {
       "x-ratelimit-limit": String(decision.limit),

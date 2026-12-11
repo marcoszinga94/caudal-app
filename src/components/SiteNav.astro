@@ -75,7 +75,7 @@ const navLinks = [
       navLinks.map((link, index) => (
         <a
           href={link.href}
-          style={`--i:${index}`}
+          data-index={index}
           class="rounded-2xl px-4 py-4 text-3xl font-semibold text-ink transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {link.label}

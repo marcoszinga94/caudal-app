@@ -3,7 +3,6 @@ const total = 1800;
 const days = 30;
 const elapsedDays = 11;
 const initialAvailable = (total * elapsedDays) / days;
-const initialProgress = (elapsedDays / days) * 100;
 ---
 
 <figure class="w-full">
@@ -20,7 +19,7 @@ const initialProgress = (elapsedDays / days) * 100;
 
       <div
         class="tilt-layer flex items-center justify-between gap-3"
-        style="--z:16px; --shift:4px"
+        data-depth="16"
       >
         <div>
           <p class="text-sm font-semibold text-ink">Stream mensual</p>
@@ -36,7 +35,7 @@ const initialProgress = (elapsedDays / days) * 100;
         </span>
       </div>
 
-      <div class="tilt-layer mt-8" style="--z:28px; --shift:6px">
+      <div class="tilt-layer mt-8" data-depth="28">
         <p class="text-xs text-faint">Disponible ahora</p>
         <p class="mt-1 flex flex-wrap items-baseline gap-2 text-ink">
           <span class="glow-money text-4xl font-semibold tabular-nums" data-preview-balance>
@@ -55,7 +54,7 @@ const initialProgress = (elapsedDays / days) * 100;
         </p>
       </div>
 
-      <div class="tilt-layer mt-5 h-10" style="--z:12px; --shift:3px" aria-hidden="true">
+      <div class="tilt-layer mt-5 h-10" data-depth="12" aria-hidden="true">
         <svg
           class="neon-signal h-full w-full"
           viewBox="0 0 320 40"
@@ -87,20 +86,19 @@ const initialProgress = (elapsedDays / days) * 100;
 
     <div
       class="tilt-layer mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-3"
-      style="--z:14px; --shift:3px"
+      data-depth="14"
       role="img"
       aria-label="Progreso del stream: once de treinta días"
     >
       <div
-        class="neon-bar h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        style={`width:${initialProgress.toFixed(1)}%`}
+        class="neon-bar preview-bar-initial h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
         data-preview-bar
       ></div>
     </div>
 
     <div
       class="tilt-layer neon-frame neon-frame-2 mt-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
-      style="--z:24px; --shift:5px"
+      data-depth="24"
     >
       <div>
         <p class="text-xs text-faint">Cobrado</p>

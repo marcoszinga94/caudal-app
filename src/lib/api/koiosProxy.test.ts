@@ -82,6 +82,45 @@ describe("proxy de Koios", () => {
     expect(await blocked.json()).toEqual({ error: "rate_limited" });
   });
 
+  it("aplica un límite de ráfaga independiente del minuto", async () => {
+    const handlers = createKoiosHandlers({
+      fetchImpl: vi.fn(async () => ok()),
+      limit: 100,
+      burstLimit: 1,
+      burstWindowMs: 10_000,
+      now: () => 1_000,
+    });
+
+    expect((await handlers.GET(request("tip"))).status).toBe(200);
+
+    const blocked = await handlers.GET(request("tip"));
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("x-ratelimit-limit")).toBe("1");
+    expect(blocked.headers.get("retry-after")).toBe("10");
+  });
+
+  it("limita los envíos de transacciones", async () => {
+    const handlers = createKoiosHandlers({
+      fetchImpl: vi.fn(async () => ok()),
+      submitLimit: 1,
+      now: () => 1_000,
+    });
+    const post = () =>
+      handlers.POST(
+        request("submittx", {
+          method: "POST",
+          body: new Uint8Array([1]),
+          headers: { "content-type": "application/cbor" },
+        }),
+      );
+
+    expect((await post()).status).toBe(200);
+
+    const blocked = await post();
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("x-ratelimit-limit")).toBe("1");
+  });
+
   it("rechaza endpoints fuera de la allowlist", async () => {
     const fetchImpl = vi.fn(async () => ok());
     const handlers = createKoiosHandlers({ fetchImpl });

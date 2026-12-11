@@ -30,14 +30,6 @@ export default defineConfig({
       scriptDirective: {
         resources: ["'self'", "'wasm-unsafe-eval'"],
       },
-      styleDirective: {
-        // Los atributos `style` (barra de progreso y `--i` del menú) no se
-        // pueden hashear; se permiten solo en atributos, no en <style>.
-        resources: [
-          { resource: "'self'", kind: "element" },
-          { resource: "'unsafe-inline'", kind: "attribute" },
-        ],
-      },
     },
   },
 

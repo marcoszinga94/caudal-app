@@ -1,7 +1,7 @@
 // Debe ir primero: completa Buffer antes de que se evalúe @meshsdk/core.
 import "../lib/polyfills";
 
-import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
@@ -1163,6 +1163,15 @@ function StreamCard(props: {
   const { stream, now } = props;
   const available = claimableLovelace(stream, now);
   const done = progress(stream, now);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // El ancho se aplica por CSSOM: no genera un atributo `style` y el CSP puede
+  // bloquear los estilos inline.
+  useLayoutEffect(() => {
+    if (barRef.current) {
+      barRef.current.style.width = `${Math.round(done * 100)}%`;
+    }
+  }, [done]);
   const canClaim =
     props.role === "trabajador" &&
     stream.status === "active" &&
@@ -1219,8 +1228,8 @@ function StreamCard(props: {
 
       <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-3">
         <div
+          ref={barRef}
           className="neon-bar h-full rounded-full transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          style={{ width: `${Math.round(done * 100)}%` }}
         />
       </div>
 
