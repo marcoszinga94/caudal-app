@@ -3,7 +3,8 @@
   publish = "dist"
 
 # Proxy mismo-origen a Koios, limitado a los endpoints que usa la app.
-# Vercel lo configura en vercel.json. El rate limit/WAF queda pendiente (S-02).
+# En Vercel lo resuelve `api/koios/[...path].ts`, con rate limit por IP. En
+# Netlify estos redirects no aplican rate limit; es un fallback de despliegue.
 [[redirects]]
   from = "/api/koios/tip"
   to = "https://preprod.koios.rest/api/v1/tip"
@@ -70,7 +71,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests"
+    Content-Security-Policy = "frame-ancestors 'none'"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"

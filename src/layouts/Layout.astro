@@ -22,9 +22,7 @@ const { title, description } = Astro.props;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#000000" />
-    <script is:inline>
-      document.documentElement.classList.add("has-js");
-    </script>
+    <script is:inline src="/has-js.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>

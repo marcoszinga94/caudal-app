@@ -11,6 +11,36 @@ export default defineConfig({
   // La barra de desarrollo de Astro tapa el panel de la demo en las capturas.
   devToolbar: { enabled: false },
 
+  // CSP con hashes generados en build. Los scripts inline de Astro y las islas
+  // de React quedan cubiertos por hash; no hace falta `'unsafe-inline'` para
+  // scripts. `wasm-unsafe-eval` es para el WASM de Mesh.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self' data:",
+        "connect-src 'self' https://*.supabase.co",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
+        "manifest-src 'self'",
+        "upgrade-insecure-requests",
+      ],
+      scriptDirective: {
+        resources: ["'self'", "'wasm-unsafe-eval'"],
+      },
+      styleDirective: {
+        // Los atributos `style` (barra de progreso y `--i` del menú) no se
+        // pueden hashear; se permiten solo en atributos, no en <style>.
+        resources: [
+          { resource: "'self'", kind: "element" },
+          { resource: "'unsafe-inline'", kind: "attribute" },
+        ],
+      },
+    },
+  },
+
   vite: {
     plugins: [tailwindcss()],
     // `/api/koios` es un proxy mismo-origen a Koios. En Vercel lo resuelve

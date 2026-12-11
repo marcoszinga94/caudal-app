@@ -3,9 +3,9 @@
 ## 1. Resumen
 
 Caudal es una app **estática** (Astro + React) que habla directo con Cardano
-preprod. No hay backend propio: las lecturas van al provider (Koios vía proxy),
-las escrituras las firma la wallet del usuario y el estado de negocio vive en el
-contrato y en los datums.
+preprod. No hay backend de negocio: el único endpoint server-side es el proxy de
+Koios. Las lecturas van al provider, las escrituras las firma la wallet del
+usuario y el estado de negocio vive en el contrato y en los datums.
 
 ```text
 ┌────────────────────────────── Navegador ──────────────────────────────┐
@@ -57,6 +57,9 @@ contrato y en los datums.
 | `src/lib/cardano/tx.ts` | Construcción de create (mint), claim (preserva NFT) y cancel (burn). |
 | `src/lib/cardano/activity.ts` | Clasificación de transacciones del script. |
 | `src/lib/cardano/blueprint.generated.ts` | Blueprint CIP-57 embebido en build. |
+| `api/koios/[...path].ts` | Función de Vercel para el proxy de Koios. |
+| `src/lib/api/koiosProxy.ts` | Allowlist, métodos, reenvío y 429. |
+| `src/lib/api/rateLimit.ts` | Ventana fija en memoria por IP. |
 | `src/test/fixtures.ts` | Direcciones, protocolo, streams y UTxOs de test. |
 
 ## 3. Roles y sesión
@@ -268,11 +271,15 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **No hay backend propio** ni base de datos de negocio. Todo el estado
   relevante es on-chain y público.
 - **Claves:** la app nunca pide ni guarda la frase de una wallet real. Las
-  cuentas de prueba son para preprod y se guardan en texto plano (local) o
-  cifradas (nube).
+  cuentas de prueba son para preprod; viven en `sessionStorage` por defecto y
+  solo se recuerdan en `localStorage` con opt-in. En la nube van cifradas.
 - **Vault:** Argon2id (3 iteraciones, 64 MiB, 1 lane, clave de 32 bytes) +
   AES-256-GCM; salt de 16 bytes por vault, IV de 12 bytes por registro. La
   passphrase nunca sale del navegador. RLS por `auth.uid() = user_id`.
+- **Proxy Koios:** allowlist de endpoints, solo GET/POST y 120 req/min por IP.
+  El estado del límite es por instancia; el WAF de perímetro queda pendiente.
+- **CSP:** Astro genera hashes SHA-256 en un `<meta>`; `script-src` no usa
+  `'unsafe-inline'`. Los atributos `style` se permiten explícitamente.
 - **Admin:** `PUBLIC_ADMIN_ADDRESSES` es configuración pública; el panel muestra
   datos on-chain que ya son públicos.
 - **Mainnet:** la red está fijada en preprod y la wallet debe reportar
@@ -290,7 +297,8 @@ ID y la dirección del stream, así que exige recrear las streams.
   se muestran.
 - El dashboard de empresas/trabajadores usa las streams **activas**; un cierre
   desaparece de esa vista pero queda en Actividad.
-- Los cierres no muestran empresa/trabajador porque el datum está en la entrada
-  gastada y el provider no la devuelve en el listado de outputs.
+- Los cierres leen la entrada gastada con `tx_utxos` para mostrar
+  empresa/trabajador; si Koios no la devuelve, se muestran con los datos
+  disponibles.
 - Los alias son locales al navegador, no globales.
 - No hay notificaciones, exportación CSV ni indexer propio.

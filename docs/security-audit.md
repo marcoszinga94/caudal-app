@@ -19,15 +19,16 @@ directa de fondos:
    una empresa; **mitigado** con `stream_nft` (S-03).
 2. El soporte de Blockfrost/Demeter en el cliente exponía la key en el bundle;
    **mitigado** al removerlo (S-01).
-3. El proxy de Koios ya tiene allowlist de endpoints; falta rate limit/WAF
-   (S-02 parcial).
+3. El proxy de Koios tiene allowlist, solo GET/POST y rate limit por IP; el WAF
+   de perímetro sigue pendiente (S-02 parcial).
 4. El CI no fijaba permisos mínimos ni credenciales no persistidas; **mitigado**
    (S-04).
-5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
-   mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
+5. Las cuentas locales son efímeras por defecto; recordarlas en localStorage es
+   un opt-in con advertencia. La passphrase del vault tiene mínimo y confirmación
+   de cuenta de prueba (S-05 mitigado).
 
-> Estado de remediación: S-01, S-03, S-04, S-10, S-11, S-12 y S-13 mitigados;
-> S-02 y S-06 parciales. S-08 sigue pendiente. El orden está en
+> Estado de remediación: S-01, S-03, S-04, S-05, S-06, S-07, S-09, S-10, S-11,
+> S-12 y S-13 mitigados; S-02 parcial y S-08 pendiente. El orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -87,11 +88,11 @@ proveedor comprometido y atacante de red.
 | ID | Severidad | Área | Hallazgo |
 |---|---|---|---|
 | S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
-| S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
+| S-02 | **Alta** | Red | Proxy Koios con allowlist y rate limit por IP; WAF pendiente (parcial). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (mitigado). |
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
-| S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
+| S-06 | **Media** | Web | CSP con hashes; scripts sin `'unsafe-inline'` (hecho). |
 | S-07 | **Media** | Supabase | PKCE y labels cifrados; legacy se migra al desbloquear. |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
 | S-09 | **Media** | Integridad | Streams y actividad filtradas; cierres con partes (hecho). |
@@ -141,10 +142,15 @@ cliente solo acepta Koios y no hay keys de provider en el bundle.
 
 ### S-02 — Proxy Koios abierto
 
-**Estado: parcial.** Se reemplazó el comodín `/api/koios/:path*` por rewrites y
-redirects específicos para los endpoints que usa la app (`tip`, `epoch_params`,
-`address_info`, `address_txs`, `tx_info`, `tx_cbor`, `block_info`,
-`credential_utxos`, `submittx`). Falta rate limit/WAF.
+**Estado: parcial.** La app ya no reescribe un comodín a Koios: `/api/koios/*`
+lo atiende `api/koios/[...path].ts`, que usa `createKoiosHandlers`
+(`src/lib/api/koiosProxy.ts`). El proxy aplica una allowlist de endpoints
+(`KOIOS_ENDPOINTS`), solo acepta GET/POST y limita a **120 requests por minuto
+por IP** con una ventana fija en memoria; al exceder devuelve `429` con
+`Retry-After`. El WAF de Vercel no está disponible en el plan actual (la API
+responde 403), así que el límite es **best-effort por instancia**: frena ráfagas
+contra una misma instancia, no un ataque distribuido. Netlify mantiene redirects
+sin rate limit como fallback.
 
 **Descripción original.** `/api/koios/*` se reescribía a la API pública de Koios
 sin allowlist, autenticación ni rate limit. Cualquiera podía usar el dominio como
@@ -156,22 +162,30 @@ relay gratuito.
 - `netlify.toml:6-10`: redirect equivalente con `force = true`.
 - No había middleware, WAF, límite de requests ni lista de endpoints.
 
+**Evidencia actual.**
+
+- `api/koios/[...path].ts` y `src/lib/api/koiosProxy.ts`: allowlist, métodos y
+  rate limit.
+- `src/lib/api/rateLimit.ts`: ventana fija con poda de claves vencidas.
+- `vercel.json`: sin rewrites de `/api/koios/*`.
+- `netlify.toml`: redirects de fallback, sin rate limit.
+
 **Impacto.** Abuso de rate limits compartidos, degradación del servicio para los
 usuarios reales, posibilidad de que Koios bloquee el dominio/IP y consumo de
-recursos. No expone datos privados (Koios es público). La allowlist reduce la
-superficie, pero sin rate limit el abuso de los endpoints permitidos sigue
-siendo posible.
+recursos. No expone datos privados (Koios es público). La allowlist y el límite
+reducen la superficie; el perímetro real sigue dependiendo del hosting.
 
-**Probabilidad.** Alta: es trivial de abusar con `curl`.
+**Probabilidad.** Alta: es trivial de abusar con `curl`. El rate limit sube el
+costo, pero un atacante con muchas IPs todavía puede saturar.
 
-**Fix.** Allowlist de endpoints y métodos usados por la app
-(`address_info`, `address_txs`, `tx_info`, `credential_utxos`), rate limit por
-IP, cache de lecturas seguras y, si se usa un provider con key, mover la key a
-un serverless/edge. Evaluar WAF de Vercel/Netlify.
+**Fix.** Allowlist de endpoints y métodos usados por la app, rate limit por IP y
+WAF del hosting. **Hecho:** allowlist, métodos y límite en código. **Pendiente:**
+WAF/rate limit de perímetro (requiere plan Pro/Enterprise o mover el proxy a un
+servicio con almacenamiento compartido, por ejemplo Redis).
 
 **Aceptación.** Endpoints fuera de la allowlist devuelven 404/405; hay límite de
-requests; la app sigue funcionando; se monitorea el uso anómalo. **Parcial:** la
-allowlist está; el rate limit/WAF sigue pendiente.
+requests; la app sigue funcionando; se monitorea el uso anómalo. **Parcial:**
+allowlist y rate limit por instancia; WAF de perímetro pendiente.
 
 ---
 
@@ -316,10 +330,14 @@ opt-in a localStorage con advertencia.
 
 ### S-06 — CSP y headers
 
-**Estado: parcial.** Se agregaron CSP base, HSTS, `frame-ancestors`,
-`X-Frame-Options`, `nosniff`, `Referrer-Policy` y `Permissions-Policy` en Vercel
-y Netlify. La CSP usa `'unsafe-inline'` para los scripts inline de Astro/React;
-falta migrar a hashes/nonces.
+**Estado: mitigado.** Astro genera una CSP con hashes SHA-256 en un `<meta>` por
+página (`security.csp` en `astro.config.mjs`). `script-src` queda en `'self'`
+`'wasm-unsafe-eval'` + hashes; **no** incluye `'unsafe-inline'`. Los atributos
+`style` (barra de progreso, `--i` del menú) se permiten con
+`style-src-attr 'unsafe-inline'`; los `<style>` y estilos de Astro van por hash
+en `style-src-elem`. El bootstrap `has-js` pasó a `public/has-js.js` para no
+depender de un inline. El header CSP de Vercel/Netlify queda solo con
+`frame-ancestors 'none'` porque esa directiva se ignora en `<meta>`.
 
 **Descripción original.** No había Content-Security-Policy, `frame-ancestors`,
 `Permissions-Policy` ni HSTS definidos por la app. Vercel solo agregaba el header
@@ -331,26 +349,28 @@ de cache del proxy; Netlify `nosniff` y `Referrer-Policy`.
 - `netlify.toml:15-19`: `X-Content-Type-Options` y `Referrer-Policy`.
 - `src/layouts/Layout.astro`: scripts inline (`has-js`, reveal).
 
+**Evidencia actual.**
+
+- `astro.config.mjs`: `security.csp` con directivas y recursos.
+- `dist/index.html` y `dist/app/index.html`: `<meta http-equiv="content-security-policy">`
+  con hashes; `script-src` sin `'unsafe-inline'`.
+- `src/layouts/Layout.astro` + `public/has-js.js`: bootstrap externo.
+- `vercel.json` / `netlify.toml`: `Content-Security-Policy: frame-ancestors 'none'`
+  y el resto de headers.
+
 **Impacto.** Si aparece un XSS, no hay defensa en profundidad para robar la
 sesión de Supabase o las seeds locales; clickjacking; fugas por referrer.
 Vercel/Netlify pueden agregar algunos headers por defecto, pero no una CSP.
 
 **Probabilidad.** Media (requiere un XSS o un iframe malicioso).
 
-**Fix.** Definir headers en Vercel/Netlify:
-
-- `Content-Security-Policy` con `default-src 'self'`, `script-src 'self'
-  'wasm-unsafe-eval'` + hashes/nonces para los inline, `connect-src 'self'
-  https://*.supabase.co`, `img-src 'self' data:`, `style-src 'self'
-  'unsafe-inline'`, `font-src 'self'`, `frame-ancestors 'none'`,
-  `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`.
-- `Strict-Transport-Security`, `X-Frame-Options: DENY`,
-  `Permissions-Policy`, `Referrer-Policy`.
-- Probar `hash-wasm`, iconos data-URI y el bundle de Astro antes de aplicar.
+**Fix.** CSP con hashes/nonces, headers y prueba en producción. **Hecho.**
+Limitación conocida: `style-src-attr 'unsafe-inline'` sigue permitiendo atributos
+`style` inyectados; no permite `<script>` ni `<style>` inline.
 
 **Aceptación.** Headers presentes, sin violaciones de CSP en landing/app/admin,
-y el flujo de wallet/Supabase funciona. **Parcial:** headers y CSP base; falta
-reemplazar `'unsafe-inline'` por hashes/nonces y probar la CSP en producción.
+y el flujo de wallet/Supabase funciona. **Cumplido:** build/preview sin errores
+de CSP y cuenta local (Mesh/WASM) probada.
 
 ---
 

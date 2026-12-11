@@ -16,7 +16,7 @@ dependencia principal. La auditoría completa está en
 | S-03 | **Hecho** |
 | S-04 | **Hecho** |
 | S-05 | **Hecho** |
-| S-06 | **Parcial** |
+| S-06 | **Hecho** |
 | S-07 | **Hecho** |
 | S-08 | Pendiente |
 | S-09 | **Hecho** |
@@ -57,13 +57,13 @@ funciona; `.env.example` advierte que `PUBLIC_*` es público. **Cumplido.**
 
 **Severidad:** Alta · **Esfuerzo:** M · **Estado:** Parcial.
 
-Se reemplazó el comodín por rewrites/redirects a los endpoints usados:
-`tip`, `epoch_params`, `address_info`, `address_txs`, `tx_info`, `tx_cbor`,
-`block_info`, `credential_utxos` y `submittx`. **Falta** rate limit/WAF y cache
-de lecturas seguras.
+`/api/koios/*` lo atiende una función (`api/koios/[...path].ts`) con allowlist,
+solo GET/POST y rate limit de 120 req/min por IP; el exceso devuelve 429. El WAF
+de Vercel no está disponible en el plan actual (403), así que el límite es
+best-effort por instancia. Netlify mantiene redirects sin rate limit.
 
 **Aceptación:** endpoints fuera de la allowlist devuelven 404/405; hay límite de
-requests; la app sigue funcionando.
+requests; la app sigue funcionando. **Parcial:** falta WAF de perímetro.
 
 ### 4. S-04 · Endurecer CI
 
@@ -89,15 +89,15 @@ confirmación explícita; advertencia visible. **Cumplido.**
 
 ### 6. S-06 · CSP y headers de seguridad
 
-**Severidad:** Media · **Esfuerzo:** M · **Estado:** Parcial.
+**Severidad:** Media · **Esfuerzo:** M · **Estado:** Hecho.
 
-Se agregaron CSP base, HSTS, `frame-ancestors`, `X-Frame-Options`, `nosniff`,
-`Referrer-Policy` y `Permissions-Policy` en Vercel y Netlify. La CSP todavía usa
-`'unsafe-inline'` por los scripts inline de Astro/React. **Falta** migrar a
-hashes/nonces y probar la CSP en producción.
+Astro genera CSP con hashes SHA-256 por página; `script-src` no usa
+`'unsafe-inline'`. Los atributos `style` se permiten con
+`style-src-attr 'unsafe-inline'`; los `<style>` van por hash. El header queda con
+`frame-ancestors 'none'` (ignorado en `<meta>`).
 
 **Aceptación:** headers presentes, sin violaciones de CSP en landing/app/admin,
-wallet y Supabase funcionando.
+wallet y Supabase funcionando. **Cumplido:** probado en preview con Mesh/WASM.
 
 ### 7. S-07 · Endurecer Supabase
 

@@ -82,8 +82,8 @@ Koios público no manda CORS en los GET, así que el navegador no puede llamarlo
 directo. La app usa un proxy **mismo-origen**:
 
 - `astro dev` / `astro preview`: proxy de Vite en `astro.config.mjs`.
-- Vercel: rewrite en `vercel.json`.
-- Netlify: redirect en `netlify.toml`.
+- Vercel: función `api/koios/[...path].ts` (allowlist + rate limit).
+- Netlify: redirect en `netlify.toml` (sin rate limit; es fallback).
 - Otro host: proxear `/api/koios/*` a
   `https://preprod.koios.rest/api/v1/*`, o apuntar `PUBLIC_KOIOS_URL` a una URL
   absoluta con CORS.
@@ -94,7 +94,14 @@ directo. La app usa un proxy **mismo-origen**:
 El proxy está limitado a los endpoints que usa la app: `tip`, `epoch_params`,
 `address_info`, `address_txs`, `tx_info`, `tx_cbor`, `tx_utxos`, `block_info`,
 `credential_utxos` y `submittx`. `tx_utxos` se usa para leer la entrada gastada
-en los cierres de la actividad. Falta agregar rate limit/WAF (S-02).
+en los cierres de la actividad.
+
+La función de Vercel aplica una allowlist y un límite de **120 requests por
+minuto por IP**; al exceder devuelve `429` con `Retry-After`. El estado vive en
+memoria de cada instancia, así que es un freno a ráfagas, no un WAF de
+perímetro. El WAF de Vercel no está disponible en el plan actual (la API
+responde 403); para un límite global haría falta un plan Pro/Enterprise o un
+storage compartido (Redis/Upstash).
 
 ### Blockfrost / Demeter
 
@@ -103,7 +110,8 @@ bundle público. Para usarlos hay que mover el provider a un proxy server-side
 (ver `docs/security-audit.md`, S-01). Si `PUBLIC_PROVIDER` no es `koios`, la app
 muestra configuración faltante y deshabilita las acciones.
 
-Para rate limits conviene un proxy con token propio (requiere cambio de código).
+Para límites globales o tokens de provider conviene un proxy con almacenamiento
+compartido o el WAF del hosting.
 
 ## 5. Supabase (opcional)
 
@@ -240,8 +248,8 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 |---|---|---|
 | “Falta configurar la app” | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar. |
 | Koios 403 | Header `Authorization` con token undefined | El provider lo elimina; revisar URL/proxy. |
-| CORS en host propio | Falta proxy `/api/koios` | Configurar rewrite/redirect. |
-| 429 / “red saturada” | Rate limit de Koios | Esperar, bajar frecuencia o usar un proxy con Blockfrost/Demeter. |
+| CORS en host propio | Falta proxy `/api/koios` | Configurar la función/redirect. |
+| 429 / “red saturada” | Rate limit de Koios o del proxy | Esperar; el proxy propio limita a 120 req/min por IP. |
 | “La wallet está en mainnet” | Wallet en red incorrecta | Cambiar a preprod. |
 | “No UTxOs” / sin colateral | Wallet vacía o un solo UTxO | Fondear; la app separa 5 ADA si hay ~8. |
 | “No pudimos preparar la wallet” | El split no se incluyó a tiempo | Esperar y reintentar. |
@@ -261,11 +269,11 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 - No commitear `.env`.
 - No poner secretos en `PUBLIC_*`: se embeben en el bundle. Ver
   [`security-audit.md`](security-audit.md).
-- El proxy `/api/koios` debe limitarse a los endpoints de la app y tener rate
-  limit (S-02).
-- Vercel y Netlify definen CSP, HSTS, `frame-ancestors`, `nosniff`,
-  `Referrer-Policy` y `Permissions-Policy`. La CSP usa `'unsafe-inline'`; falta
-  migrar a hashes/nonces (S-06).
+- El proxy `/api/koios` está limitado a los endpoints de la app, solo GET/POST y
+  120 req/min por IP. El WAF de perímetro sigue pendiente (S-02).
+- Vercel y Netlify definen HSTS, `frame-ancestors`, `nosniff`, `Referrer-Policy`
+  y `Permissions-Policy`. La CSP con hashes la genera Astro en un `<meta>`;
+  `script-src` no usa `'unsafe-inline'` (S-06).
 - No usar frases de mainnet en las cuentas de prueba.
 - Las cuentas locales viven en `sessionStorage` por defecto; si se recuerdan,
   en `localStorage` en texto plano. Las de la nube, cifradas.

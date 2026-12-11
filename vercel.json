@@ -1,54 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/api/koios/tip",
-      "destination": "https://preprod.koios.rest/api/v1/tip"
-    },
-    {
-      "source": "/api/koios/epoch_params",
-      "destination": "https://preprod.koios.rest/api/v1/epoch_params"
-    },
-    {
-      "source": "/api/koios/address_info",
-      "destination": "https://preprod.koios.rest/api/v1/address_info"
-    },
-    {
-      "source": "/api/koios/address_txs",
-      "destination": "https://preprod.koios.rest/api/v1/address_txs"
-    },
-    {
-      "source": "/api/koios/tx_info",
-      "destination": "https://preprod.koios.rest/api/v1/tx_info"
-    },
-    {
-      "source": "/api/koios/tx_cbor",
-      "destination": "https://preprod.koios.rest/api/v1/tx_cbor"
-    },
-    {
-      "source": "/api/koios/block_info",
-      "destination": "https://preprod.koios.rest/api/v1/block_info"
-    },
-    {
-      "source": "/api/koios/credential_utxos",
-      "destination": "https://preprod.koios.rest/api/v1/credential_utxos"
-    },
-    {
-      "source": "/api/koios/submittx",
-      "destination": "https://preprod.koios.rest/api/v1/submittx"
-    },
-    {
-      "source": "/api/koios/tx_utxos",
-      "destination": "https://preprod.koios.rest/api/v1/tx_utxos"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests"
+          "value": "frame-ancestors 'none'"
         },
         {
           "key": "Strict-Transport-Security",
@@ -69,15 +27,6 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-        }
-      ]
-    },
-    {
-      "source": "/api/koios/:path*",
-      "headers": [
-        {
-          "key": "x-vercel-enable-rewrite-caching",
-          "value": "0"
         }
       ]
     }

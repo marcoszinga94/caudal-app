@@ -6,6 +6,7 @@
 |---|---|---|
 | Lógica pura | Vitest | Modelo, errores, config, criptografía, roles, agrupación. |
 | Cardano | Vitest (`node`) | Scripts, datums, partes de tx, build con provider fake, flujo de colateral. |
+| Proxy | Vitest (`node`) | Allowlist, rate limit y reenvío GET/POST a Koios. |
 | Componentes | Vitest + Testing Library | Login, roles, formularios, panel admin, actividad. |
 | E2E | Playwright | Landing, login, app, dashboard admin, mobile y desktop. |
 
@@ -62,7 +63,9 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/scripts.test.ts` | Derivación de la policy del NFT, del validador, hash y dirección. |
 | `src/lib/cardano/tx.test.ts` | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke. |
 | `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
-| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, límite, saltos. |
+| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
+| `src/lib/api/rateLimit.test.ts` | Ventana fija: límite, reinicio, claves y poda. |
+| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, 413 y 502. |
 | `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
 | `src/components/AdminDashboard.test.tsx` | Resumen, solapas, tablas, actividad, alias, pausa. |
 
@@ -151,10 +154,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 90,5 % | 60 % |
-| Branches | 74,4 % | 50 % |
-| Functions | 95,8 % | 60 % |
-| Lines | 94,6 % | 60 % |
+| Statements | 91,0 % | 60 % |
+| Branches | 76,2 % | 50 % |
+| Functions | 96,1 % | 60 % |
+| Lines | 95,0 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

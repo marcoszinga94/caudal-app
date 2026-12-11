@@ -852,8 +852,9 @@ function Login(props: {
         </div>
 
         <p className="mt-2 text-sm text-muted text-pretty">
-          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Quedan en
-          localStorage en texto plano: usalas solo en Preprod.
+          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Viven
+          en la pestaña actual; si marcás “Recordar”, quedan en localStorage sin
+          cifrar. Usalas solo en Preprod.
         </p>
 
         {props.accounts.length > 0 ? (
