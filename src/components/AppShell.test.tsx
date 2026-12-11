@@ -96,6 +96,13 @@ vi.mock("../lib/app/session", () => ({
   saveLocalAccount: mocks.saveLocalAccount,
   updateLocalAccount: mocks.updateLocalAccount,
   removeLocalAccount: mocks.removeLocalAccount,
+  preferredRole: (pkh: string) => {
+    const value = window.localStorage.getItem(`caudal:role:${pkh}`);
+    return value === "empresa" || value === "trabajador" ? value : null;
+  },
+  rememberRole: (pkh: string, role: string) => {
+    if (role !== "admin") window.localStorage.setItem(`caudal:role:${pkh}`, role);
+  },
 }));
 
 vi.mock("../lib/app/useProtocolActivity", () => ({
@@ -391,6 +398,22 @@ describe("AppShell", () => {
       screen.getByRole("option", { name: "Ana Pérez · Nómina" }),
     );
     expect(screen.getByPlaceholderText("addr_test1…")).toHaveValue(WORKER_ADDRESS);
+  });
+
+  it("permite abrir el panel de trabajador sin streams en la cadena", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+    await screen.findByRole("heading", { name: "Abrir un stream" });
+
+    await user.click(screen.getByRole("button", { name: "Trabajador" }));
+
+    expect(await screen.findByRole("heading", { name: "Su cobro" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Abrir un stream" })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(`caudal:role:${COMPANY_PKH}`)).toBe("trabajador");
   });
 
   it("como admin muestra solo el dashboard y no el panel de empresa", async () => {

@@ -30,6 +30,7 @@ export type WalletOption = { name: string; icon?: string };
 export type LocalAccount = { id: string; label: string; words: string };
 
 const LOCAL_ACCOUNTS_KEY = "caudal:test-accounts";
+const ROLE_PREFERENCE_PREFIX = "caudal:role:";
 
 export function listWallets(): WalletOption[] {
   return BrowserWallet.getInstalledWallets().map((wallet) => ({
@@ -92,6 +93,27 @@ export function rolesFor(session: Session, recipients: string[]): Role[] {
     roles.add("trabajador");
   }
   return [...roles];
+}
+
+// Rol elegido a mano por la wallet. Sin evidencia on-chain (no hay streams o
+// la cadena no responde) la app no puede adivinar si la wallet es trabajadora;
+// la preferencia permite abrir ese panel igual y se recuerda entre sesiones.
+export function preferredRole(pkh: string): Role | null {
+  try {
+    const value = window.localStorage.getItem(`${ROLE_PREFERENCE_PREFIX}${pkh}`);
+    return value === "empresa" || value === "trabajador" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberRole(pkh: string, role: Role): void {
+  if (role === "admin") return;
+  try {
+    window.localStorage.setItem(`${ROLE_PREFERENCE_PREFIX}${pkh}`, role);
+  } catch {
+    // Storage bloqueado: la preferencia vale solo durante la sesión.
+  }
 }
 
 // ---------------------------- CUENTAS DE PRUEBA -------------------------------

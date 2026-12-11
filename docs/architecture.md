@@ -73,25 +73,26 @@ No hay registro ni backend de identidad. La sesión sale de la wallet:
 
 | Rol          | Regla                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `empresa`    | Toda wallet arranca con este rol.                                                                                                   |
+| `empresa`    | Cualquier wallet. Abrir streams es permissionless.                                                                                  |
 | `admin`      | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. El rol es exclusivo: no se mezcla con empresa/trabajador. |
 | `trabajador` | La wallet es `recipient` de al menos una stream.                                                                                    |
 
 Precedencia (`rolesFor`):
 
-1. Se parte de `empresa` (y se suma `admin` si corresponde).
-2. Si la wallet es destinataria de alguna stream, se **quita `empresa`** y se
-   agrega `trabajador`.
-3. La UI abre el primer rol disponible; los roles se cambian con las solapas
-   **Admin / Empresa / Trabajador**.
+1. Si la wallet es admin, devuelve solo `admin`.
+2. Si no, parte de `empresa`; si es destinataria de alguna stream, agrega
+   `trabajador`.
+3. La UI muestra **Empresa** y **Trabajador** para wallets no admin. Abre
+   `trabajador` si `rolesFor` lo marca; si no, respeta la solapa recordada en
+   `localStorage` (`caudal:role:<pkh>`) o `empresa` por defecto.
 
 Consecuencias:
 
-- Un admin sin streams ni rol de trabajador arranca como **empresa**; para ver
-  el dashboard tiene que elegir la solapa **Admin**.
-- Un admin que además es trabajador arranca como **Admin** (el orden del `Set`
-  deja `admin` antes de `trabajador`).
-- Un trabajador no ve el formulario para abrir streams.
+- El admin siempre arranca en **Admin**, aunque sea destinatario de una stream.
+- Un trabajador arranca en **Trabajador**, pero puede cambiar a **Empresa**:
+  abrir streams es permissionless.
+- Sin streams en la cadena no hay evidencia para detectar trabajadores: manda
+  la solapa elegida, que se recuerda por wallet.
 
 ### Login
 

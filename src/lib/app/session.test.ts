@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKER_ADDRESS, WORKER_PKH } from "../../test/fixtures";
 import {
   listLocalAccounts,
+  preferredRole,
+  rememberRole,
   removeLocalAccount,
   rolesFor,
   saveLocalAccount,
@@ -41,6 +43,16 @@ describe("roles", () => {
     expect(rolesFor(session(["admin"]), [])).toEqual(["admin"]);
     expect(rolesFor(session(["admin"]), [WORKER_PKH])).toEqual(["admin"]);
     expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["admin"]);
+  });
+
+  it("recuerda el rol elegido por wallet y no persiste admin", () => {
+    expect(preferredRole(WORKER_PKH)).toBeNull();
+
+    rememberRole(WORKER_PKH, "trabajador");
+    expect(preferredRole(WORKER_PKH)).toBe("trabajador");
+
+    rememberRole(WORKER_PKH, "admin");
+    expect(preferredRole(WORKER_PKH)).toBe("trabajador");
   });
 
   it("acorta direcciones largas y deja las cortas", () => {

@@ -52,6 +52,8 @@ import {
   connectWallet,
   listLocalAccounts,
   listWallets,
+  preferredRole,
+  rememberRole,
   removeLocalAccount,
   rolesFor,
   saveLocalAccount,
@@ -217,10 +219,18 @@ function Shell(props: { alternateHref: string }) {
     () => (session ? rolesFor(session, recipients) : []),
     [session, recipients],
   );
-  const roleKey = roles.join(",");
+  // El admin es exclusivo. Para el resto, Empresa y Trabajador son vistas
+  // seleccionables: sin streams en la cadena no hay forma de saber cuál es cuál.
+  const isAdmin = roles.includes("admin");
+  const availableRoles = useMemo<Role[]>(
+    () => (isAdmin ? ["admin"] : ["empresa", "trabajador"]),
+    [isAdmin],
+  );
+  const roleKey = availableRoles.join(",");
 
-  // El rol no se adivina: hasta que la cadena responde no se sabe si la wallet
-  // también es trabajadora, así que no se muestra ningún panel.
+  // El rol no se adivina: hasta que la cadena responde no se muestra ningún
+  // panel. Si la wallet es destinataria de una stream arranca en Trabajador;
+  // si no, respeta la última solapa elegida (o Empresa por defecto).
   useEffect(() => {
     if (!session) {
       setRole(null);
@@ -228,8 +238,17 @@ function Shell(props: { alternateHref: string }) {
     }
     if (!store.loaded) return;
     const available = roleKey.split(",").filter(Boolean) as Role[];
-    if (available.length > 0 && (!role || !available.includes(role))) setRole(available[0]);
-  }, [session, store.loaded, roleKey, role]);
+    if (role && available.includes(role)) return;
+    const remembered = preferredRole(session.pkh);
+    const next: Role = isAdmin
+      ? "admin"
+      : roles.includes("trabajador")
+        ? "trabajador"
+        : remembered && available.includes(remembered)
+          ? remembered
+          : "empresa";
+    setRole(next);
+  }, [session, store.loaded, roleKey, roles, isAdmin, role]);
 
   const visible = useMemo(() => {
     if (!session || !role) return [];
@@ -273,6 +292,11 @@ function Shell(props: { alternateHref: string }) {
   const addAccount = (label: string, words: string, remember: boolean): void => {
     setAccounts(saveLocalAccount(label, words, remember));
     setLoginError(null);
+  };
+
+  const chooseRole = (next: Role): void => {
+    setRole(next);
+    if (session) rememberRole(session.pkh, next);
   };
 
   const editAccount = (id: string, label: string, words: string, remember: boolean): void => {
@@ -366,7 +390,7 @@ function Shell(props: { alternateHref: string }) {
             {t.header.detecting}
           </span>
         ) : (
-          roles.map((item) => {
+          availableRoles.map((item) => {
             const Icon =
               item === "admin" ? ShieldCheckIcon : item === "empresa" ? BuildingsIcon : UserIcon;
             const active = role === item;
@@ -374,7 +398,7 @@ function Shell(props: { alternateHref: string }) {
               <button
                 key={item}
                 type="button"
-                onClick={() => setRole(item)}
+                onClick={() => chooseRole(item)}
                 aria-current={active ? "page" : undefined}
                 className={
                   "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +

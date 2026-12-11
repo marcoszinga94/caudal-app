@@ -62,15 +62,20 @@ las cuentas no se pueden recuperar.
 
 La app deriva los permisos de la wallet y de la cadena:
 
-| Rol            | Quién lo ve                                 | Qué puede hacer                          |
-| -------------- | ------------------------------------------- | ---------------------------------------- |
-| **Empresa**    | Cualquier wallet, salvo que sea trabajadora | Abrir streams y cancelarlas              |
-| **Trabajador** | Wallet destinataria de alguna stream        | Ver y cobrar lo devengado                |
-| **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES`          | Ver el protocolo completo y el dashboard |
+| Rol            | Quién lo ve                                      | Qué puede hacer                          |
+| -------------- | ------------------------------------------------ | ---------------------------------------- |
+| **Empresa**    | Cualquier wallet                                 | Abrir streams y cancelarlas              |
+| **Trabajador** | Cualquier wallet; arranca acá si es destinataria | Ver y cobrar lo devengado                |
+| **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES`               | Ver el protocolo completo y el dashboard |
 
-Las solapas **Admin / Empresa / Trabajador** aparecen según el rol de la
-wallet. La app abre la primera disponible. Si la wallet es admin, **solo**
-aparece **Admin**: no se muestra el perfil de empresa ni el de trabajador.
+En wallets que no son admin se muestran las solapas **Empresa** y
+**Trabajador**. La app abre **Trabajador** si la wallet es destinataria de una
+stream; si no, respeta la última solapa que elegiste (o **Empresa** por
+defecto). Si la cadena todavía no tiene streams, la detección automática no
+puede saber el rol: elegí la solapa que corresponda y la app la recuerda.
+
+Si la wallet es admin, **solo** aparece **Admin**: no se muestra el perfil de
+empresa ni el de trabajador.
 
 ## 4. Empresa: abrir una stream
 
