@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Puerto propio para no reutilizar un dev server ajeno que ya use 4321.
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4322);
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
-    baseURL: "http://localhost:4321",
+    baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
   },
   projects: [
@@ -18,7 +21,7 @@ export default defineConfig({
   webServer: {
     // Astro se auto-fondea a background cuando detecta un agente; para que
     // Playwright pueda esperar el proceso, se fuerza el modo foreground.
-    command: "npm run dev -- --port 4321",
+    command: `npm run dev -- --port ${PORT}`,
     // Env determinista: los tests no dependen del `.env` local ni de preprod.
     env: {
       ASTRO_DEV_BACKGROUND: "1",
@@ -34,7 +37,7 @@ export default defineConfig({
       PUBLIC_ADMIN_ADDRESSES:
         "addr_test1qqpn9zjta4exledyz54y4rtrnt2yyqe8m74p4ufe2j6043mjh3tz4ce7rtlw5chykgt4h6qpw4llmvk44nsxq6uq87uq5ysw33",
     },
-    url: "http://localhost:4321",
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

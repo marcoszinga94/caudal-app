@@ -89,8 +89,8 @@ Archivo: `vitest.config.ts`.
 Config: `playwright.config.ts`.
 
 - Proyectos: **desktop** (Desktop Chrome) y **mobile** (Pixel 7, Chromium).
-- `baseURL`: `http://localhost:4321`.
-- `webServer`: `npm run dev -- --port 4321` con `ASTRO_DEV_BACKGROUND=1` y un
+- `baseURL`: `http://localhost:4322` (o `PLAYWRIGHT_PORT`).
+- `webServer`: `npm run dev -- --port 4322` con `ASTRO_DEV_BACKGROUND=1` y un
   env determinista (provider, Settings, tesorería, comisión, admin).
 - `reuseExistingServer: !CI`, retries 2 en CI, workers 2 en CI.
 - Trace en el primer retry.
