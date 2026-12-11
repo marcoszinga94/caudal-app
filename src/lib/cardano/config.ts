@@ -28,8 +28,6 @@ const providerKind = PROVIDERS.includes(rawProvider as ProviderKind)
 export const config = {
   network: NETWORK,
   provider: providerKind,
-  blockfrostKey: text("PUBLIC_BLOCKFROST_PROJECT_ID"),
-  demeterKey: text("PUBLIC_DEMETER_API_KEY"),
   koiosToken: text("PUBLIC_KOIOS_TOKEN"),
   koiosUrl: text("PUBLIC_KOIOS_URL", "/api/koios"),
   settingsPolicyId: text("PUBLIC_SETTINGS_POLICY_ID"),
@@ -57,11 +55,10 @@ export function treasuryPkh(): string {
 /** Qué falta para poder firmar y enviar transacciones reales. */
 export function missingConfig(): string[] {
   const missing: string[] = [];
-  if (config.provider === "blockfrost" && !config.blockfrostKey) {
-    missing.push("PUBLIC_BLOCKFROST_PROJECT_ID");
-  }
-  if (config.provider === "demeter" && !config.demeterKey) {
-    missing.push("PUBLIC_DEMETER_API_KEY");
+  // El cliente solo habla Koios. Blockfrost/Demeter exigen un proxy
+  // server-side para no exponer la key en el bundle.
+  if (config.provider !== "koios") {
+    missing.push("PUBLIC_PROVIDER (solo koios en el cliente)");
   }
   if (!config.settingsPolicyId) missing.push("PUBLIC_SETTINGS_POLICY_ID");
   if (!config.treasuryAddress) {

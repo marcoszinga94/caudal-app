@@ -11,8 +11,8 @@ dependencia principal. La auditoría completa está en
 
 | Fix | Estado |
 |---|---|
-| S-01 | Pendiente |
-| S-02 | Pendiente |
+| S-01 | **Hecho** |
+| S-02 | **Parcial** |
 | S-03 | Pendiente |
 | S-04 | **Hecho** |
 | S-05 | Pendiente |
@@ -42,21 +42,24 @@ no autorizado no se muestra; la comisión del dashboard coincide con la tesorer�
 
 ### 2. S-01 · Sacar claves de provider del bundle
 
-**Severidad:** Alta (condicional) · **Esfuerzo:** M · **Depende de:** provider.
+**Severidad:** Alta (condicional) · **Esfuerzo:** M · **Estado:** Hecho.
 
-Si se usa Blockfrost o Demeter, la API key viaja en el JavaScript público. Hay
-que mantener Koios sin key o mover el provider a un serverless/edge con la key
-como secreto. Si se usa una key, restringirla y rotarla.
+Se removió Blockfrost/Demeter del cliente: `getProvider` rechaza providers que no
+sean `koios`, `config` ya no lee las keys y `.env.example` no las incluye. Para
+usar esos providers hay que agregar un proxy server-side con la key como
+secreto.
 
 **Aceptación:** un build con Blockfrost/Demeter no contiene la key; el proxy
-funciona; `.env.example` advierte que `PUBLIC_*` es público.
+funciona; `.env.example` advierte que `PUBLIC_*` es público. **Cumplido.**
 
 ### 3. S-02 · Cerrar el proxy Koios
 
-**Severidad:** Alta · **Esfuerzo:** M · **Depende de:** hosting.
+**Severidad:** Alta · **Esfuerzo:** M · **Estado:** Parcial.
 
-`/api/koios/*` reenvía cualquier path/método a Koios. Permitir solo los endpoints
-que usa la app, agregar rate limit/WAF y cachear lecturas seguras.
+Se reemplazó el comodín por rewrites/redirects a los endpoints usados:
+`tip`, `epoch_params`, `address_info`, `address_txs`, `tx_info`, `tx_cbor`,
+`block_info`, `credential_utxos` y `submittx`. **Falta** rate limit/WAF y cache
+de lecturas seguras.
 
 **Aceptación:** endpoints fuera de la allowlist devuelven 404/405; hay límite de
 requests; la app sigue funcionando.

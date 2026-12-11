@@ -1,5 +1,4 @@
 import {
-  BlockfrostProvider,
   CachedFetcher,
   deserializeDatum,
   KoiosProvider,
@@ -51,25 +50,18 @@ function koiosBaseUrl(): string {
 export function getProvider(): ChainProvider {
   if (provider) return provider;
 
-  if (config.provider === "koios") {
-    // Koios público no necesita key. La URL es relativa para pasar por el proxy
-    // del host y evitar CORS; `PublicKoiosProvider` saca el header Authorization
-    // que Mesh agrega con `Bearer undefined`.
-    provider = new PublicKoiosProvider(koiosBaseUrl());
-  } else if (config.provider === "demeter") {
-    if (!config.demeterKey) {
-      throw new Error("Falta PUBLIC_DEMETER_API_KEY en el .env del frontend.");
-    }
-    provider = new BlockfrostProvider(
-      `https://${config.demeterKey}.cardano-preprod.blockfrost-m1.demeter.run/api/v0`,
+  if (config.provider !== "koios") {
+    // Una key de Blockfrost/Demeter en el navegador es pública. Para usarlas
+    // hace falta un proxy server-side (ver docs/security-audit.md, S-01).
+    throw new Error(
+      "Este frontend solo soporta Koios. Blockfrost/Demeter requieren un proxy server-side.",
     );
-  } else {
-    if (!config.blockfrostKey) {
-      throw new Error("Falta PUBLIC_BLOCKFROST_PROJECT_ID en el .env del frontend.");
-    }
-    provider = new BlockfrostProvider(config.blockfrostKey);
   }
 
+  // Koios público no necesita key. La URL es relativa para pasar por el proxy
+  // del host y evitar CORS; `PublicKoiosProvider` saca el header Authorization
+  // que Mesh agrega con `Bearer undefined`.
+  provider = new PublicKoiosProvider(koiosBaseUrl());
   return provider;
 }
 

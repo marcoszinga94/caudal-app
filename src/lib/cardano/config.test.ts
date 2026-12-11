@@ -49,21 +49,16 @@ describe("config", () => {
     expect(mod.missingConfig()).toContain("PUBLIC_TREASURY_ADDRESS (dirección inválida)");
   });
 
-  it("pide la key si el provider es blockfrost", async () => {
-    vi.resetModules();
-    vi.stubEnv("PUBLIC_PROVIDER", "blockfrost");
-    vi.stubEnv("PUBLIC_BLOCKFROST_PROJECT_ID", "");
-    const mod = await import("./config");
-    expect(mod.missingConfig()).toContain("PUBLIC_BLOCKFROST_PROJECT_ID");
-  });
-
-  it("pide la key si el provider es demeter", async () => {
-    vi.resetModules();
-    vi.stubEnv("PUBLIC_PROVIDER", "demeter");
-    vi.stubEnv("PUBLIC_DEMETER_API_KEY", "");
-    const mod = await import("./config");
-    expect(mod.missingConfig()).toContain("PUBLIC_DEMETER_API_KEY");
-  });
+  it.each(["blockfrost", "demeter"])(
+    "rechaza %s en el cliente (requiere proxy server-side)",
+    async (provider) => {
+      vi.resetModules();
+      vi.stubEnv("PUBLIC_PROVIDER", provider);
+      const mod = await import("./config");
+      expect(mod.missingConfig()).toContain("PUBLIC_PROVIDER (solo koios en el cliente)");
+      expect(mod.isChainReady()).toBe(false);
+    },
+  );
 
   it("parsea las direcciones admin separadas por coma", async () => {
     vi.resetModules();

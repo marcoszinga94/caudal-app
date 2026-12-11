@@ -2,10 +2,59 @@
   command = "npm run build"
   publish = "dist"
 
-# Proxy mismo-origen a Koios. Vercel lo configura en vercel.json.
+# Proxy mismo-origen a Koios, limitado a los endpoints que usa la app.
+# Vercel lo configura en vercel.json. El rate limit/WAF queda pendiente (S-02).
 [[redirects]]
-  from = "/api/koios/*"
-  to = "https://preprod.koios.rest/api/v1/:splat"
+  from = "/api/koios/tip"
+  to = "https://preprod.koios.rest/api/v1/tip"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/epoch_params"
+  to = "https://preprod.koios.rest/api/v1/epoch_params"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/address_info"
+  to = "https://preprod.koios.rest/api/v1/address_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/address_txs"
+  to = "https://preprod.koios.rest/api/v1/address_txs"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/tx_info"
+  to = "https://preprod.koios.rest/api/v1/tx_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/tx_cbor"
+  to = "https://preprod.koios.rest/api/v1/tx_cbor"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/block_info"
+  to = "https://preprod.koios.rest/api/v1/block_info"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/credential_utxos"
+  to = "https://preprod.koios.rest/api/v1/credential_utxos"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/koios/submittx"
+  to = "https://preprod.koios.rest/api/v1/submittx"
   status = 200
   force = true
 

@@ -40,7 +40,7 @@ off-chain viven en el proyecto principal.
 | Web | Astro 7 + React 19 + Tailwind CSS 4 |
 | Cardano | Mesh SDK 2 (`@meshsdk/core`, `@meshsdk/core-cst`) |
 | Contrato | Aiken (blueprint CIP-57 embebido) |
-| Provider | Koios público vía proxy mismo-origen; Blockfrost o Demeter opcionales |
+| Provider | Koios público vía proxy mismo-origen; Blockfrost/Demeter requieren proxy server-side |
 | Vault opcional | Supabase Auth + Postgres con RLS; cifrado en el navegador |
 | Tests | Vitest 5 + Testing Library; Playwright 1.66 |
 | Deploy | Vercel (también Netlify o cualquier host estático) |
@@ -84,7 +84,7 @@ Resumen:
 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
-| `PUBLIC_PROVIDER` | No (`koios`) | `koios`, `blockfrost` o `demeter` |
+| `PUBLIC_PROVIDER` | No (`koios`) | Solo `koios` en el cliente; otros providers requieren proxy |
 | `PUBLIC_KOIOS_URL` | No (`/api/koios`) | Proxy mismo-origen a Koios |
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | Policy del NFT de Settings |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`) | Asset name **legible** del NFT; la app lo pasa a hex |

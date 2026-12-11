@@ -17,11 +17,18 @@ directa de fondos:
 
 1. La creación es permissionless: se puede esquivar la comisión y “spoofear” una
    empresa en el dashboard.
-2. Si se habilitan Blockfrost o Demeter, la API key queda en el bundle público.
-3. El proxy de Koios es un relay abierto sin allowlist ni rate limit.
-4. El CI no fija permisos mínimos ni credenciales no persistidas.
+2. El soporte de Blockfrost/Demeter en el cliente exponía la key en el bundle;
+   **mitigado** al removerlo (S-01).
+3. El proxy de Koios ya tiene allowlist de endpoints; falta rate limit/WAF
+   (S-02 parcial).
+4. El CI no fijaba permisos mínimos ni credenciales no persistidas; **mitigado**
+   (S-04).
 5. Las seeds de prueba locales están en texto plano y la passphrase del vault no
    tiene política de fortaleza.
+
+> Estado de remediación: S-01 y S-04 mitigados; S-02 parcial (allowlist, falta
+> rate limit). El resto sigue pendiente; el orden está en
+> [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -79,8 +86,8 @@ proveedor comprometido y atacante de red.
 
 | ID | Severidad | Área | Hallazgo |
 |---|---|---|---|
-| S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle del navegador. |
-| S-02 | **Alta** | Red | Proxy Koios abierto, sin allowlist ni rate limit. |
+| S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
+| S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
 | S-04 | **Alta/Media** | CI | Token persistido, permisos amplios y acciones sin pin. |
 | S-05 | **Alta/Media** | Seeds | Cuentas locales en texto plano y passphrase sin política. |
@@ -97,24 +104,28 @@ proveedor comprometido y atacante de red.
 
 ### S-01 — Claves de provider en el bundle
 
-**Descripción.** La app soporta Koios, Blockfrost y Demeter. Las credenciales de
-Blockfrost/Demeter se leen de variables `PUBLIC_*`, que Vite/Astro embeben en el
-JavaScript del navegador. Si se habilita uno de esos providers, la key es
-extraíble por cualquier visitante.
+**Estado: mitigado.** Se removió el soporte de Blockfrost/Demeter del cliente.
+`getProvider` rechaza cualquier provider que no sea `koios`, las keys ya no se
+leen de `config` y `.env.example` no las incluye. Para usar esos providers hay
+que hacerlo desde un proxy server-side.
 
-**Evidencia.**
+**Descripción original.** Las credenciales de Blockfrost/Demeter se leían de
+variables `PUBLIC_*`, que Vite/Astro embeben en el JavaScript del navegador. Si
+se habilitaba uno de esos providers, la key era extraíble por cualquier
+visitante.
 
-- `src/lib/cardano/config.ts:31-32` lee `PUBLIC_BLOCKFROST_PROJECT_ID` y
+**Evidencia original.**
+
+- `src/lib/cardano/config.ts:31-32` leía `PUBLIC_BLOCKFROST_PROJECT_ID` y
   `PUBLIC_DEMETER_API_KEY`.
-- `src/lib/cardano/chain.ts:47-70` construye el provider en el cliente.
-- El bundle actual usa Koios y las keys están vacías; no hay exposición hoy.
-- Si se configuran, quedan en `dist/_astro/*.js` como cualquier `PUBLIC_*`.
+- `src/lib/cardano/chain.ts:47-70` construía el provider en el cliente.
+- Si se configuraban, quedaban en `dist/_astro/*.js` como cualquier `PUBLIC_*`.
 
 **Impacto.** Abuso de cuota/facturación, agotamiento de rate limits y acceso a
 la cuenta del provider. No permite firmar por el usuario ni tocar el contrato.
 
-**Probabilidad.** Baja hoy (Koios); alta si alguien habilita Blockfrost/Demeter
-siguiendo `.env.example` sin advertir que la key es pública.
+**Probabilidad.** Baja: el cliente rechaza providers distintos de Koios. El
+riesgo reaparece si se reintroduce el soporte sin un proxy server-side.
 
 **Fix.** No usar claves de provider en un frontend público. Opciones:
 
@@ -123,25 +134,33 @@ siguiendo `.env.example` sin advertir que la key es pública.
 3. Si se usa una key, restringirla por IP/dominio, rotarla y monitorear.
 
 **Aceptación.** Un build con Blockfrost/Demeter no contiene la key; el proxy
-funciona; `.env.example` advierte que `PUBLIC_*` es público.
+funciona; `.env.example` advierte que `PUBLIC_*` es público. **Cumplido:** el
+cliente solo acepta Koios y no hay keys de provider en el bundle.
 
 ---
 
 ### S-02 — Proxy Koios abierto
 
-**Descripción.** `/api/koios/*` se reescribe a la API pública de Koios sin
-allowlist, autenticación ni rate limit. Cualquiera puede usar el dominio como
+**Estado: parcial.** Se reemplazó el comodín `/api/koios/:path*` por rewrites y
+redirects específicos para los endpoints que usa la app (`tip`, `epoch_params`,
+`address_info`, `address_txs`, `tx_info`, `tx_cbor`, `block_info`,
+`credential_utxos`, `submittx`). Falta rate limit/WAF.
+
+**Descripción original.** `/api/koios/*` se reescribía a la API pública de Koios
+sin allowlist, autenticación ni rate limit. Cualquiera podía usar el dominio como
 relay gratuito.
 
-**Evidencia.**
+**Evidencia original.**
 
 - `vercel.json:3-8`: `source: "/api/koios/:path*"` → `https://preprod.koios.rest/api/v1/:path*`.
 - `netlify.toml:6-10`: redirect equivalente con `force = true`.
-- No hay middleware, WAF, límite de requests ni lista de endpoints.
+- No había middleware, WAF, límite de requests ni lista de endpoints.
 
 **Impacto.** Abuso de rate limits compartidos, degradación del servicio para los
 usuarios reales, posibilidad de que Koios bloquee el dominio/IP y consumo de
-recursos. No expone datos privados (Koios es público).
+recursos. No expone datos privados (Koios es público). La allowlist reduce la
+superficie, pero sin rate limit el abuso de los endpoints permitidos sigue
+siendo posible.
 
 **Probabilidad.** Alta: es trivial de abusar con `curl`.
 
@@ -151,7 +170,8 @@ IP, cache de lecturas seguras y, si se usa un provider con key, mover la key a
 un serverless/edge. Evaluar WAF de Vercel/Netlify.
 
 **Aceptación.** Endpoints fuera de la allowlist devuelven 404/405; hay límite de
-requests; la app sigue funcionando; se monitorea el uso anómalo.
+requests; la app sigue funcionando; se monitorea el uso anómalo. **Parcial:** la
+allowlist está; el rate limit/WAF sigue pendiente.
 
 ---
 

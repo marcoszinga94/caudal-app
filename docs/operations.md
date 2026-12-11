@@ -47,9 +47,7 @@ no alcanza: hay que redeployar.
 
 | Variable | Obligatoria | Default | Descripción |
 |---|---|---|---|
-| `PUBLIC_PROVIDER` | No | `koios` | `koios`, `blockfrost` o `demeter`. |
-| `PUBLIC_BLOCKFROST_PROJECT_ID` | Si `provider=blockfrost` | — | Project ID de Blockfrost. |
-| `PUBLIC_DEMETER_API_KEY` | Si `provider=demeter` | — | API key de Demeter. |
+| `PUBLIC_PROVIDER` | No | `koios` | Solo `koios` en el cliente. Blockfrost/Demeter requieren proxy server-side. |
 | `PUBLIC_KOIOS_URL` | No | `/api/koios` | URL absoluta o path del proxy. |
 | `PUBLIC_KOIOS_TOKEN` | No | — | Reservada: el provider público actual **no** la usa. |
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
@@ -94,24 +92,19 @@ directo. La app usa un proxy **mismo-origen**:
 `PublicKoiosProvider` extiende `KoiosProvider` y elimina el header
 `Authorization: Bearer undefined` que Mesh agrega con el constructor de URL.
 
+El proxy está limitado a los endpoints que usa la app: `tip`, `epoch_params`,
+`address_info`, `address_txs`, `tx_info`, `tx_cbor`, `block_info`,
+`credential_utxos` y `submittx`. Falta agregar rate limit/WAF (S-02).
+
 ### Blockfrost / Demeter
 
-```env
-PUBLIC_PROVIDER=blockfrost
-PUBLIC_BLOCKFROST_PROJECT_ID=preprod...
-```
-
-```env
-PUBLIC_PROVIDER=demeter
-PUBLIC_DEMETER_API_KEY=...
-```
-
-En ambos casos no hace falta el proxy. La app usa `BlockfrostProvider` con la
-URL de preprod correspondiente.
+El cliente **no** soporta Blockfrost ni Demeter: sus API keys quedarían en el
+bundle público. Para usarlos hay que mover el provider a un proxy server-side
+(ver `docs/security-audit.md`, S-01). Si `PUBLIC_PROVIDER` no es `koios`, la app
+muestra configuración faltante y deshabilita las acciones.
 
 `PUBLIC_KOIOS_TOKEN` está en `config` pero no se aplica al provider público; para
-rate limits conviene Blockfrost/Demeter o un Koios con token propio (requiere
-cambio de código).
+rate limits conviene un proxy con token propio (requiere cambio de código).
 
 ## 5. Supabase (opcional)
 
@@ -239,7 +232,7 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 | “Falta configurar la app” | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar. |
 | Koios 403 | Header `Authorization` con token undefined | El provider lo elimina; revisar URL/proxy. |
 | CORS en host propio | Falta proxy `/api/koios` | Configurar rewrite/redirect. |
-| 429 / “red saturada” | Rate limit de Koios | Esperar, bajar frecuencia o usar Blockfrost/Demeter. |
+| 429 / “red saturada” | Rate limit de Koios | Esperar, bajar frecuencia o usar un proxy con Blockfrost/Demeter. |
 | “La wallet está en mainnet” | Wallet en red incorrecta | Cambiar a preprod. |
 | “No UTxOs” / sin colateral | Wallet vacía o un solo UTxO | Fondear; la app separa 5 ADA si hay ~8. |
 | “No pudimos preparar la wallet” | El split no se incluyó a tiempo | Esperar y reintentar. |

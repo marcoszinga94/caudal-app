@@ -24,7 +24,7 @@
 | **ExUnits** | Presupuesto de memoria/pasos para ejecutar un script. |
 | **Validity range** | Ventana de slots en la que una tx es válida; el contrato usa el lower bound como “ahora”. |
 | **CIP-30** | API estándar de wallets Cardano en el navegador. |
-| **Provider** | Servicio que lee/escribe la cadena (Koios, Blockfrost, Demeter). |
+| **Provider** | Servicio que lee/escribe la cadena. El cliente usa Koios; Blockfrost/Demeter requieren proxy. |
 | **Koios** | Provider público usado por defecto, detrás de un proxy mismo-origen. |
 | **Blueprint / CIP-57** | Representación compilada del contrato que la app usa para derivar el script. |
 | **Vault** | Cuentas de prueba cifradas en Supabase (opcional). |
