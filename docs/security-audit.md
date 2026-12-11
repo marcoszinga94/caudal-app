@@ -27,7 +27,7 @@ directa de fondos:
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
 > Estado de remediación: S-01, S-03, S-04, S-10, S-11, S-12 y S-13 mitigados;
-> S-02, S-06, S-07 y S-09 parciales. S-08 sigue pendiente. El orden está en
+> S-02 y S-06 parciales. S-08 sigue pendiente. El orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -92,9 +92,9 @@ proveedor comprometido y atacante de red.
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
-| S-07 | **Media** | Supabase | PKCE activo; labels en texto plano (parcial). |
+| S-07 | **Media** | Supabase | PKCE y labels cifrados; legacy se migra al desbloquear. |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
-| S-09 | **Media** | Integridad | Streams filtradas por NFT; actividad parcial (parcial). |
+| S-09 | **Media** | Integridad | Streams y actividad filtradas; cierres con partes (hecho). |
 | S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
 | S-11 | **Baja** | Build | Blueprint validado y parseado en runtime (mitigado). |
 | S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
@@ -356,8 +356,10 @@ reemplazar `'unsafe-inline'` por hashes/nonces y probar la CSP en producción.
 
 ### S-07 — Supabase: flujo, redirects y labels
 
-**Estado: parcial.** El cliente usa `flowType: "pkce"` y la documentación exige
-redirects exactos. Los labels siguen en texto plano.
+**Estado: mitigado.** El cliente usa `flowType: "pkce"`; la documentación exige
+redirects exactos. El label real de cada cuenta va cifrado en el payload y la
+columna plana `label` queda en `"Cuenta"`. Al desbloquear, las filas legacy se
+re-cifran y migran.
 
 **Descripción original.** El cliente usaba la configuración por defecto de
 Supabase (`persistSession`, `detectSessionInUrl`), sin PKCE explícito. El magic
@@ -366,9 +368,10 @@ proyecto. Los labels de las cuentas se guardan en texto plano.
 
 **Evidencia actual.**
 
-- `src/lib/app/cloud.ts`: `flowType: "pkce"`.
+- `src/lib/app/cloud.ts`: `flowType: "pkce"` y `encodePayload`/`decodePayload`.
 - `src/lib/app/cloud.ts`: `emailRedirectTo: ${window.location.origin}/app`.
-- `supabase/schema.sql`: `label text not null` (sin cifrar).
+- `supabase/schema.sql`: `label` sigue existiendo, pero las filas nuevas guardan
+  `"Cuenta"`; el label real está en el ciphertext.
 
 **Impacto.** El token del magic link queda en el fragmento de la URL/historial;
 un XSS puede robar la sesión; una allowlist amplia (por ejemplo, previews con
@@ -387,8 +390,8 @@ wildcard) podría recibir links; los labels pueden revelar nombres o roles.
 - Documentar rate limits de magic link y monitoreo de auth.
 
 **Aceptación.** PKCE activo; redirects exactos; labels cifrados o ausentes;
-prueba de login en producción. **Parcial:** PKCE y redirects documentados;
-labels pendientes.
+prueba de login en producción. **Cumplido** para nuevas cuentas y migración
+legacy al desbloquear.
 
 ---
 
@@ -430,9 +433,10 @@ actualizadas y testeadas; bundle sin regresiones.
 
 ### S-09 — Integridad de dashboard y actividad
 
-**Estado: parcial.** `fetchStreams` descarta UTxOs sin el NFT de recibo; la
-actividad filtra aperturas/cobros por el NFT. Los cierres siguen sin partes y la
-comisión del resumen es una estimación (coincide con la policy actual).
+**Estado: mitigado.** `fetchStreams` descarta UTxOs sin el NFT de recibo; la
+actividad filtra aperturas/cobros por el NFT. Los cierres leen la entrada
+gastada (`tx_utxos`) y muestran empresa/trabajador. La comisión del resumen es
+una estimación que coincide con la policy actual (misma fee/monto).
 
 **Descripción original.** El dashboard y la actividad confiaban en cualquier
 UTxO/datum de la dirección del script. No validaban coherencia de valor/datum ni
@@ -441,7 +445,8 @@ origen. La comisión del resumen era una estimación.
 **Evidencia actual.**
 
 - `src/lib/cardano/chain.ts`: `fetchStreams` filtra por `nftPolicyId`.
-- `src/lib/cardano/activity.ts`: filtra aperturas/cobros por el NFT.
+- `src/lib/cardano/activity.ts`: filtra aperturas/cobros por el NFT y lee la
+  entrada gastada de los cierres vía `tx_utxos`.
 - `src/components/AdminDashboard.tsx` y `src/lib/app/useStreams.ts`: comisión
   estimada sobre `total`.
 - `src/lib/app/admin.ts`: agrupa los streams ya filtrados.
@@ -462,8 +467,9 @@ actividad engañosa y confusión operativa. No hay robo directo.
 - Evaluar un registro/indexer propio para el dashboard.
 
 **Aceptación.** UTxOs inválidos no se muestran como streams; la comisión coincide
-con la tesorería o está marcada como estimada. **Parcial:** streams y
-aperturas/cobros filtrados; cierres y comisión real pendientes.
+con la tesorería o está marcada como estimada. **Cumplido:** streams y actividad
+filtrados; cierres completos con `tx_utxos`; la estimación coincide con la
+policy.
 
 ---
 

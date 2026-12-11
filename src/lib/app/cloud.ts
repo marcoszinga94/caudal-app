@@ -37,6 +37,29 @@ function normalizeWords(mnemonic: string): string {
 type VaultRow = { salt: string; verifier: string; verifier_iv: string };
 type AccountRow = { id: string; label: string; ciphertext: string; iv: string };
 
+const DEFAULT_LABEL = "Cuenta";
+
+type AccountPayload = { label: string; words: string };
+
+const encodePayload = (label: string, words: string): string =>
+  JSON.stringify({ label, words } satisfies AccountPayload);
+
+/** Nuevos rows guardan `{label, words}`; los viejos, solo la frase. */
+const decodePayload = (plaintext: string, fallbackLabel: string): AccountPayload => {
+  try {
+    const parsed: unknown = JSON.parse(plaintext);
+    if (parsed && typeof parsed === "object") {
+      const payload = parsed as Record<string, unknown>;
+      if (typeof payload.label === "string" && typeof payload.words === "string") {
+        return { label: payload.label, words: payload.words };
+      }
+    }
+  } catch {
+    // Frase semilla legacy guardada como texto plano.
+  }
+  return { label: fallbackLabel, words: plaintext };
+};
+
 export type CloudStatus = "disabled" | "signedOut" | "locked" | "unlocked";
 
 export function useCloudVault() {
@@ -116,11 +139,28 @@ export function useCloudVault() {
       .order("created_at", { ascending: true });
     if (rowsError) throw rowsError;
     return Promise.all(
-      ((data ?? []) as AccountRow[]).map(async (row) => ({
-        id: row.id,
-        label: row.label,
-        words: await decrypt(derived, row.ciphertext, row.iv),
-      })),
+      ((data ?? []) as AccountRow[]).map(async (row) => {
+        const plaintext = await decrypt(derived, row.ciphertext, row.iv);
+        const payload = decodePayload(plaintext, row.label);
+
+        // Migra los labels legacy que estaban en la columna plana.
+        if (payload.words === plaintext) {
+          try {
+            const { ciphertext, iv } = await encrypt(
+              derived,
+              encodePayload(payload.label, payload.words),
+            );
+            await supabase()
+              .from("vault_accounts")
+              .update({ label: DEFAULT_LABEL, ciphertext, iv })
+              .eq("id", row.id);
+          } catch {
+            // Si falla la migración, la cuenta se sigue leyendo.
+          }
+        }
+
+        return { id: row.id, label: payload.label, words: payload.words };
+      }),
     );
   }, []);
 
@@ -182,20 +222,22 @@ export function useCloudVault() {
       setError(null);
       try {
         const normalized = normalizeWords(words);
-        const { ciphertext, iv } = await encrypt(key, normalized);
+        const nextLabel = label.trim() || DEFAULT_LABEL;
+        const { ciphertext, iv } = await encrypt(key, encodePayload(nextLabel, normalized));
         const { data, error: insertError } = await supabase()
           .from("vault_accounts")
           .insert({
             user_id: session.user.id,
-            label: label.trim() || "Cuenta",
+            // La columna plana queda genérica; el label real va cifrado.
+            label: DEFAULT_LABEL,
             ciphertext,
             iv,
           })
-          .select("id, label")
+          .select("id")
           .single();
         if (insertError) throw insertError;
-        const row = data as { id: string; label: string };
-        setAccounts((prev) => [...prev, { id: row.id, label: row.label, words: normalized }]);
+        const row = data as { id: string };
+        setAccounts((prev) => [...prev, { id: row.id, label: nextLabel, words: normalized }]);
         return true;
       } catch (err) {
         setError(friendlyError(err));
@@ -211,11 +253,11 @@ export function useCloudVault() {
       setError(null);
       try {
         const normalized = normalizeWords(words);
-        const { ciphertext, iv } = await encrypt(key, normalized);
-        const nextLabel = label.trim() || "Cuenta";
+        const nextLabel = label.trim() || DEFAULT_LABEL;
+        const { ciphertext, iv } = await encrypt(key, encodePayload(nextLabel, normalized));
         const { error: updateError } = await supabase()
           .from("vault_accounts")
-          .update({ label: nextLabel, ciphertext, iv })
+          .update({ label: DEFAULT_LABEL, ciphertext, iv })
           .eq("id", id);
         if (updateError) throw updateError;
         setAccounts((prev) =>
@@ -249,20 +291,26 @@ export function useCloudVault() {
       setError(null);
       try {
         for (const account of local) {
-          const { ciphertext, iv } = await encrypt(key, account.words);
+          const { ciphertext, iv } = await encrypt(
+            key,
+            encodePayload(account.label, account.words),
+          );
           const { data, error: insertError } = await supabase()
             .from("vault_accounts")
             .insert({
               user_id: session.user.id,
-              label: account.label,
+              label: DEFAULT_LABEL,
               ciphertext,
               iv,
             })
-            .select("id, label")
+            .select("id")
             .single();
           if (insertError) throw insertError;
-          const row = data as { id: string; label: string };
-          setAccounts((prev) => [...prev, { id: row.id, label: row.label, words: account.words }]);
+          const row = data as { id: string };
+          setAccounts((prev) => [
+            ...prev,
+            { id: row.id, label: account.label, words: account.words },
+          ]);
         }
         return true;
       } catch (err) {

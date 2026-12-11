@@ -264,6 +264,9 @@ describe("useCloudVault", () => {
 
     expect(result.current.status).toBe("unlocked");
     expect(result.current.accounts).toEqual([{ id: "a1", label: "Empresa", words: WORDS }]);
+    // El label legacy se migra a la columna cifrada.
+    expect(fake.state.accounts[0].label).toBe("Cuenta");
+    expect(fake.state.accounts[0].ciphertext).toContain('"label":"Empresa"');
   });
 
   it("rechaza una passphrase incorrecta", async () => {
@@ -297,6 +300,8 @@ describe("useCloudVault", () => {
     });
     expect(result.current.accounts).toHaveLength(1);
     expect(result.current.accounts[0].label).toBe("Admin");
+    expect(fake.state.accounts[0].label).toBe("Cuenta");
+    expect(fake.state.accounts[0].ciphertext).toContain('"label":"Admin"');
 
     await act(async () => {
       await expect(result.current.edit("acc-1", "Trabajador", WORDS)).resolves.toBe(true);

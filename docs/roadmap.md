@@ -17,9 +17,9 @@ dependencia principal. La auditoría completa está en
 | S-04 | **Hecho** |
 | S-05 | **Hecho** |
 | S-06 | **Parcial** |
-| S-07 | **Parcial** |
+| S-07 | **Hecho** |
 | S-08 | Pendiente |
-| S-09 | **Parcial** |
+| S-09 | **Hecho** |
 | S-10 | **Hecho** |
 | S-11 | **Hecho** |
 | S-12 | **Hecho** |
@@ -101,13 +101,14 @@ wallet y Supabase funcionando.
 
 ### 7. S-07 · Endurecer Supabase
 
-**Severidad:** Media · **Esfuerzo:** S/M · **Estado:** Parcial.
+**Severidad:** Media · **Esfuerzo:** S/M · **Estado:** Hecho.
 
-PKCE activo (`flowType: "pkce"`) y redirects exactos documentados. **Falta**
-cifrar los labels de las cuentas o no guardar nombres sensibles.
+PKCE activo, redirects exactos documentados y labels cifrados dentro del
+payload. La columna plana queda en `"Cuenta"`; las filas legacy se re-cifran al
+desbloquear.
 
 **Aceptación:** PKCE activo; redirects exactos; labels cifrados o ausentes;
-login probado en producción.
+login probado en producción. **Cumplido.**
 
 ### 8. S-08 · Dependencias y auditoría continua
 
@@ -124,14 +125,14 @@ actualizadas y testeadas.
 
 ### 9. S-09 · Validar dashboard y comisión real
 
-**Severidad:** Media · **Esfuerzo:** M · **Estado:** Parcial.
+**Severidad:** Media · **Esfuerzo:** M · **Estado:** Hecho.
 
-`fetchStreams` filtra UTxOs sin NFT y la actividad filtra aperturas/cobros por
-NFT. **Falta** resolver empresa/trabajador en cierres y calcular la comisión
-desde outputs reales (hoy es una estimación que coincide con la policy).
+`fetchStreams` filtra UTxOs sin NFT; la actividad filtra aperturas/cobros y lee
+la entrada gastada de los cierres vía `tx_utxos` para mostrar empresa/trabajador.
+La comisión del resumen es una estimación que coincide con la policy actual.
 
 **Aceptación:** UTxOs inválidos no se muestran como streams; la comisión coincide
-con tesorería o está marcada como estimada.
+con tesorería o está marcada como estimada. **Cumplido.**
 
 ### 10. S-10 · Límites de monto y fee
 

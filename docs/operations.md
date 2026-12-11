@@ -92,8 +92,9 @@ directo. La app usa un proxy **mismo-origen**:
 `Authorization: Bearer undefined` que Mesh agrega con el constructor de URL.
 
 El proxy está limitado a los endpoints que usa la app: `tip`, `epoch_params`,
-`address_info`, `address_txs`, `tx_info`, `tx_cbor`, `block_info`,
-`credential_utxos` y `submittx`. Falta agregar rate limit/WAF (S-02).
+`address_info`, `address_txs`, `tx_info`, `tx_cbor`, `tx_utxos`, `block_info`,
+`credential_utxos` y `submittx`. `tx_utxos` se usa para leer la entrada gastada
+en los cierres de la actividad. Falta agregar rate limit/WAF (S-02).
 
 ### Blockfrost / Demeter
 

@@ -35,6 +35,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/koios/tx_utxos"
+  to = "https://preprod.koios.rest/api/v1/tx_utxos"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/koios/tx_cbor"
   to = "https://preprod.koios.rest/api/v1/tx_cbor"
   status = 200

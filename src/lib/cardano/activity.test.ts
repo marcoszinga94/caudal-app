@@ -22,6 +22,7 @@ vi.mock("./chain", async (importOriginal) => ({
 }));
 
 import { ACTIVITY_MAX, fetchProtocolActivity } from "./activity";
+import { streamReceipt } from "./receipt";
 
 const utxo = (
   seed: string,
@@ -69,6 +70,7 @@ const provider = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
   mocks.getProvider.mockReturnValue(provider);
   provider.fetchAddressTxs.mockResolvedValue([tx("tx-create"), tx("tx-claim"), tx("tx-cancel")]);
   provider.fetchUTxOs.mockImplementation(async (hash: string) => {
@@ -120,6 +122,47 @@ describe("fetchProtocolActivity", () => {
       action: "cancel",
       sender: "",
       recipient: "",
+      remaining: 0,
+    });
+  });
+
+  it("completa un cierre con la entrada gastada", async () => {
+    provider.fetchAddressTxs.mockResolvedValue([tx("tx-cancel")]);
+    provider.fetchUTxOs.mockResolvedValue([
+      utxo("ee", WORKER_ADDRESS, undefined, 50_000_000),
+    ]);
+    const datum = scriptDatum(50_000_000);
+    const receipt = streamReceipt(makeStream({ withdrawn: 50_000_000 }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => [
+          {
+            tx_hash: "tx-cancel",
+            inputs: [
+              {
+                payment_addr: { bech32: SCRIPT_ADDRESS },
+                value: "100000000",
+                asset_list: [
+                  { policy_id: NFT_POLICY_ID, asset_name: receipt, quantity: "1" },
+                ],
+                inline_datum: { bytes: datum },
+              },
+            ],
+          },
+        ],
+      })),
+    );
+
+    const events = await fetchProtocolActivity(SCRIPT_ADDRESS, NFT_POLICY_ID, 10);
+    expect(events[0]).toMatchObject({
+      txHash: "tx-cancel",
+      action: "cancel",
+      sender: COMPANY_PKH,
+      recipient: WORKER_PKH,
+      total: 100_000_000,
+      withdrawn: 50_000_000,
       remaining: 0,
     });
   });

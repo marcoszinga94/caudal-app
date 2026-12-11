@@ -151,10 +151,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 90,8 % | 60 % |
-| Branches | 76,3 % | 50 % |
-| Functions | 95,7 % | 60 % |
-| Lines | 94,8 % | 60 % |
+| Statements | 90,5 % | 60 % |
+| Branches | 74,4 % | 50 % |
+| Functions | 95,8 % | 60 % |
+| Lines | 94,6 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

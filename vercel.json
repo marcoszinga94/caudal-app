@@ -36,6 +36,10 @@
     {
       "source": "/api/koios/submittx",
       "destination": "https://preprod.koios.rest/api/v1/submittx"
+    },
+    {
+      "source": "/api/koios/tx_utxos",
+      "destination": "https://preprod.koios.rest/api/v1/tx_utxos"
     }
   ],
   "headers": [

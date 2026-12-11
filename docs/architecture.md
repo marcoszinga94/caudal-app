@@ -221,11 +221,11 @@ La última siempre es válida, aunque no tenga stake key.
   activas, trabajadores, total, cobrado y rango de fechas.
 - **Trabajadores por empresa:** agrupa por `recipient` dentro de cada empresa.
 - **Actividad:** lee `address_txs` de la dirección del script y, por cada tx,
-  `tx_info` con outputs. Filtra aperturas/cobros por el NFT de recibo y
-  clasifica:
+  `tx_info` con outputs. Filtra aperturas/cobros por el NFT de recibo; para los
+  cierres lee la entrada gastada con `tx_utxos`. Clasifica:
   - output al script con `withdrawn = 0` → **Apertura**;
   - output al script con `withdrawn > 0` → **Cobro**;
-  - sin output al script → **Cierre**.
+  - sin output al script → **Cierre** (con empresa/trabajador del input).
 - **Alias:** `caudal:aliases` en `localStorage`; se aplican por PKH en todas las
   vistas.
 - La actividad se carga solo al abrir la solapa; páginas de 25, máximo 100.
