@@ -584,7 +584,7 @@ body::after {
   --lift: calc(var(--hero-progress, 0) * 26px);
   transform:
     perspective(1200px)
-    translate3d(0, calc(var(--hero-progress, 0) * 80px), 0)
+    translate3d(0, calc(var(--hero-progress, 0) * 56px), 0)
     rotateX(calc(var(--hero-progress, 0) * -2deg))
     rotateY(calc(var(--hero-progress, 0) * 3deg))
     scale(calc(1 + var(--hero-progress, 0) * 0.04));
