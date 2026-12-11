@@ -40,6 +40,26 @@ describe("friendlyError", () => {
       "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
     ],
     [
+      "Invalid login credentials",
+      "Email o contraseña incorrectos. Revisalos e intentá de nuevo.",
+    ],
+    [
+      "User already registered",
+      "Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.",
+    ],
+    [
+      "Password should be at least 6 characters",
+      "La contraseña de la cuenta es demasiado corta. Usá al menos 6 caracteres.",
+    ],
+    [
+      "Email not confirmed",
+      "Confirmá tu email antes de entrar. Revisá tu casilla.",
+    ],
+    [
+      "Unable to validate email address: invalid format",
+      "Ese email no parece válido. Revisalo e intentá de nuevo.",
+    ],
+    [
       "Email link is invalid or has expired",
       "El link de acceso no es válido o expiró. Pedí uno nuevo.",
     ],

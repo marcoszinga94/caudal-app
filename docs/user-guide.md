@@ -39,11 +39,15 @@ salí y volvé a conectar.
 
 Si el proyecto tiene Supabase configurado:
 
-1. Ingresá tu email y pedí el **link de acceso**.
-2. Abrí el link en el mismo dispositivo.
-3. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
-   después se pide para desbloquearlo.
-4. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
+1. **Iniciar sesión** es el modo por defecto: email + contraseña de la cuenta.
+2. Si todavía no tenés cuenta, **Crear cuenta** con email y contraseña (mínimo 6
+   caracteres). Supabase puede pedirte confirmar el mail antes de entrar.
+3. **Link de email** sigue disponible: te llega un mail y abrís el link en el
+   mismo dispositivo.
+4. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
+   después se pide para desbloquearlo. Es distinta de la contraseña de la
+   cuenta.
+5. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
    locales.
 
 El servidor guarda solo ciphertext; la passphrase nunca se envía. Si se olvida,

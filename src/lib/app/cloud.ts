@@ -9,6 +9,8 @@ import { decrypt, deriveKey, encrypt, newSalt, VAULT_CHECK } from "./vault-crypt
 // descifra después de bajar: el servidor nunca ve frases ni passphrases.
 
 export const MIN_PASSPHRASE = 12;
+/** Mínimo por defecto de Supabase para contraseñas de cuenta. */
+export const MIN_ACCOUNT_PASSWORD = 6;
 
 const url = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined)?.trim();
 const anonKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
@@ -62,6 +64,9 @@ const decodePayload = (plaintext: string, fallbackLabel: string): AccountPayload
 
 export type CloudStatus = "disabled" | "signedOut" | "locked" | "unlocked";
 
+/** `confirmEmail`: Supabase exige confirmar el mail antes de abrir sesión. */
+export type SignUpOutcome = "signedIn" | "confirmEmail" | "error";
+
 export function useCloudVault() {
   const [session, setSession] = useState<Session | null>(null);
   const [key, setKey] = useState<CryptoKey | null>(null);
@@ -96,6 +101,48 @@ export function useCloudVault() {
       : key
         ? "unlocked"
         : "locked";
+
+  const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: authError } = await supabase().auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (authError) throw authError;
+      return true;
+    } catch (err) {
+      setError(friendlyError(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const signUp = useCallback(async (email: string, password: string): Promise<SignUpOutcome> => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (password.length < MIN_ACCOUNT_PASSWORD) {
+        throw new UserFacingError(
+          `La contraseña de la cuenta tiene que tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres.`,
+        );
+      }
+      const { data, error: authError } = await supabase().auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/app` },
+      });
+      if (authError) throw authError;
+      return data.session ? "signedIn" : "confirmEmail";
+    } catch (err) {
+      setError(friendlyError(err));
+      return "error";
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   const sendLink = useCallback(async (email: string): Promise<boolean> => {
     setBusy(true);
@@ -329,6 +376,8 @@ export function useCloudVault() {
     busy,
     error,
     sendLink,
+    signIn,
+    signUp,
     signOut,
     lock,
     unlock,

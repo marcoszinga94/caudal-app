@@ -13,6 +13,30 @@ type Rule = { when: RegExp; message: string };
 
 const RULES: Rule[] = [
   {
+    when: /invalid login credentials|invalid credentials|invalid_grant/i,
+    message: "Email o contraseña incorrectos. Revisalos e intentá de nuevo.",
+  },
+  {
+    when: /user already registered|already been registered|already registered|already exists/i,
+    message: "Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.",
+  },
+  {
+    when: /password should be at least|password.*too short|weak password|password.*characters/i,
+    message: "La contraseña de la cuenta es demasiado corta. Usá al menos 6 caracteres.",
+  },
+  {
+    when: /email not confirmed|email address not confirmed/i,
+    message: "Confirmá tu email antes de entrar. Revisá tu casilla.",
+  },
+  {
+    when: /signups? not allowed|signups? (are )?disabled|new users? not allowed/i,
+    message: "El registro está deshabilitado. Pedile acceso al equipo.",
+  },
+  {
+    when: /unable to validate email|invalid email|email.*invalid format|invalid format/i,
+    message: "Ese email no parece válido. Revisalo e intentá de nuevo.",
+  },
+  {
     when: /email.*rate limit|rate limit.*email|too many emails|email.*too many/i,
     message: "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
   },

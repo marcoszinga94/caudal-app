@@ -13,9 +13,11 @@ import {
   LockOpenIcon,
   PencilSimpleIcon,
   ShieldCheckIcon,
+  SignInIcon,
   SignOutIcon,
   TrashIcon,
   UserIcon,
+  UserPlusIcon,
   WalletIcon,
 } from "@phosphor-icons/react";
 
@@ -50,7 +52,7 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
-import { MIN_PASSPHRASE, useCloudVault, type CloudVault } from "../lib/app/cloud";
+import { MIN_ACCOUNT_PASSWORD, MIN_PASSPHRASE, useCloudVault, type CloudVault } from "../lib/app/cloud";
 import AdminDashboard from "./AdminDashboard";
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -427,6 +429,9 @@ function Login(props: {
   const [testOnly, setTestOnly] = useState(false);
   const [remember, setRemember] = useState(false);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signIn" | "signUp" | "link">("signIn");
+  const [notice, setNotice] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
 
@@ -487,9 +492,38 @@ function Login(props: {
 
   const submitLink: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
+    setNotice(null);
     void props.cloud.sendLink(email).then((ok) => {
       if (ok) setLinkSent(true);
     });
+  };
+
+  const submitSignIn: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    setNotice(null);
+    void props.cloud.signIn(email, password).then((ok) => {
+      if (ok) setPassword("");
+    });
+  };
+
+  const submitSignUp: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    setNotice(null);
+    void props.cloud.signUp(email, password).then((outcome) => {
+      setPassword("");
+      if (outcome === "confirmEmail") {
+        setNotice(
+          `Te mandamos un mail a ${email} para confirmar la cuenta. Abrilo y después iniciá sesión.`,
+        );
+      }
+    });
+  };
+
+  const switchAuth = (mode: "signIn" | "signUp" | "link"): void => {
+    setAuthMode(mode);
+    setPassword("");
+    setNotice(null);
+    setLinkSent(false);
   };
 
   const submitUnlock: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
@@ -582,8 +616,9 @@ function Login(props: {
         Entrá con tu wallet
       </h1>
       <p className="mt-4 text-base text-muted text-pretty">
-        No hay usuario ni contraseña: la identidad es la wallet y los permisos salen de la
-        cadena. Admin ve el protocolo, empresa abre streams, trabajador cobra.
+        La identidad es la wallet y los permisos salen de la cadena. Admin ve el protocolo,
+        empresa abre streams, trabajador cobra. Las cuentas en la nube son opcionales: suman
+        un login con email.
       </p>
 
       <div className="neon-frame mt-8 rounded-3xl p-6">
@@ -655,48 +690,141 @@ function Login(props: {
             ) : null}
           </div>
           <p className="mt-2 text-sm text-muted text-pretty">
-            Cifradas en Supabase. La passphrase del vault nunca sale de este navegador.
+            Cifradas en Supabase. La contraseña de la cuenta y la passphrase del vault son
+            distintas: esta última nunca sale de este navegador.
           </p>
 
           {props.cloud.status === "signedOut" ? (
-            linkSent ? (
-              <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
-                <p className="text-sm text-muted text-pretty">
-                  Te mandamos un link a <span className="text-ink">{email}</span>. Abrilo en este
-                  dispositivo para entrar.
-                </p>
+            <div className="mt-4">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className={ghostButton + " mt-3"}
-                  onClick={() => setLinkSent(false)}
+                  className={authMode === "signIn" ? primaryButton : ghostButton}
+                  aria-pressed={authMode === "signIn"}
+                  onClick={() => switchAuth("signIn")}
                 >
-                  Usar otro email
+                  <SignInIcon size={16} aria-hidden="true" />
+                  Iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  className={authMode === "signUp" ? primaryButton : ghostButton}
+                  aria-pressed={authMode === "signUp"}
+                  onClick={() => switchAuth("signUp")}
+                >
+                  <UserPlusIcon size={16} aria-hidden="true" />
+                  Crear cuenta
+                </button>
+                <button
+                  type="button"
+                  className={authMode === "link" ? primaryButton : ghostButton}
+                  aria-pressed={authMode === "link"}
+                  onClick={() => switchAuth("link")}
+                >
+                  <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                  Link de email
                 </button>
               </div>
-            ) : (
-              <form onSubmit={submitLink} className="mt-4 space-y-3">
-                <label className="block">
-                  <span className="text-xs text-faint">Email</span>
-                  <input
-                    type="email"
-                    required
-                    className={inputClass + " mt-1"}
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="vos@ejemplo.com"
-                    autoComplete="email"
-                  />
-                </label>
-                <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                  <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                  {props.cloud.busy ? "Enviando…" : "Enviar link de acceso"}
-                </button>
-                <p className="text-xs text-faint text-pretty">
-                  Te llega un mail de Supabase con un link. No hay contraseña de cuenta: la del
-                  vault se pide después.
+
+              {notice ? (
+                <p
+                  className="mt-3 rounded-xl border border-line bg-surface-3 px-3 py-2 text-sm text-money text-pretty"
+                  role="status"
+                >
+                  {notice}
                 </p>
-              </form>
-            )
+              ) : null}
+
+              {authMode === "link" ? (
+                linkSent ? (
+                  <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
+                    <p className="text-sm text-muted text-pretty">
+                      Te mandamos un link a <span className="text-ink">{email}</span>. Abrilo en este
+                      dispositivo para entrar.
+                    </p>
+                    <button
+                      type="button"
+                      className={ghostButton + " mt-3"}
+                      onClick={() => setLinkSent(false)}
+                    >
+                      Usar otro email
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitLink} className="mt-4 space-y-3">
+                    <label className="block">
+                      <span className="text-xs text-faint">Email</span>
+                      <input
+                        type="email"
+                        required
+                        className={inputClass + " mt-1"}
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="vos@ejemplo.com"
+                        autoComplete="email"
+                      />
+                    </label>
+                    <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                      <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                      {props.cloud.busy ? "Enviando…" : "Enviar link de acceso"}
+                    </button>
+                    <p className="text-xs text-faint text-pretty">
+                      Te llega un mail de Supabase con un link. La passphrase del vault se pide
+                      después.
+                    </p>
+                  </form>
+                )
+              ) : (
+                <form
+                  onSubmit={authMode === "signIn" ? submitSignIn : submitSignUp}
+                  className="mt-4 space-y-3"
+                >
+                  <label className="block">
+                    <span className="text-xs text-faint">Email</span>
+                    <input
+                      type="email"
+                      required
+                      className={inputClass + " mt-1"}
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="vos@ejemplo.com"
+                      autoComplete="email"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs text-faint">Contraseña de la cuenta</span>
+                    <input
+                      type="password"
+                      required
+                      minLength={authMode === "signUp" ? MIN_ACCOUNT_PASSWORD : undefined}
+                      className={inputClass + " mt-1"}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      autoComplete={authMode === "signIn" ? "current-password" : "new-password"}
+                    />
+                  </label>
+                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                    {authMode === "signIn" ? (
+                      <SignInIcon size={16} aria-hidden="true" />
+                    ) : (
+                      <UserPlusIcon size={16} aria-hidden="true" />
+                    )}
+                    {props.cloud.busy
+                      ? authMode === "signIn"
+                        ? "Entrando…"
+                        : "Creando…"
+                      : authMode === "signIn"
+                        ? "Iniciar sesión"
+                        : "Crear cuenta"}
+                  </button>
+                  <p className="text-xs text-faint text-pretty">
+                    {authMode === "signIn"
+                      ? "Usá la contraseña de tu cuenta en la nube, no la del vault. Si no tenés cuenta, creá una."
+                      : `La contraseña debe tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres. Supabase puede pedirte confirmar el mail antes de entrar.`}
+                  </p>
+                </form>
+              )}
+            </div>
           ) : props.cloud.status === "locked" ? (
             <form onSubmit={submitUnlock} className="mt-4 space-y-3">
               <p className="text-sm text-muted">

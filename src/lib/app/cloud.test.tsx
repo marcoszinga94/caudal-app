@@ -16,6 +16,11 @@ const fake = vi.hoisted(() => {
     vault: null as Record<string, unknown> | null,
     accounts: [] as Row[],
     otpError: null as Error | null,
+    signInError: null as Error | null,
+    signUpError: null as Error | null,
+    signUpSession: null as null | { user: { id: string; email?: string } },
+    signInCalls: 0,
+    signUpCalls: 0,
     insertError: null as Error | null,
     deleteError: null as Error | null,
     listener: null as null | ((event: string, session: unknown) => void),
@@ -109,6 +114,31 @@ const fake = vi.hoisted(() => {
         return { data: { subscription: { unsubscribe: () => {} } } };
       },
       signInWithOtp: async () => ({ error: state.otpError }),
+      signInWithPassword: async (credentials: { email: string; password: string }) => {
+        state.signInCalls += 1;
+        if (state.signInError) {
+          return { data: { session: null, user: null }, error: state.signInError };
+        }
+        const next = { user: { id: "user-1", email: credentials.email } };
+        state.session = next;
+        state.listener?.("SIGNED_IN", next);
+        return { data: { session: next, user: next.user }, error: null };
+      },
+      signUp: async (credentials: { email: string; password: string }) => {
+        state.signUpCalls += 1;
+        if (state.signUpError) {
+          return { data: { session: null, user: null }, error: state.signUpError };
+        }
+        const next = state.signUpSession;
+        if (next) {
+          state.session = next;
+          state.listener?.("SIGNED_IN", next);
+        }
+        return {
+          data: { session: next, user: next?.user ?? { id: "user-1", email: credentials.email } },
+          error: null,
+        };
+      },
       signOut: async () => {
         state.signOutCalls += 1;
         state.session = null;
@@ -165,6 +195,11 @@ beforeEach(() => {
   fake.state.vault = null;
   fake.state.accounts = [];
   fake.state.otpError = null;
+  fake.state.signInError = null;
+  fake.state.signUpError = null;
+  fake.state.signUpSession = null;
+  fake.state.signInCalls = 0;
+  fake.state.signUpCalls = 0;
   fake.state.insertError = null;
   fake.state.deleteError = null;
   fake.state.listener = null;
@@ -214,6 +249,86 @@ describe("useCloudVault", () => {
     expect(result.current.error).toBe(
       "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
     );
+  });
+
+  it("inicia sesión con email y contraseña", async () => {
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signIn("vos@ejemplo.com", "clave-2026")).resolves.toBe(true);
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.status).toBe("locked");
+    expect(fake.state.signInCalls).toBe(1);
+  });
+
+  it("muestra el error si las credenciales son incorrectas", async () => {
+    fake.state.signInError = new Error("Invalid login credentials");
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signIn("vos@ejemplo.com", "mala")).resolves.toBe(false);
+    });
+    expect(result.current.error).toBe("Email o contraseña incorrectos. Revisalos e intentá de nuevo.");
+    expect(result.current.status).toBe("signedOut");
+  });
+
+  it("crea la cuenta y pide confirmar el email", async () => {
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe(
+        "confirmEmail",
+      );
+    });
+    expect(result.current.error).toBeNull();
+    expect(fake.state.signUpCalls).toBe(1);
+  });
+
+  it("crea la cuenta y entra directo si no hace falta confirmar", async () => {
+    fake.state.signUpSession = { user: { id: "user-1", email: "vos@ejemplo.com" } };
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe(
+        "signedIn",
+      );
+    });
+    expect(result.current.status).toBe("locked");
+  });
+
+  it("rechaza una contraseña de cuenta corta", async () => {
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signUp("vos@ejemplo.com", "123")).resolves.toBe("error");
+    });
+    expect(result.current.error).toBe(
+      "La contraseña de la cuenta tiene que tener al menos 6 caracteres.",
+    );
+    expect(fake.state.signUpCalls).toBe(0);
+  });
+
+  it("avisa si el email ya está registrado", async () => {
+    fake.state.signUpError = new Error("User already registered");
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe("error");
+    });
+    expect(result.current.error).toBe("Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.");
   });
 
   it("crea el vault la primera vez y queda desbloqueado", async () => {

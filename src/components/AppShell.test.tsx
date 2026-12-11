@@ -90,6 +90,8 @@ vi.mock("../lib/app/cloud", () => ({
     busy: false,
     error: null,
     sendLink: vi.fn(),
+    signIn: vi.fn(),
+    signUp: vi.fn(),
     signOut: vi.fn(),
     lock: vi.fn(),
     unlock: vi.fn(),
