@@ -31,6 +31,7 @@ export interface AppCopy {
     title: string;
     body: string;
     walletTitle: string;
+    accountTabs: string;
     noWallets: string;
     download: (wallet: string) => string;
     connecting: string;
@@ -277,6 +278,7 @@ const en: AppCopy = {
     title: "Sign in with your wallet",
     body: "Identity is the wallet and permissions come from the chain. Admin oversees the protocol, the company opens streams, and the employee claims. Cloud accounts are optional: they add an email sign in.",
     walletTitle: "CIP-30 wallet on Preprod",
+    accountTabs: "Accounts",
     noWallets: "No wallets were detected. Install Lace or Eternl and reload the page.",
     download: (wallet) => `Download ${wallet}`,
     connecting: "Connecting…",
@@ -541,6 +543,7 @@ const es: AppCopy = {
     title: "Ingrese con su wallet",
     body: "La identidad es la wallet y los permisos se derivan de la cadena. El administrador supervisa el protocolo, la empresa abre streams y el trabajador cobra. Las cuentas en la nube son opcionales: agregan un inicio de sesión con email.",
     walletTitle: "Wallet CIP-30 en Preprod",
+    accountTabs: "Cuentas",
     noWallets: "No se detectaron wallets instaladas. Instale Lace o Eternl y recargue la página.",
     download: (wallet) => `Descargar ${wallet}`,
     connecting: "Conectando…",

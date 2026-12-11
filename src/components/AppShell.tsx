@@ -299,7 +299,7 @@ function Shell(props: { alternateHref: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-6 sm:py-8">
+    <div className="mx-auto w-full max-w-6xl px-6 py-4 sm:py-6">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <a
@@ -337,7 +337,7 @@ function Shell(props: { alternateHref: string }) {
       </header>
 
       <nav
-        className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        className="-mx-6 mt-4 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
         aria-label={t.header.rolesNav}
       >
         {!store.loaded ? (
@@ -424,7 +424,7 @@ function Shell(props: { alternateHref: string }) {
         />
       ) : (
         <>
-          <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <section className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
               <p className="text-xs text-faint">{t.dashboard.availableNow}</p>
               <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
@@ -453,7 +453,7 @@ function Shell(props: { alternateHref: string }) {
             </div>
           </section>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="min-w-0 space-y-6">
               {role === null ? (
                 <div className="neon-frame rounded-2xl p-6" aria-busy="true">
@@ -549,6 +549,7 @@ function Login(props: {
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
+  const [accountPanel, setAccountPanel] = useState<"cloud" | "local">("local");
 
   const resetForm = (): void => {
     setEditing(null);
@@ -710,7 +711,7 @@ function Login(props: {
   const accountForm = () => (
     <form
       onSubmit={submitAccount}
-      className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
+      className="neon-frame neon-frame-2 mt-3 space-y-2 rounded-2xl p-3"
     >
       <p className="text-sm font-semibold text-ink">
         {editing?.id ? t.login.editAccount : t.login.newAccount}
@@ -732,7 +733,7 @@ function Login(props: {
           value={words}
           onChange={(event) => setWords(event.target.value)}
           placeholder={t.login.seedPlaceholder}
-          rows={3}
+          rows={2}
           autoComplete="off"
           spellCheck={false}
         />
@@ -776,8 +777,14 @@ function Login(props: {
     </form>
   );
 
+  const accountTabClass = (active: boolean): string =>
+    "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+    (active
+      ? "border-money/40 bg-money/10 text-money"
+      : "border-line bg-surface text-muted hover:bg-surface-2");
+
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-6 py-6">
       <div className="flex items-center justify-between gap-3">
         <a
           href={localizePath("/", locale)}
@@ -794,305 +801,458 @@ function Login(props: {
         </div>
       </div>
 
-      <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">{t.login.title}</h1>
-      <p className="mt-4 text-base text-muted text-pretty">{t.login.body}</p>
+      <div className="mt-5 grid min-h-0 gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t.login.title}
+          </h1>
+          <p className="mt-3 text-sm text-muted text-pretty sm:text-base">{t.login.body}</p>
 
-      <div className="neon-frame mt-8 rounded-3xl p-6">
-        <div className="flex items-center gap-2">
-          <WalletIcon size={18} className="text-money" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-ink">{t.login.walletTitle}</h2>
-        </div>
-
-        {props.wallets.length === 0 ? (
-          <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
-            <p className="text-sm text-muted text-pretty">{t.login.noWallets}</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <a
-                href="https://www.lace.io"
-                target="_blank"
-                rel="noreferrer"
-                className={ghostButton}
-              >
-                {t.login.download("Lace")}
-              </a>
-              <a href="https://eternl.io" target="_blank" rel="noreferrer" className={ghostButton}>
-                {t.login.download("Eternl")}
-              </a>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {props.wallets.map((wallet) => (
-                <button
-                  key={wallet.name}
-                  type="button"
-                  className={primaryButton + " w-full capitalize"}
-                  disabled={props.connecting !== null}
-                  onClick={() => void props.onConnect(wallet.name)}
-                >
-                  {wallet.icon ? (
-                    <img src={wallet.icon} alt="" className="h-5 w-5 rounded" />
-                  ) : (
-                    <WalletIcon size={16} aria-hidden="true" />
-                  )}
-                  {props.connecting === wallet.name ? t.login.connecting : wallet.name}
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-faint text-pretty">{t.login.accountPick}</p>
-          </>
-        )}
-
-        {props.error ? (
-          <p className="mt-4 text-sm text-danger" role="alert">
-            {props.error}
-          </p>
-        ) : null}
-      </div>
-
-      {props.cloud.configured ? (
-        <div className="neon-frame mt-6 rounded-3xl p-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="neon-frame mt-5 rounded-3xl p-5">
             <div className="flex items-center gap-2">
-              <CloudIcon size={18} className="text-money" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-ink">{t.login.cloudTitle}</h2>
+              <WalletIcon size={18} className="text-money" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-ink">{t.login.walletTitle}</h2>
             </div>
-            {props.cloud.status === "unlocked" ? (
-              <button type="button" className={ghostButton} onClick={() => props.cloud.lock()}>
-                <LockKeyIcon size={16} aria-hidden="true" />
-                {t.login.lock}
-              </button>
+
+            {props.wallets.length === 0 ? (
+              <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
+                <p className="text-sm text-muted text-pretty">{t.login.noWallets}</p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <a
+                    href="https://www.lace.io"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={ghostButton}
+                  >
+                    {t.login.download("Lace")}
+                  </a>
+                  <a
+                    href="https://eternl.io"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={ghostButton}
+                  >
+                    {t.login.download("Eternl")}
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {props.wallets.map((wallet) => (
+                    <button
+                      key={wallet.name}
+                      type="button"
+                      className={primaryButton + " w-full capitalize"}
+                      disabled={props.connecting !== null}
+                      onClick={() => void props.onConnect(wallet.name)}
+                    >
+                      {wallet.icon ? (
+                        <img src={wallet.icon} alt="" className="h-5 w-5 rounded" />
+                      ) : (
+                        <WalletIcon size={16} aria-hidden="true" />
+                      )}
+                      {props.connecting === wallet.name ? t.login.connecting : wallet.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-faint text-pretty">{t.login.accountPick}</p>
+              </>
+            )}
+
+            {props.error ? (
+              <p className="mt-4 text-sm text-danger" role="alert">
+                {props.error}
+              </p>
             ) : null}
           </div>
-          <p className="mt-2 text-sm text-muted text-pretty">{t.login.cloudBody}</p>
+        </div>
 
-          {notice ? (
-            <p
-              className="mt-4 rounded-xl border border-line bg-surface-3 px-3 py-2 text-sm text-money text-pretty"
-              role="status"
-            >
-              {notice}
-            </p>
-          ) : null}
-
-          {props.cloud.recovery ? (
-            <form
-              onSubmit={submitPassword}
-              className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
-            >
-              <p className="text-sm font-semibold text-ink">{t.login.resetTitle}</p>
-              {passwordFields()}
-              <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                <LockOpenIcon size={16} aria-hidden="true" />
-                {props.cloud.busy ? t.login.saving : t.login.savePassword}
+        <div className="min-w-0">
+          <div
+            className="mb-3 flex flex-wrap gap-2"
+            role="tablist"
+            aria-label={t.login.accountTabs}
+          >
+            {props.cloud.configured ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={accountPanel === "cloud"}
+                onClick={() => setAccountPanel("cloud")}
+                className={accountTabClass(accountPanel === "cloud")}
+              >
+                <CloudIcon size={16} aria-hidden="true" />
+                {t.login.cloudTitle}
               </button>
-              <p className="text-xs text-faint text-pretty">
-                {t.login.resetPasswordHint(MIN_ACCOUNT_PASSWORD)}
-              </p>
-            </form>
-          ) : props.cloud.status === "signedOut" ? (
-            <div className="mt-4">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={authMode === "signIn" ? primaryButton : ghostButton}
-                  aria-pressed={authMode === "signIn"}
-                  onClick={() => switchAuth("signIn")}
-                >
-                  <SignInIcon size={16} aria-hidden="true" />
-                  {t.login.signIn}
-                </button>
-                <button
-                  type="button"
-                  className={authMode === "signUp" ? primaryButton : ghostButton}
-                  aria-pressed={authMode === "signUp"}
-                  onClick={() => switchAuth("signUp")}
-                >
-                  <UserPlusIcon size={16} aria-hidden="true" />
-                  {t.login.signUp}
-                </button>
-                <button
-                  type="button"
-                  className={authMode === "link" ? primaryButton : ghostButton}
-                  aria-pressed={authMode === "link"}
-                  onClick={() => switchAuth("link")}
-                >
-                  <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                  {t.login.emailLink}
-                </button>
-              </div>
+            ) : null}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={accountPanel === "local"}
+              onClick={() => setAccountPanel("local")}
+              className={accountTabClass(accountPanel === "local")}
+            >
+              <KeyIcon size={16} aria-hidden="true" />
+              {t.login.localTitle}
+            </button>
+          </div>
 
-              {authMode === "link" ? (
-                linkSent ? (
-                  <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
-                    <p className="text-sm text-muted text-pretty">
-                      {t.login.linkSentBefore}
-                      <span className="text-ink">{email}</span>
-                      {t.login.linkSentAfter}
-                    </p>
+          <div className={accountPanel === "cloud" ? "" : "hidden"}>
+            {props.cloud.configured ? (
+              <div className="neon-frame rounded-3xl p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <CloudIcon size={18} className="text-money" aria-hidden="true" />
+                    <h2 className="text-lg font-semibold text-ink">{t.login.cloudTitle}</h2>
+                  </div>
+                  {props.cloud.status === "unlocked" ? (
                     <button
                       type="button"
-                      className={ghostButton + " mt-3"}
-                      onClick={() => setLinkSent(false)}
+                      className={ghostButton}
+                      onClick={() => props.cloud.lock()}
                     >
-                      {t.login.useOtherEmail}
+                      <LockKeyIcon size={16} aria-hidden="true" />
+                      {t.login.lock}
                     </button>
-                  </div>
-                ) : (
-                  <form onSubmit={submitLink} className="mt-4 space-y-3">
-                    <label className="block">
-                      <span className="text-xs text-faint">{t.login.email}</span>
-                      <input
-                        type="email"
-                        required
-                        className={inputClass + " mt-1"}
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder={t.login.emailPlaceholder}
-                        autoComplete="email"
-                      />
-                    </label>
+                  ) : null}
+                </div>
+                <p className="mt-2 text-sm text-muted text-pretty">{t.login.cloudBody}</p>
+
+                {notice ? (
+                  <p
+                    className="mt-4 rounded-xl border border-line bg-surface-3 px-3 py-2 text-sm text-money text-pretty"
+                    role="status"
+                  >
+                    {notice}
+                  </p>
+                ) : null}
+
+                {props.cloud.recovery ? (
+                  <form
+                    onSubmit={submitPassword}
+                    className="neon-frame neon-frame-2 mt-3 space-y-2 rounded-2xl p-3"
+                  >
+                    <p className="text-sm font-semibold text-ink">{t.login.resetTitle}</p>
+                    {passwordFields()}
                     <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                      <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                      {props.cloud.busy ? t.login.sending : t.login.sendLink}
+                      <LockOpenIcon size={16} aria-hidden="true" />
+                      {props.cloud.busy ? t.login.saving : t.login.savePassword}
                     </button>
-                    <p className="text-xs text-faint text-pretty">{t.login.linkHint}</p>
+                    <p className="text-xs text-faint text-pretty">
+                      {t.login.resetPasswordHint(MIN_ACCOUNT_PASSWORD)}
+                    </p>
                   </form>
-                )
-              ) : authMode === "reset" ? (
-                <form onSubmit={submitReset} className="mt-4 space-y-3">
-                  <label className="block">
-                    <span className="text-xs text-faint">{t.login.email}</span>
-                    <input
-                      type="email"
-                      required
-                      className={inputClass + " mt-1"}
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder={t.login.emailPlaceholder}
-                      autoComplete="email"
-                    />
-                  </label>
-                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                    <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                    {props.cloud.busy ? t.login.sending : t.login.sendResetLink}
-                  </button>
+                ) : props.cloud.status === "signedOut" ? (
+                  <div className="mt-4">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={authMode === "signIn" ? primaryButton : ghostButton}
+                        aria-pressed={authMode === "signIn"}
+                        onClick={() => switchAuth("signIn")}
+                      >
+                        <SignInIcon size={16} aria-hidden="true" />
+                        {t.login.signIn}
+                      </button>
+                      <button
+                        type="button"
+                        className={authMode === "signUp" ? primaryButton : ghostButton}
+                        aria-pressed={authMode === "signUp"}
+                        onClick={() => switchAuth("signUp")}
+                      >
+                        <UserPlusIcon size={16} aria-hidden="true" />
+                        {t.login.signUp}
+                      </button>
+                      <button
+                        type="button"
+                        className={authMode === "link" ? primaryButton : ghostButton}
+                        aria-pressed={authMode === "link"}
+                        onClick={() => switchAuth("link")}
+                      >
+                        <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                        {t.login.emailLink}
+                      </button>
+                    </div>
+
+                    {authMode === "link" ? (
+                      linkSent ? (
+                        <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
+                          <p className="text-sm text-muted text-pretty">
+                            {t.login.linkSentBefore}
+                            <span className="text-ink">{email}</span>
+                            {t.login.linkSentAfter}
+                          </p>
+                          <button
+                            type="button"
+                            className={ghostButton + " mt-3"}
+                            onClick={() => setLinkSent(false)}
+                          >
+                            {t.login.useOtherEmail}
+                          </button>
+                        </div>
+                      ) : (
+                        <form onSubmit={submitLink} className="mt-4 space-y-3">
+                          <label className="block">
+                            <span className="text-xs text-faint">{t.login.email}</span>
+                            <input
+                              type="email"
+                              required
+                              className={inputClass + " mt-1"}
+                              value={email}
+                              onChange={(event) => setEmail(event.target.value)}
+                              placeholder={t.login.emailPlaceholder}
+                              autoComplete="email"
+                            />
+                          </label>
+                          <button
+                            type="submit"
+                            className={primaryButton}
+                            disabled={props.cloud.busy}
+                          >
+                            <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                            {props.cloud.busy ? t.login.sending : t.login.sendLink}
+                          </button>
+                          <p className="text-xs text-faint text-pretty">{t.login.linkHint}</p>
+                        </form>
+                      )
+                    ) : authMode === "reset" ? (
+                      <form onSubmit={submitReset} className="mt-4 space-y-3">
+                        <label className="block">
+                          <span className="text-xs text-faint">{t.login.email}</span>
+                          <input
+                            type="email"
+                            required
+                            className={inputClass + " mt-1"}
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder={t.login.emailPlaceholder}
+                            autoComplete="email"
+                          />
+                        </label>
+                        <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                          <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                          {props.cloud.busy ? t.login.sending : t.login.sendResetLink}
+                        </button>
+                        <button
+                          type="button"
+                          className={ghostButton}
+                          onClick={() => switchAuth("signIn")}
+                        >
+                          {t.login.backToSignIn}
+                        </button>
+                        <p className="text-xs text-faint text-pretty">{t.login.resetHint}</p>
+                      </form>
+                    ) : (
+                      <form
+                        onSubmit={authMode === "signIn" ? submitSignIn : submitSignUp}
+                        className="mt-4 space-y-3"
+                      >
+                        <label className="block">
+                          <span className="text-xs text-faint">{t.login.email}</span>
+                          <input
+                            type="email"
+                            required
+                            className={inputClass + " mt-1"}
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder={t.login.emailPlaceholder}
+                            autoComplete="email"
+                          />
+                        </label>
+                        <PasswordField
+                          label={t.login.accountPassword}
+                          value={password}
+                          onChange={setPassword}
+                          minLength={authMode === "signUp" ? MIN_ACCOUNT_PASSWORD : undefined}
+                          autoComplete={authMode === "signIn" ? "current-password" : "new-password"}
+                        />
+                        <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                          {authMode === "signIn" ? (
+                            <SignInIcon size={16} aria-hidden="true" />
+                          ) : (
+                            <UserPlusIcon size={16} aria-hidden="true" />
+                          )}
+                          {props.cloud.busy
+                            ? authMode === "signIn"
+                              ? t.login.entering
+                              : t.login.creating
+                            : authMode === "signIn"
+                              ? t.login.enter
+                              : t.login.create}
+                        </button>
+                        <p className="text-xs text-faint text-pretty">
+                          {authMode === "signIn"
+                            ? t.login.signInHint
+                            : t.login.signUpHint(MIN_ACCOUNT_PASSWORD)}
+                        </p>
+                        {authMode === "signIn" ? (
+                          <a
+                            href={localizePath("/forgot-password", locale)}
+                            className="text-xs text-faint underline underline-offset-4 hover:text-ink"
+                          >
+                            {t.login.forgotPassword}
+                          </a>
+                        ) : null}
+                      </form>
+                    )}
+                  </div>
+                ) : props.cloud.status === "locked" ? (
+                  <>
+                    <form onSubmit={submitUnlock} className="mt-4 space-y-3">
+                      <p className="text-sm text-muted">
+                        {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
+                      </p>
+                      <PasswordField
+                        label={t.login.vaultPassword}
+                        value={passphrase}
+                        onChange={setPassphrase}
+                        autoComplete="current-password"
+                      />
+                      <p className="text-xs text-faint text-pretty">
+                        {t.login.vaultHint(MIN_PASSPHRASE)}
+                      </p>
+                      {passphrase.length > 0 ? (
+                        <p
+                          className={
+                            passphrase.length >= MIN_PASSPHRASE
+                              ? "text-xs text-money"
+                              : "text-xs text-warn"
+                          }
+                        >
+                          {passphrase.length >= MIN_PASSPHRASE
+                            ? t.login.lengthOk
+                            : t.login.missingChars(MIN_PASSPHRASE - passphrase.length)}
+                        </p>
+                      ) : null}
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                          <LockOpenIcon size={16} aria-hidden="true" />
+                          {props.cloud.busy ? t.login.unlocking : t.login.unlock}
+                        </button>
+                        <a href={localizePath("/change-password", locale)} className={ghostButton}>
+                          {t.login.definePassword}
+                        </a>
+                        <button type="button" className={ghostButton} onClick={signOut}>
+                          {t.login.exit}
+                        </button>
+                      </div>
+                      <p className="text-xs text-faint text-pretty">{t.login.vaultFirstTime}</p>
+                    </form>
+                  </>
+                ) : (
+                  <div className="mt-4">
+                    <p className="text-sm text-muted">
+                      {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
+                    </p>
+
+                    {props.cloud.accounts.length > 0 ? (
+                      <div className="mt-4 space-y-2">
+                        {props.cloud.accounts.map((account) => (
+                          <div key={account.id} className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              className={ghostButton + " min-w-0 flex-1 justify-start"}
+                              disabled={props.connecting !== null}
+                              onClick={() => void props.onConnectLocal(account)}
+                            >
+                              <UserIcon size={16} aria-hidden="true" />
+                              <span className="truncate">
+                                {props.connecting === account.id
+                                  ? t.login.connecting
+                                  : account.label}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostButton + " px-3"}
+                              aria-label={t.login.editAria(account.label)}
+                              onClick={() => startEdit("cloud", account)}
+                            >
+                              <PencilSimpleIcon size={16} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={ghostButton + " px-3"}
+                              aria-label={t.login.deleteAria(account.label)}
+                              onClick={() => void props.cloud.remove(account.id)}
+                            >
+                              <TrashIcon size={16} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-4 text-sm text-faint">{t.login.noCloudAccounts}</p>
+                    )}
+
+                    {editing?.scope === "cloud" ? accountForm() : null}
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {editing?.scope !== "cloud" ? (
+                        <button
+                          type="button"
+                          className={ghostButton}
+                          onClick={() => startAdd("cloud")}
+                          disabled={props.cloud.busy}
+                        >
+                          {t.login.addAccount}
+                        </button>
+                      ) : null}
+                      {props.accounts.length > 0 ? (
+                        <button
+                          type="button"
+                          className={ghostButton}
+                          onClick={() => void props.onImportLocal()}
+                          disabled={props.cloud.busy}
+                        >
+                          <CloudArrowUpIcon size={16} aria-hidden="true" />
+                          {t.login.importLocal(props.accounts.length)}
+                        </button>
+                      ) : null}
+                      <a href={localizePath("/change-password", locale)} className={ghostButton}>
+                        {t.login.definePassword}
+                      </a>
+                      <button type="button" className={ghostButton} onClick={signOut}>
+                        {t.login.exit}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {props.cloud.error ? (
+                  <p className="mt-4 text-sm text-danger" role="alert">
+                    {props.cloud.error}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className={accountPanel === "local" ? "" : "hidden"}>
+            <div className="neon-frame rounded-3xl p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <KeyIcon size={18} className="text-money" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold text-ink">{t.login.localTitle}</h2>
+                </div>
+                {editing?.scope !== "local" ? (
                   <button
                     type="button"
                     className={ghostButton}
-                    onClick={() => switchAuth("signIn")}
+                    onClick={() => startAdd("local")}
+                    disabled={props.connecting !== null}
                   >
-                    {t.login.backToSignIn}
+                    {t.login.add}
                   </button>
-                  <p className="text-xs text-faint text-pretty">{t.login.resetHint}</p>
-                </form>
-              ) : (
-                <form
-                  onSubmit={authMode === "signIn" ? submitSignIn : submitSignUp}
-                  className="mt-4 space-y-3"
-                >
-                  <label className="block">
-                    <span className="text-xs text-faint">{t.login.email}</span>
-                    <input
-                      type="email"
-                      required
-                      className={inputClass + " mt-1"}
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder={t.login.emailPlaceholder}
-                      autoComplete="email"
-                    />
-                  </label>
-                  <PasswordField
-                    label={t.login.accountPassword}
-                    value={password}
-                    onChange={setPassword}
-                    minLength={authMode === "signUp" ? MIN_ACCOUNT_PASSWORD : undefined}
-                    autoComplete={authMode === "signIn" ? "current-password" : "new-password"}
-                  />
-                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                    {authMode === "signIn" ? (
-                      <SignInIcon size={16} aria-hidden="true" />
-                    ) : (
-                      <UserPlusIcon size={16} aria-hidden="true" />
-                    )}
-                    {props.cloud.busy
-                      ? authMode === "signIn"
-                        ? t.login.entering
-                        : t.login.creating
-                      : authMode === "signIn"
-                        ? t.login.enter
-                        : t.login.create}
-                  </button>
-                  <p className="text-xs text-faint text-pretty">
-                    {authMode === "signIn"
-                      ? t.login.signInHint
-                      : t.login.signUpHint(MIN_ACCOUNT_PASSWORD)}
-                  </p>
-                  {authMode === "signIn" ? (
-                    <a
-                      href={localizePath("/forgot-password", locale)}
-                      className="text-xs text-faint underline underline-offset-4 hover:text-ink"
-                    >
-                      {t.login.forgotPassword}
-                    </a>
-                  ) : null}
-                </form>
-              )}
-            </div>
-          ) : props.cloud.status === "locked" ? (
-            <>
-              <form onSubmit={submitUnlock} className="mt-4 space-y-3">
-                <p className="text-sm text-muted">
-                  {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
-                </p>
-                <PasswordField
-                  label={t.login.vaultPassword}
-                  value={passphrase}
-                  onChange={setPassphrase}
-                  autoComplete="current-password"
-                />
-                <p className="text-xs text-faint text-pretty">
-                  {t.login.vaultHint(MIN_PASSPHRASE)}
-                </p>
-                {passphrase.length > 0 ? (
-                  <p
-                    className={
-                      passphrase.length >= MIN_PASSPHRASE
-                        ? "text-xs text-money"
-                        : "text-xs text-warn"
-                    }
-                  >
-                    {passphrase.length >= MIN_PASSPHRASE
-                      ? t.login.lengthOk
-                      : t.login.missingChars(MIN_PASSPHRASE - passphrase.length)}
-                  </p>
                 ) : null}
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                    <LockOpenIcon size={16} aria-hidden="true" />
-                    {props.cloud.busy ? t.login.unlocking : t.login.unlock}
-                  </button>
-                  <a href={localizePath("/change-password", locale)} className={ghostButton}>
-                    {t.login.definePassword}
-                  </a>
-                  <button type="button" className={ghostButton} onClick={signOut}>
-                    {t.login.exit}
-                  </button>
-                </div>
-                <p className="text-xs text-faint text-pretty">{t.login.vaultFirstTime}</p>
-              </form>
-            </>
-          ) : (
-            <div className="mt-4">
-              <p className="text-sm text-muted">
-                {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
-              </p>
+              </div>
 
-              {props.cloud.accounts.length > 0 ? (
+              <p className="mt-2 text-sm text-muted text-pretty">{t.login.localBody}</p>
+
+              {props.accounts.length > 0 ? (
                 <div className="mt-4 space-y-2">
-                  {props.cloud.accounts.map((account) => (
+                  {props.accounts.map((account) => (
                     <div key={account.id} className="flex items-center gap-2">
                       <button
                         type="button"
@@ -1102,14 +1262,14 @@ function Login(props: {
                       >
                         <UserIcon size={16} aria-hidden="true" />
                         <span className="truncate">
-                          {props.connecting === account.id ? t.login.connecting : account.label}
+                          {props.connecting === account.id ? "Conectando…" : account.label}
                         </span>
                       </button>
                       <button
                         type="button"
                         className={ghostButton + " px-3"}
                         aria-label={t.login.editAria(account.label)}
-                        onClick={() => startEdit("cloud", account)}
+                        onClick={() => startEdit("local", account)}
                       >
                         <PencilSimpleIcon size={16} aria-hidden="true" />
                       </button>
@@ -1117,7 +1277,7 @@ function Login(props: {
                         type="button"
                         className={ghostButton + " px-3"}
                         aria-label={t.login.deleteAria(account.label)}
-                        onClick={() => void props.cloud.remove(account.id)}
+                        onClick={() => props.onRemoveLocal(account.id)}
                       >
                         <TrashIcon size={16} aria-hidden="true" />
                       </button>
@@ -1125,110 +1285,13 @@ function Login(props: {
                   ))}
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-faint">{t.login.noCloudAccounts}</p>
+                <p className="mt-4 text-sm text-faint">{t.login.noLocalAccounts}</p>
               )}
 
-              {editing?.scope === "cloud" ? accountForm() : null}
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {editing?.scope !== "cloud" ? (
-                  <button
-                    type="button"
-                    className={ghostButton}
-                    onClick={() => startAdd("cloud")}
-                    disabled={props.cloud.busy}
-                  >
-                    {t.login.addAccount}
-                  </button>
-                ) : null}
-                {props.accounts.length > 0 ? (
-                  <button
-                    type="button"
-                    className={ghostButton}
-                    onClick={() => void props.onImportLocal()}
-                    disabled={props.cloud.busy}
-                  >
-                    <CloudArrowUpIcon size={16} aria-hidden="true" />
-                    {t.login.importLocal(props.accounts.length)}
-                  </button>
-                ) : null}
-                <a href={localizePath("/change-password", locale)} className={ghostButton}>
-                  {t.login.definePassword}
-                </a>
-                <button type="button" className={ghostButton} onClick={signOut}>
-                  {t.login.exit}
-                </button>
-              </div>
+              {editing?.scope === "local" ? accountForm() : null}
             </div>
-          )}
-
-          {props.cloud.error ? (
-            <p className="mt-4 text-sm text-danger" role="alert">
-              {props.cloud.error}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="neon-frame mt-6 rounded-3xl p-6">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <KeyIcon size={18} className="text-money" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">{t.login.localTitle}</h2>
           </div>
-          {editing?.scope !== "local" ? (
-            <button
-              type="button"
-              className={ghostButton}
-              onClick={() => startAdd("local")}
-              disabled={props.connecting !== null}
-            >
-              {t.login.add}
-            </button>
-          ) : null}
         </div>
-
-        <p className="mt-2 text-sm text-muted text-pretty">{t.login.localBody}</p>
-
-        {props.accounts.length > 0 ? (
-          <div className="mt-4 space-y-2">
-            {props.accounts.map((account) => (
-              <div key={account.id} className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className={ghostButton + " min-w-0 flex-1 justify-start"}
-                  disabled={props.connecting !== null}
-                  onClick={() => void props.onConnectLocal(account)}
-                >
-                  <UserIcon size={16} aria-hidden="true" />
-                  <span className="truncate">
-                    {props.connecting === account.id ? "Conectando…" : account.label}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={ghostButton + " px-3"}
-                  aria-label={t.login.editAria(account.label)}
-                  onClick={() => startEdit("local", account)}
-                >
-                  <PencilSimpleIcon size={16} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={ghostButton + " px-3"}
-                  aria-label={t.login.deleteAria(account.label)}
-                  onClick={() => props.onRemoveLocal(account.id)}
-                >
-                  <TrashIcon size={16} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-4 text-sm text-faint">{t.login.noLocalAccounts}</p>
-        )}
-
-        {editing?.scope === "local" ? accountForm() : null}
       </div>
 
       {!isChainReady() ? (
