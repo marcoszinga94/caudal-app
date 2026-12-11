@@ -777,7 +777,7 @@ function Login(props: {
   );
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
+    <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
       <div className="flex items-center justify-between gap-3">
         <a
           href={localizePath("/", locale)}
