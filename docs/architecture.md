@@ -279,6 +279,9 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **Proxy Koios:** allowlist de endpoints, solo GET/POST, 120 req/min, 40 cada
   10 s y 10 envíos/min por IP. El WAF aplica 120/min por IP; el burst y los
   envíos se limitan en la función.
+- **Lecturas:** `fetchWithRetry` con backoff/`Retry-After`; la actividad usa
+  concurrencia 4 y el proxy cachea `tip`/`epoch_params`/`block_info` con TTLs
+  cortos. `submittx` no se reintenta.
 - **CSP:** Astro genera hashes SHA-256 en un `<meta>`; `script-src` y
   `style-src` no usan `'unsafe-inline'`. No hay atributos `style` inline: los
   anchos dinámicos se aplican por CSSOM.

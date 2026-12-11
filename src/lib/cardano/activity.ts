@@ -8,6 +8,8 @@ import {
 import { config, treasuryPkh } from "./config";
 import { decodeStream, getProvider, lovelaceOf } from "./chain";
 import { streamReceipt } from "./receipt";
+import { mapWithConcurrency } from "../http/concurrency";
+import { fetchWithRetry } from "../http/retry";
 
 export type ActivityAction = "create" | "claim" | "cancel";
 
@@ -29,6 +31,8 @@ export type ProtocolEvent = {
 
 export const ACTIVITY_PAGE = 25;
 export const ACTIVITY_MAX = 100;
+/** Consultas simultáneas a Koios al reconstruir la actividad. */
+export const ACTIVITY_CONCURRENCY = 4;
 
 const pkhOf = (address: string): string => {
   try {
@@ -57,11 +61,11 @@ const fetchSpentStream = async (
   nftPolicyId: string | null,
 ): Promise<ReturnType<typeof decodeStream> | null> => {
   try {
-    const response = await fetch(`${koiosBase()}/tx_utxos`, {
+    const response = await fetchWithRetry(`${koiosBase()}/tx_utxos`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ _tx_hashes: [txHash] }),
-    });
+    }, { attempts: 3, maxDelayMs: 1_000 });
     if (!response.ok) return null;
     const data = (await response.json()) as Array<{ inputs?: TxInputJson[] }>;
     for (const input of data.flatMap((tx) => tx.inputs ?? [])) {
@@ -118,9 +122,9 @@ export async function fetchProtocolActivity(
   const provider = getProvider();
   const treasury = treasuryPkh();
   const txs = await provider.fetchAddressTxs(scriptAddress, { order: "desc", maxPage: 1 });
-  const events: ProtocolEvent[] = [];
+  const selected = txs.slice(0, Math.min(limit, ACTIVITY_MAX));
 
-  for (const tx of txs.slice(0, Math.min(limit, ACTIVITY_MAX))) {
+  const events = await mapWithConcurrency(selected, ACTIVITY_CONCURRENCY, async (tx) => {
     try {
       const utxos = await provider.fetchUTxOs(tx.hash);
       const slot = Number(tx.slot ?? 0);
@@ -132,7 +136,7 @@ export async function fetchProtocolActivity(
         // Cancelación: el script no deja continuación. El datum vive en la
         // entrada gastada; la leemos de tx_utxos.
         const spent = await fetchSpentStream(tx.hash, nftPolicyId);
-        events.push({
+        return {
           txHash: tx.hash,
           slot,
           time,
@@ -143,8 +147,7 @@ export async function fetchProtocolActivity(
           withdrawn: spent?.withdrawn ?? 0,
           remaining: 0,
           fee: paidTo(utxos, treasury),
-        });
-        continue;
+        } satisfies ProtocolEvent;
       }
 
       const stream = decodeStream(scriptOut, datum);
@@ -153,9 +156,9 @@ export async function fetchProtocolActivity(
         const hasReceipt = scriptOut.output.amount.some(
           (asset) => asset.unit === unit && BigInt(asset.quantity) >= 1n,
         );
-        if (!hasReceipt) continue;
+        if (!hasReceipt) return null;
       }
-      events.push({
+      return {
         txHash: tx.hash,
         slot,
         time,
@@ -166,11 +169,12 @@ export async function fetchProtocolActivity(
         withdrawn: stream.withdrawn,
         remaining: lovelaceOf(scriptOut),
         fee: paidTo(utxos, treasury),
-      });
+      } satisfies ProtocolEvent;
     } catch {
       // Una tx ilegible no corta el resto del historial.
+      return null;
     }
-  }
+  });
 
-  return events;
+  return events.filter((event): event is ProtocolEvent => event !== null);
 }

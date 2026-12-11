@@ -224,11 +224,14 @@ aunque la stream se cierre.
 
 ### Resiliencia de lecturas
 
-**Problema:** Koios público tiene rate limits; no hay retries con backoff,
-batching ni cache más agresiva.
+**Estado: Hecho.** `fetchWithRetry` aplica backoff exponencial + jitter y respeta
+`Retry-After` en `activity.ts`, `recipients.ts` y el proxy. La actividad consulta
+hasta 4 txs en paralelo. El proxy cachea `tip` 1 s, `epoch_params` 60 s y
+`block_info` 10 s; `submittx` no se reintenta. Batching no aplica: cada tx/UTxO
+es una consulta distinta.
 
-**Resultado esperado:** reintentos, límites de concurrencia y cache; el proxy y
-las dependencias se endurecen en S-02/S-08.
+**Problema original:** Koios público tiene rate limits; no había retries con
+backoff, batching ni cache más agresiva.
 
 ## P1 — Producto
 

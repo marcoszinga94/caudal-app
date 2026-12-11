@@ -65,7 +65,9 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
 | `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
 | `src/lib/api/rateLimit.test.ts` | Ventana fija: límite, reinicio, claves y poda. |
-| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, 413 y 502. |
+| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, retry/cache, 413 y 502. |
+| `src/lib/http/retry.test.ts` | Backoff, `Retry-After`, 5xx, errores de red y no-reintento de 4xx. |
+| `src/lib/http/concurrency.test.ts` | Orden, límite de concurrencia, vacío y límites inválidos. |
 | `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
 | `src/components/AdminDashboard.test.tsx` | Resumen, solapas, tablas, actividad, alias, pausa. |
 

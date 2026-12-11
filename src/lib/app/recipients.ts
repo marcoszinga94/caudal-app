@@ -1,6 +1,7 @@
 import { serializeAddress } from "@meshsdk/core-cst";
 
 import { config } from "../cardano/config";
+import { fetchWithRetry } from "../http/retry";
 
 // El datum del stream guarda solo el payment key hash del trabajador. Para
 // pagarle hay que resolver una dirección completa: la que se cargó al crear el
@@ -36,11 +37,11 @@ async function onChainAddress(pkh: string): Promise<string | null> {
     const base = config.koiosUrl.startsWith("/")
       ? `${window.location.origin}${config.koiosUrl}`
       : config.koiosUrl;
-    const response = await fetch(`${base}/credential_utxos`, {
+    const response = await fetchWithRetry(`${base}/credential_utxos`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ _payment_credentials: [pkh] }),
-    });
+    }, { attempts: 2, maxDelayMs: 800 });
     if (!response.ok) return null;
     const utxos = (await response.json()) as Array<{ address?: string }>;
     return utxos.find((utxo) => utxo.address)?.address ?? null;

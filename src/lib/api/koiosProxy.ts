@@ -1,4 +1,5 @@
 import { FixedWindowLimiter } from "./rateLimit.js";
+import { fetchWithRetry } from "../http/retry.js";
 
 /** Endpoints de Koios que la app puede usar a través del proxy. */
 export const KOIOS_ENDPOINTS = new Set([
@@ -21,6 +22,13 @@ const DEFAULT_BURST_LIMIT = 40;
 const DEFAULT_BURST_WINDOW_MS = 10_000;
 const DEFAULT_SUBMIT_LIMIT = 10;
 const MAX_BODY_BYTES = 1_000_000;
+
+// Cache corta solo para lecturas que toleran unos segundos de staleness.
+const CACHE_POLICIES: Record<string, string> = {
+  tip: "public, s-maxage=1, stale-while-revalidate=5",
+  epoch_params: "public, s-maxage=60, stale-while-revalidate=300",
+  block_info: "public, s-maxage=10, stale-while-revalidate=60",
+};
 
 export type KoiosProxyOptions = {
   baseUrl?: string;
@@ -154,14 +162,24 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
     }
 
     try {
-      const upstream = await fetchImpl(url.toString(), init);
+      const upstream = await fetchWithRetry(url.toString(), init, {
+        fetchImpl,
+        // `submittx` no es idempotente: un reintento podría duplicar el envío.
+        attempts: endpoint === "submittx" ? 1 : 3,
+        baseDelayMs: 150,
+        maxDelayMs: 1_000,
+      });
+      const cacheControl =
+        request.method === "GET"
+          ? (CACHE_POLICIES[endpoint] ?? "no-store")
+          : "no-store";
       return new Response(await upstream.arrayBuffer(), {
         status: upstream.status,
         headers: {
           ...limitHeaders,
           "content-type":
             upstream.headers.get("content-type") ?? "application/octet-stream",
-          "cache-control": "no-store",
+          "cache-control": cacheControl,
         },
       });
     } catch {

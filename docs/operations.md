@@ -107,6 +107,11 @@ Vercel entrega el catch-all `[...path]` también como query `...path=tip`; el
 proxy descarta ese parámetro antes de reenviar para que PostgREST no lo
 interprete como tree path.
 
+Las lecturas usan `fetchWithRetry` (3 intentos, backoff exponencial + jitter y
+`Retry-After`); la actividad consulta hasta 4 txs en paralelo. El proxy cachea
+`tip` 1 s, `epoch_params` 60 s y `block_info` 10 s. `submittx` no se reintenta
+para no duplicar un envío.
+
 ### WAF de Vercel (configurado)
 
 Regla activa `Rate limit Koios proxy`: path `pre` `/api/koios/`, `fixed_window`
@@ -271,7 +276,7 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 | “Falta configurar la app” | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar. |
 | Koios 403 | Header `Authorization` con token undefined | El provider lo elimina; revisar URL/proxy. |
 | CORS en host propio | Falta proxy `/api/koios` | Configurar la función/redirect. |
-| 429 / “red saturada” | Rate limit de Koios o del proxy | Esperar; el proxy propio limita a 120 req/min por IP. |
+| 429 / “red saturada” | Rate limit de Koios o del proxy | El proxy reintenta 429/5xx con backoff; si persiste, esperar. |
 | “La wallet está en mainnet” | Wallet en red incorrecta | Cambiar a preprod. |
 | “No UTxOs” / sin colateral | Wallet vacía o un solo UTxO | Fondear; la app separa 5 ADA si hay ~8. |
 | “No pudimos preparar la wallet” | El split no se incluyó a tiempo | Esperar y reintentar. |

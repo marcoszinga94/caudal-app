@@ -38,7 +38,9 @@ describe("proxy de Koios", () => {
       expect.objectContaining({ method: "GET" }),
     );
     expect(response.headers.get("x-ratelimit-limit")).toBe("120");
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=1, stale-while-revalidate=5",
+    );
   });
 
   it("reenvía POST con content-type y cuerpo binario", async () => {
@@ -119,6 +121,40 @@ describe("proxy de Koios", () => {
     const blocked = await post();
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("x-ratelimit-limit")).toBe("1");
+  });
+
+  it("reintenta lecturas 5xx y las cachea", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("down", { status: 503 }))
+      .mockResolvedValueOnce(ok("[]"));
+    const handlers = createKoiosHandlers({ fetchImpl });
+
+    const response = await handlers.GET(request("tip"));
+
+    expect(response.status).toBe(200);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=1, stale-while-revalidate=5",
+    );
+  });
+
+  it("no reintenta submittx aunque Koios devuelva 503", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () => new Response("down", { status: 503 }),
+    );
+    const handlers = createKoiosHandlers({ fetchImpl });
+
+    const response = await handlers.POST(
+      request("submittx", {
+        method: "POST",
+        body: new Uint8Array([1]),
+        headers: { "content-type": "application/cbor" },
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("rechaza endpoints fuera de la allowlist", async () => {
