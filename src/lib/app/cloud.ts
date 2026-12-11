@@ -13,8 +13,12 @@ export const MIN_PASSPHRASE = 12;
 /** Mínimo por defecto de Supabase para contraseñas de cuenta. */
 export const MIN_ACCOUNT_PASSWORD = 6;
 
-const url = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined)?.trim();
-const anonKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
+// La integración de Supabase de Vercel publica `NEXT_PUBLIC_*`; las variables
+// manuales antiguas usan `PUBLIC_*`. Se prioriza la integración y se conserva
+// el fallback para no romper entornos locales o despliegues sin conectar.
+const env = import.meta.env as unknown as Record<string, string | undefined>;
+const url = (env.NEXT_PUBLIC_SUPABASE_URL ?? env.PUBLIC_SUPABASE_URL)?.trim();
+const anonKey = (env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? env.PUBLIC_SUPABASE_ANON_KEY)?.trim();
 
 export const isCloudConfigured = Boolean(url && anonKey);
 

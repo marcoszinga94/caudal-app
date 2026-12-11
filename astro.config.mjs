@@ -46,6 +46,9 @@ export default defineConfig({
   },
 
   vite: {
+    // `PUBLIC_` es el prefijo de Astro; `NEXT_PUBLIC_` lo usa la integración
+    // de Supabase de Vercel al conectar el store al proyecto.
+    envPrefix: ["PUBLIC_", "NEXT_PUBLIC_"],
     plugins: [tailwindcss()],
     // `/api/koios` es un proxy mismo-origen a Koios. En Vercel lo resuelve
     // `vercel.json`; acá cubrimos `astro dev` y `astro preview` para que el

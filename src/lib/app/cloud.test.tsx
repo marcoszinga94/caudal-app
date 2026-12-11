@@ -241,6 +241,16 @@ describe("useCloudVault", () => {
     expect(result.current.accounts).toEqual([]);
   });
 
+  it("prefiere las credenciales NEXT_PUBLIC_ de la integración", async () => {
+    vi.stubEnv("PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase-integration.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "integration-anon-key");
+    const { isCloudConfigured } = await loadCloud();
+
+    expect(isCloudConfigured).toBe(true);
+  });
+
   it("sin sesión queda en signedOut y manda el link de acceso", async () => {
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
