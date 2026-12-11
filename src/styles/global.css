@@ -445,6 +445,66 @@ body::after {
     0 0 24px -8px rgba(94, 231, 255, 0.6);
 }
 
+/* ---------------------------------------------------------------------------
+   Hero 3D: escena con perspectiva, card inclinable y capas en profundidad.
+   El tilt lo activa el script del componente solo con puntero fino.
+--------------------------------------------------------------------------- */
+
+.tilt-scene {
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
+.tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Recorte propio del scanline: la card no usa overflow para no aplanar el 3D. */
+.tilt-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Reflejo que sigue al cursor; vive debajo del contenido de la card. */
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(94, 231, 255, 0.12),
+    transparent 70%
+  );
+  transition: opacity 600ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tilt-layer {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tilt-scene:hover .tilt-glare {
+    opacity: 1;
+  }
+
+  .tilt-layer {
+    transform: translate3d(
+      calc(var(--mx, 0) * var(--shift, 0px)),
+      calc(var(--my, 0) * var(--shift, 0px)),
+      var(--z, 0px)
+    );
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neon-rule::after,
   .neon-bar::after,
@@ -454,6 +514,14 @@ body::after {
 
   .neon-signal .pulse {
     display: none;
+  }
+
+  .tilt-glare {
+    display: none;
+  }
+
+  .tilt-layer {
+    transform: none;
   }
 }
 

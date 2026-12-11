@@ -2,6 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import SiteNav from "../components/SiteNav.astro";
 import StreamPreview from "../components/StreamPreview.astro";
+import FlowField from "../components/FlowField.astro";
 
 const tagline =
   "La plata no espera al día 30: se libera mientras trabajás, segundo a segundo.";
@@ -68,9 +69,10 @@ const faqs = [
   <SiteNav />
 
   <main id="main">
-    <section class="mx-auto max-w-6xl px-6 pt-16 pb-12 lg:pt-24">
+    <section class="relative mx-auto max-w-6xl overflow-hidden px-6 pt-16 pb-12 lg:pt-24">
+      <FlowField />
       <div
-        class="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
+        class="relative z-10 grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
       >
         <div>
           <p class="flex items-center gap-3 text-sm text-muted">

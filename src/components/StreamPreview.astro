@@ -7,72 +7,87 @@ const initialProgress = (elapsedDays / days) * 100;
 ---
 
 <figure class="w-full">
-  <div class="neon-frame hud-corners relative overflow-hidden rounded-3xl p-6" data-stream-preview>
-    <div class="scanline" aria-hidden="true"></div>
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <p class="text-sm font-semibold text-ink">Stream mensual</p>
-        <p class="text-xs text-faint">#2481 · empleador 0x7c4</p>
+  <div class="tilt-scene relative z-10" data-tilt-scene>
+    <div
+      class="tilt-card neon-frame hud-corners relative rounded-3xl p-6"
+      data-tilt-card
+      data-stream-preview
+    >
+      <div class="tilt-glare" aria-hidden="true"></div>
+      <div class="tilt-clip" aria-hidden="true">
+        <div class="scanline"></div>
       </div>
-      <span
-        class="neon-chip-active inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
+
+      <div
+        class="tilt-layer flex items-center justify-between gap-3"
+        style="--z:16px; --shift:4px"
       >
+        <div>
+          <p class="text-sm font-semibold text-ink">Stream mensual</p>
+          <p class="text-xs text-faint">#2481 · empleador 0x7c4</p>
+        </div>
         <span
-          class="neon-dot h-1.5 w-1.5 rounded-full bg-money motion-reduce:animate-none motion-safe:animate-pulse"
-          aria-hidden="true"></span>
-        devengando
-      </span>
-    </div>
+          class="neon-chip-active inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
+        >
+          <span
+            class="neon-dot h-1.5 w-1.5 rounded-full bg-money motion-reduce:animate-none motion-safe:animate-pulse"
+            aria-hidden="true"></span>
+          devengando
+        </span>
+      </div>
 
-    <p class="mt-8 text-xs text-faint">Disponible ahora</p>
-    <p class="mt-1 flex flex-wrap items-baseline gap-2 text-ink">
-      <span class="glow-money text-4xl font-semibold tabular-nums" data-preview-balance>
-        {initialAvailable.toLocaleString("es-AR", {
-          minimumFractionDigits: 4,
-          maximumFractionDigits: 4,
-        })}
-      </span>
-      <span class="text-base font-normal text-muted">ADA</span>
-    </p>
-    <p class="mt-1 text-xs text-muted">
-      {`de ${total.toLocaleString("es-AR", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })} ADA · termina en ${days - elapsedDays} días`}
-    </p>
+      <div class="tilt-layer mt-8" style="--z:28px; --shift:6px">
+        <p class="text-xs text-faint">Disponible ahora</p>
+        <p class="mt-1 flex flex-wrap items-baseline gap-2 text-ink">
+          <span class="glow-money text-4xl font-semibold tabular-nums" data-preview-balance>
+            {initialAvailable.toLocaleString("es-AR", {
+              minimumFractionDigits: 4,
+              maximumFractionDigits: 4,
+            })}
+          </span>
+          <span class="text-base font-normal text-muted">ADA</span>
+        </p>
+        <p class="mt-1 text-xs text-muted">
+          {`de ${total.toLocaleString("es-AR", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })} ADA · termina en ${days - elapsedDays} días`}
+        </p>
+      </div>
 
-    <div class="mt-5 h-10" aria-hidden="true">
-      <svg
-        class="neon-signal h-full w-full"
-        viewBox="0 0 320 40"
-        preserveAspectRatio="none"
-        fill="none"
-      >
-        <defs>
-          <linearGradient id="stream-signal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#9be8b8"></stop>
-            <stop offset="1" stop-color="#5ee7ff"></stop>
-          </linearGradient>
-        </defs>
-        <path
-          class="base"
-          d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
-          stroke="url(#stream-signal)"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          vector-effect="non-scaling-stroke"></path>
-        <path
-          class="pulse"
-          d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
-          stroke="#eaffff"
-          stroke-width="2"
-          stroke-linecap="round"
-          vector-effect="non-scaling-stroke"></path>
-      </svg>
-    </div>
+      <div class="tilt-layer mt-5 h-10" style="--z:12px; --shift:3px" aria-hidden="true">
+        <svg
+          class="neon-signal h-full w-full"
+          viewBox="0 0 320 40"
+          preserveAspectRatio="none"
+          fill="none"
+        >
+          <defs>
+            <linearGradient id="stream-signal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#9be8b8"></stop>
+              <stop offset="1" stop-color="#5ee7ff"></stop>
+            </linearGradient>
+          </defs>
+          <path
+            class="base"
+            d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
+            stroke="url(#stream-signal)"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"></path>
+          <path
+            class="pulse"
+            d="M0 30 L40 30 L52 18 L64 30 L120 30 L132 10 L144 30 L200 30 L212 22 L224 30 L280 30 L292 14 L304 30 L320 30"
+            stroke="#eaffff"
+            stroke-width="2"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"></path>
+        </svg>
+      </div>
 
     <div
-      class="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-3"
+      class="tilt-layer mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-3"
+      style="--z:14px; --shift:3px"
       role="img"
       aria-label="Progreso del stream: once de treinta días"
     >
@@ -84,7 +99,8 @@ const initialProgress = (elapsedDays / days) * 100;
     </div>
 
     <div
-      class="neon-frame neon-frame-2 mt-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+      class="tilt-layer neon-frame neon-frame-2 mt-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+      style="--z:24px; --shift:5px"
     >
       <div>
         <p class="text-xs text-faint">Cobrado</p>
@@ -94,6 +110,7 @@ const initialProgress = (elapsedDays / days) * 100;
         class="btn-neon inline-flex items-center rounded-xl bg-money px-3 py-2 text-sm font-semibold text-void"
         aria-hidden="true">Cobrar</span
       >
+      </div>
     </div>
   </div>
 
@@ -104,6 +121,9 @@ const initialProgress = (elapsedDays / days) * 100;
 
 <script>
   const card = document.querySelector<HTMLElement>("[data-stream-preview]");
+  const scene = document.querySelector<HTMLElement>("[data-tilt-scene]");
+  const tiltCard = document.querySelector<HTMLElement>("[data-tilt-card]");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   if (card) {
     const total = 1800;
@@ -114,7 +134,6 @@ const initialProgress = (elapsedDays / days) * 100;
 
     const balance = card.querySelector<HTMLElement>("[data-preview-balance]");
     const bar = card.querySelector<HTMLElement>("[data-preview-bar]");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const format = (value: number): string =>
       value.toLocaleString("es-AR", {
@@ -134,5 +153,103 @@ const initialProgress = (elapsedDays / days) * 100;
     if (!reduceMotion.matches) {
       window.setInterval(render, 1000);
     }
+  }
+
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+  if (scene && tiltCard) {
+    const MAX_TILT = 8;
+    const clamp = (value: number): number => Math.min(0.5, Math.max(-0.5, value));
+
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frameId = 0;
+    let listening = false;
+
+    const apply = (): void => {
+      const tiltX = -currentY * 2 * MAX_TILT;
+      const tiltY = currentX * 2 * MAX_TILT;
+      tiltCard.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+      tiltCard.style.setProperty("--mx", (-currentX * 2).toFixed(3));
+      tiltCard.style.setProperty("--my", (-currentY * 2).toFixed(3));
+    };
+
+    const tick = (): void => {
+      currentX += (targetX - currentX) * 0.14;
+      currentY += (targetY - currentY) * 0.14;
+
+      const settled =
+        Math.abs(targetX - currentX) < 0.0005 && Math.abs(targetY - currentY) < 0.0005;
+      if (settled) {
+        currentX = targetX;
+        currentY = targetY;
+      }
+
+      apply();
+      frameId = settled ? 0 : window.requestAnimationFrame(tick);
+    };
+
+    const schedule = (): void => {
+      if (!frameId) frameId = window.requestAnimationFrame(tick);
+    };
+
+    const onMove = (event: PointerEvent): void => {
+      const rect = scene.getBoundingClientRect();
+      const relativeX = (event.clientX - rect.left) / rect.width;
+      const relativeY = (event.clientY - rect.top) / rect.height;
+      targetX = clamp(relativeX - 0.5);
+      targetY = clamp(relativeY - 0.5);
+      tiltCard.style.setProperty("--gx", `${(relativeX * 100).toFixed(2)}%`);
+      tiltCard.style.setProperty("--gy", `${(relativeY * 100).toFixed(2)}%`);
+      schedule();
+    };
+
+    const onLeave = (): void => {
+      targetX = 0;
+      targetY = 0;
+      schedule();
+    };
+
+    const reset = (): void => {
+      window.cancelAnimationFrame(frameId);
+      frameId = 0;
+      targetX = 0;
+      targetY = 0;
+      currentX = 0;
+      currentY = 0;
+      tiltCard.style.removeProperty("transform");
+      tiltCard.style.removeProperty("--mx");
+      tiltCard.style.removeProperty("--my");
+      tiltCard.style.removeProperty("--gx");
+      tiltCard.style.removeProperty("--gy");
+    };
+
+    const enable = (): void => {
+      if (listening) return;
+      listening = true;
+      scene.addEventListener("pointermove", onMove);
+      scene.addEventListener("pointerleave", onLeave);
+      window.addEventListener("blur", reset);
+    };
+
+    const disable = (): void => {
+      if (!listening) return;
+      listening = false;
+      scene.removeEventListener("pointermove", onMove);
+      scene.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", reset);
+      reset();
+    };
+
+    const syncTilt = (): void => {
+      if (finePointer.matches && !reduceMotion.matches) enable();
+      else disable();
+    };
+
+    finePointer.addEventListener("change", syncTilt);
+    reduceMotion.addEventListener("change", syncTilt);
+    syncTilt();
   }
 </script>

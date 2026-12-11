@@ -62,6 +62,28 @@ test.describe("landing", () => {
     await expect(answer).toBeVisible();
   });
 
+  test("el hero monta el campo de partículas y la card reacciona al puntero", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-flow-canvas]")).toBeAttached();
+
+    if ((page.viewportSize()?.width ?? 0) < 640) {
+      // En mobile el tilt está desactivado a propósito.
+      test.skip();
+      return;
+    }
+
+    const card = page.locator("[data-tilt-card]");
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.3);
+
+    await expect
+      .poll(() => card.evaluate((element) => (element as HTMLElement).style.transform))
+      .toContain("rotate");
+  });
+
   test("no desborda horizontalmente", async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
