@@ -1,7 +1,15 @@
 import type { Locale } from "./index";
 
 export type DocsLinkKey =
-  "app" | "home" | "repo" | "monorepo" | "verification" | "faucet" | "lace" | "eternl";
+  | "app"
+  | "home"
+  | "repo"
+  | "monorepo"
+  | "verification"
+  | "changelog"
+  | "faucet"
+  | "lace"
+  | "eternl";
 
 export type DocsBlock =
   | { kind: "p"; text: string }
@@ -487,6 +495,11 @@ const en: DocsCopy = {
               hrefKey: "verification",
             },
             {
+              label: "Post-audit changelog",
+              body: "Pause, ClaimFinal, NFT seed, sessions and delivery changes.",
+              hrefKey: "changelog",
+            },
+            {
               label: "Preprod faucet",
               body: "Get test ADA to open streams and pay fees.",
               hrefKey: "faucet",
@@ -970,6 +983,11 @@ const es: DocsCopy = {
               label: "Verificación reproducible",
               body: "Typecheck, tests unitarios, build, E2E y Aiken con los comandos exactos.",
               hrefKey: "verification",
+            },
+            {
+              label: "Changelog post-auditoría",
+              body: "Pausa, ClaimFinal, seed del NFT, sesiones y cambios de entrega.",
+              hrefKey: "changelog",
             },
             {
               label: "Faucet de Preprod",
