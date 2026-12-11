@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { DEFAULT_V3_COST_MODEL_LIST } from "@meshsdk/core";
-import { deserializeTx } from "@meshsdk/core-cst";
+import { deserializeTx, getTransactionInputs } from "@meshsdk/core-cst";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -164,6 +164,32 @@ describe("claimStreamTx", () => {
     const addresses = (body.outputs() as unknown[]).map(addressOf);
     expect(addresses).not.toContain(SCRIPT_ADDRESS);
     expect(addresses).toContain(WORKER_ADDRESS);
+  }, 30_000);
+
+  it("ignora los UTxOs cacheados de la wallet y arma con los del provider", async () => {
+    const staleHash = "aa".repeat(32);
+    mocks.getProvider.mockReturnValue({
+      ...provider(),
+      fetchAddressUTxOs: async () => [utxo("bb", 15_000_000), utxo("cc", 5_000_000, 1)],
+    });
+    const wallet = {
+      getChangeAddress: async () => WORKER_ADDRESS,
+      getUtxos: async () => [utxo("aa", 20_000_000)],
+      signTx: async (tx: string) => tx,
+      submitTx: async () => "0".repeat(64),
+    };
+
+    const built = await claimStreamTx(wallet as never, makeStream(), WORKER_ADDRESS, {
+      script: SCRIPT,
+    });
+
+    const refs = getTransactionInputs(built.partialTx).map(
+      (input) => `${input.txHash}#${input.outputIndex}`,
+    );
+    expect(refs).not.toContain(`${staleHash}#0`);
+    expect(refs.some((ref) => ref.startsWith("bb".repeat(32)))).toBe(true);
+    // Un UTxO no puede ser input y colateral a la vez.
+    expect(new Set(refs).size).toBe(refs.length);
   }, 30_000);
 
   it("pide fondos si la wallet no alcanza para el colateral", async () => {

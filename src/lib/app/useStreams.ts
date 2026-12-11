@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deserializeAddress } from "@meshsdk/core";
+import { deserializeAddress, type Signer } from "@meshsdk/core";
 
 import { config, isChainReady, missingConfig } from "../cardano/config";
 import { accruedAt, clearProviderCache, fetchPaused, fetchStreams } from "../cardano/chain";
@@ -358,7 +358,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
           totalLovelace: input.totalLovelace,
           days: input.days,
         });
-        await built.sign();
+        await built.sign({ signers: session.wallet as unknown as Signer });
         setPendingCreate((prev) => (prev ? { ...prev, phase: "submitting" } : prev));
         await built.submit();
         setPendingCreate((prev) => (prev ? { ...prev, phase: "indexing" } : prev));
@@ -411,7 +411,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
           },
         );
         setProgress(copy.progress.signingClaim);
-        await built.sign();
+        await built.sign({ signers: session.wallet as unknown as Signer });
         setProgress(copy.progress.sending);
         await built.submit();
         setProgress(null);
@@ -459,7 +459,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
           },
         );
         setProgress(copy.progress.signingCancel);
-        await built.sign();
+        await built.sign({ signers: session.wallet as unknown as Signer });
         setProgress(copy.progress.sending);
         await built.submit();
         setProgress(copy.progress.confirmingCancel);

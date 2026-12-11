@@ -7,9 +7,12 @@ import {
   output,
   referenceInput,
   spend,
+  toUtxo,
   TxBuilder,
   validity,
   type BuiltTx,
+  type PayerSnapshot,
+  type Signer,
   type TxPart,
   type TxWallet,
   type UTxO,
@@ -74,6 +77,39 @@ const isAdaOnly = (utxo: Utxo): boolean =>
 const hasCollateral = (utxos: readonly Utxo[]): boolean =>
   utxos.some((utxo) => isAdaOnly(utxo) && utxo.value.lovelace >= 5_000_000n);
 
+/** La wallet CIP-30 firma; el tipo de Mesh deja `signTx` opcional. */
+const signerOf = (wallet: TxWallet): Signer => wallet as unknown as Signer;
+
+type SnapshotWallet = TxWallet & {
+  changeAddress?: string;
+  utxos?: readonly Utxo[];
+};
+
+/**
+ * UTxOs frescos para armar la transacción. La wallet CIP-30 devuelve su lista
+ * cacheada: después de partir el colateral todavía puede ofrecer el UTxO que
+ * esa misma partición gastó. Para una wallet real se leen del provider.
+ */
+async function freshPayer(wallet: TxWallet): Promise<PayerSnapshot> {
+  const snapshotWallet = wallet as SnapshotWallet;
+  if (typeof snapshotWallet.changeAddress === "string" && Array.isArray(snapshotWallet.utxos)) {
+    return {
+      changeAddress: snapshotWallet.changeAddress,
+      utxos: snapshotWallet.utxos.map(toUtxo),
+    };
+  }
+  const changeAddress = await wallet.getChangeAddress();
+  return builder().readPayer(changeAddress);
+}
+
+function buildWithSnapshot(parts: TxPart[], snapshot: PayerSnapshot): Promise<BuiltTx> {
+  // El builder elige el colateral del mismo snapshot fresco y lo excluye de
+  // los inputs; así no repite el UTxO que la wallet cacheada ya gastó.
+  return builder().build(parts, {
+    payer: { changeAddress: snapshot.changeAddress, utxos: snapshot.utxos },
+  });
+}
+
 /**
  * Un gasto de script necesita un UTxO para el colateral y otro para el fee.
  * Si la wallet tiene uno solo, manda 5 ADA a su propia dirección para partir
@@ -81,11 +117,11 @@ const hasCollateral = (utxos: readonly Utxo[]): boolean =>
  */
 async function prepareWallet(
   wallet: TxWallet,
-  action: "claim" | "cancel",
+  action: "create" | "claim" | "cancel",
   onProgress?: Progress,
 ): Promise<void> {
   clearProviderCache();
-  const snapshot = await builder().readPayer(wallet);
+  const snapshot = await freshPayer(wallet);
   if (snapshot.utxos.length >= 2 && hasCollateral(snapshot.utxos)) return;
 
   const total = snapshot.utxos.reduce((sum, utxo) => sum + utxo.value.lovelace, 0n);
@@ -93,7 +129,7 @@ async function prepareWallet(
     throw new UserFacingError("walletCollateralNeeded");
   }
 
-  onProgress?.(action === "claim" ? "preparingClaim" : "preparingCancel");
+  onProgress?.(action === "cancel" ? "preparingCancel" : "preparingClaim");
 
   const split = await builder().build(
     [
@@ -103,9 +139,9 @@ async function prepareWallet(
         label: "collateral",
       }),
     ],
-    { payer: wallet },
+    { payer: { changeAddress: snapshot.changeAddress, utxos: snapshot.utxos } },
   );
-  await split.sign();
+  await split.sign({ signers: signerOf(wallet) });
   try {
     await split.submit();
   } catch {
@@ -118,7 +154,7 @@ async function prepareWallet(
   }
   clearProviderCache();
 
-  const after = await builder().readPayer(wallet);
+  const after = await freshPayer(wallet);
   if (after.utxos.length < 2 || !hasCollateral(after.utxos)) {
     throw new UserFacingError("walletNotReady");
   }
@@ -272,11 +308,12 @@ export async function createStreamTx(
   wallet: TxWallet,
   input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
 ): Promise<BuiltTx> {
-  const snapshot = await builder().readPayer(wallet);
+  await prepareWallet(wallet, "create");
+  const snapshot = await freshPayer(wallet);
   const seed = pickSeed(snapshot.utxos);
   if (!seed) throw new UserFacingError("walletSeedNeeded");
   const settings = await requireSettingsUtxo();
-  return builder().build(
+  return buildWithSnapshot(
     createStreamParts(
       { ...input, seed },
       streamScript(),
@@ -284,9 +321,7 @@ export async function createStreamTx(
       config.createFeeBps,
       settings,
     ),
-    {
-      payer: wallet,
-    },
+    snapshot,
   );
 }
 
@@ -407,7 +442,7 @@ export async function claimStreamTx(
   const parts = final
     ? claimFinalStreamParts(stream, script, recipientAddress, Math.max(now, stream.end))
     : claimStreamParts(stream, script, recipientAddress, now);
-  return builder().build(parts, { payer: wallet });
+  return buildWithSnapshot(parts, await freshPayer(wallet));
 }
 
 /** Lo que paga la empresa al cancelar: lo devengado, con el mínimo de salida. */
@@ -477,7 +512,7 @@ export async function cancelStreamTx(
   const script = options.script ?? streamScript();
   await prepareWallet(wallet, "cancel", options.onProgress);
   const parts = cancelStreamParts(stream, script, recipientAddress, slotAlignedNow());
-  return builder().build(parts, { payer: wallet });
+  return buildWithSnapshot(parts, await freshPayer(wallet));
 }
 
 async function requireSettingsUtxo(): Promise<UTxO> {
