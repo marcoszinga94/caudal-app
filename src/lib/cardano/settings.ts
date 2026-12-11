@@ -23,8 +23,11 @@ import {
 import { config, type SettingsDeployment } from "./config";
 import { getProvider, type ChainProvider } from "./chain";
 
-/** Ventana de validez de la propuesta; el apply espera a que termine. */
-export const PROPOSE_TTL_MS = 180_000;
+/**
+ * Ventana de validez de la propuesta; el apply espera a que termine.
+ * 60 s es suficiente para que la tx entre en Preprod sin sumar 3 min de espera.
+ */
+export const PROPOSE_TTL_MS = 60_000;
 
 export type SettingsState = {
   paused: boolean;
@@ -160,6 +163,11 @@ export class ProtocolSettings {
 
   async read(): Promise<SettingsState> {
     return (await this.fetch()).state;
+  }
+
+  /** "Ahora" según la cadena (hora del último bloque), en POSIX ms. */
+  async chainNow(): Promise<number> {
+    return chainTime(this.provider);
   }
 
   async proposePaused(

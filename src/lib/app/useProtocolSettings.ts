@@ -9,11 +9,16 @@ import type { Session } from "./session";
 
 export type ProtocolSettingsBusy = "read" | "propose" | "apply" | null;
 
+/** Cada cuánto se consulta el tip mientras hay una propuesta pendiente. */
+const READY_POLL_MS = 5_000;
+
 export type ProtocolSettingsController = {
   configured: boolean;
   canAdmin: boolean;
   paused: boolean | null;
   pending: SettingsState["pending"];
+  /** `true` cuando el tiempo de cadena ya alcanzó `applyAfter`. */
+  readyToApply: boolean;
   busy: ProtocolSettingsBusy;
   error: string | null;
   refresh: () => Promise<void>;
@@ -33,6 +38,7 @@ export function useProtocolSettings(
   const deployment = useMemo(() => settingsDeployment(), []);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [pending, setPending] = useState<SettingsState["pending"]>(null);
+  const [readyToApply, setReadyToApply] = useState(false);
   const [busy, setBusy] = useState<ProtocolSettingsBusy>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,6 +62,31 @@ export function useProtocolSettings(
       setBusy(null);
     }
   }, [client, locale]);
+
+  // El apply es válido recién cuando el tip de la cadena alcanza `applyAfter`.
+  // Comparar con `Date.now()` habilita antes de tiempo porque el tip va atrasado.
+  useEffect(() => {
+    if (!client || !pending) {
+      setReadyToApply(false);
+      return;
+    }
+    let cancelled = false;
+    const check = async (): Promise<void> => {
+      try {
+        const tip = await client.chainNow();
+        if (!cancelled) setReadyToApply(tip >= pending.applyAfter);
+      } catch {
+        // Sin lectura del tip no habilitamos: el apply volvería a rechazarse.
+      }
+    };
+    setReadyToApply(false);
+    void check();
+    const timer = window.setInterval(() => void check(), READY_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [client, pending]);
 
   const propose = useCallback(
     async (next: boolean): Promise<void> => {
@@ -104,6 +135,7 @@ export function useProtocolSettings(
     canAdmin,
     paused,
     pending,
+    readyToApply,
     busy,
     error,
     refresh,

@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   proposePaused: vi.fn(),
   apply: vi.fn(),
+  chainNow: vi.fn(),
   clearProviderCache: vi.fn(),
   friendlyError: vi.fn((error: unknown) => String(error)),
 }));
@@ -32,6 +33,7 @@ vi.mock("../cardano/settings", () => ({
     read = mocks.read;
     proposePaused = mocks.proposePaused;
     apply = mocks.apply;
+    chainNow = mocks.chainNow;
   },
 }));
 vi.mock("./errors", () => ({
@@ -57,6 +59,7 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({ paused: false, pending: null });
   mocks.proposePaused.mockResolvedValue({ built: built(), applyAfter: 1_000 });
   mocks.apply.mockResolvedValue(built());
+  mocks.chainNow.mockResolvedValue(0);
   mocks.friendlyError.mockImplementation((error: unknown) => String(error));
 });
 
@@ -98,6 +101,33 @@ describe("useProtocolSettings", () => {
     expect(mocks.proposePaused).toHaveBeenCalledWith(true);
     expect(result.current.pending).toEqual({ paused: true, applyAfter: 1_000 });
     expect(mocks.clearProviderCache).toHaveBeenCalled();
+    await waitFor(() => expect(mocks.chainNow).toHaveBeenCalled());
+    expect(result.current.readyToApply).toBe(false);
+  });
+
+  it("habilita apply cuando el tip de la cadena ya alcanzó applyAfter", async () => {
+    mocks.read.mockResolvedValue({
+      paused: false,
+      pending: { paused: true, applyAfter: 5_000 },
+    });
+    mocks.chainNow.mockResolvedValue(5_000);
+
+    const { result } = renderHook(() => useProtocolSettings(session, "en", true));
+
+    await waitFor(() => expect(result.current.readyToApply).toBe(true));
+  });
+
+  it("no habilita apply si el tip todavía no llegó a applyAfter", async () => {
+    mocks.read.mockResolvedValue({
+      paused: false,
+      pending: { paused: true, applyAfter: 5_000 },
+    });
+    mocks.chainNow.mockResolvedValue(4_999);
+
+    const { result } = renderHook(() => useProtocolSettings(session, "en", true));
+
+    await waitFor(() => expect(mocks.chainNow).toHaveBeenCalled());
+    expect(result.current.readyToApply).toBe(false);
   });
 
   it("aplica la propuesta y refresca", async () => {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     canAdmin: true,
     paused: false as boolean | null,
     pending: null as null | { paused: boolean; applyAfter: number },
+    readyToApply: false,
     busy: null as null | "read" | "propose" | "apply",
     error: null as string | null,
     refresh: vi.fn(async () => {}),
@@ -41,6 +42,7 @@ beforeEach(() => {
   mocks.state.canAdmin = true;
   mocks.state.paused = false;
   mocks.state.pending = null;
+  mocks.state.readyToApply = false;
   mocks.state.busy = null;
   mocks.state.error = null;
 });
@@ -57,14 +59,16 @@ describe("ProtocolSettingsPanel", () => {
     expect(mocks.state.propose).toHaveBeenCalledWith(false);
   });
 
-  it("deshabilita Apply hasta que vence la propuesta", () => {
+  it("deshabilita Apply hasta que la cadena lo permite", () => {
     mocks.state.pending = { paused: true, applyAfter: Date.now() + 60_000 };
+    mocks.state.readyToApply = false;
     renderPanel();
     expect(screen.getByRole("button", { name: /apply/i })).toBeDisabled();
   });
 
   it("aplica la propuesta y refresca cuando está lista", async () => {
     mocks.state.pending = { paused: true, applyAfter: Date.now() - 1_000 };
+    mocks.state.readyToApply = true;
     const onRefresh = vi.fn(async () => {});
     renderPanel(onRefresh);
     fireEvent.click(screen.getByRole("button", { name: /apply/i }));

@@ -160,8 +160,11 @@ El panel admin puede leer, proponer y aplicar `pause_protocol`. Requiere:
 - `PUBLIC_SETTINGS_APPLY_DELAY` (ms).
 
 El flujo es en dos pasos: **proponer** y, cuando vence la ventana de la
-propuesta, **aplicar**. La UI muestra el estado pendiente y la hora de apply.
-Sin esos envs el panel solo lee la pausa.
+propuesta, **aplicar**. La ventana de validez de la propuesta es de 60 s
+(`PROPOSE_TTL_MS`) más `PUBLIC_SETTINGS_APPLY_DELAY`; el panel habilita
+“Aplicar” recién cuando el **tiempo de la cadena** alcanza `next_apply`, no con
+el reloj local. La UI muestra el estado pendiente y la hora de apply. Sin esos
+envs el panel solo lee la pausa.
 
 ### Alias compartidos
 

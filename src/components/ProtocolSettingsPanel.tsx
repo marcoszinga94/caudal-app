@@ -5,8 +5,6 @@ import {
   PauseIcon,
   PlayIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-
 import { useI18n } from "../i18n/context";
 import type { Session } from "../lib/app/session";
 import { useProtocolSettings } from "../lib/app/useProtocolSettings";
@@ -32,7 +30,7 @@ const copyFor = (locale: "en" | "es") =>
         sending: "Enviando…",
         pendingPause: "Propuesta pendiente: pausar",
         pendingResume: "Propuesta pendiente: reanudar",
-        applyAt: (time: string) => `Se puede aplicar a las ${time}.`,
+        waiting: "Esperando confirmación de la cadena…",
         ready: "Lista para aplicar.",
         notConfigured:
           "Falta el deployment de Settings (PUBLIC_SETTINGS_SEED_*). El panel solo puede leer la pausa.",
@@ -54,7 +52,7 @@ const copyFor = (locale: "en" | "es") =>
         sending: "Sending…",
         pendingPause: "Pending proposal: pause",
         pendingResume: "Pending proposal: resume",
-        applyAt: (time: string) => `Can be applied at ${time}.`,
+        waiting: "Waiting for the chain…",
         ready: "Ready to apply.",
         notConfigured:
           "Settings deployment is missing (PUBLIC_SETTINGS_SEED_*). The panel can only read the pause flag.",
@@ -68,26 +66,12 @@ export default function ProtocolSettingsPanel(props: {
   const { locale } = useI18n();
   const copy = copyFor(locale);
   const settings = useProtocolSettings(props.session, locale, true);
-  const [now, setNow] = useState(Date.now());
-
-  useEffect(() => {
-    if (!settings.pending) return;
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(id);
-  }, [settings.pending]);
 
   const busy = settings.busy !== null;
-  const pendingReady = settings.pending ? now >= settings.pending.applyAfter : false;
+  // El hook consulta el tip: no alcanza con comparar contra el reloj local.
+  const pendingReady = settings.pending ? settings.readyToApply : false;
   const stateLabel =
     settings.paused === null ? copy.unknown : settings.paused ? copy.paused : copy.active;
-  const timeLabel = settings.pending
-    ? new Intl.DateTimeFormat(locale === "es" ? "es-AR" : "en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }).format(new Date(settings.pending.applyAfter))
-    : "";
 
   const apply = async (): Promise<void> => {
     await settings.apply();
@@ -136,7 +120,7 @@ export default function ProtocolSettingsPanel(props: {
           >
             <ClockIcon size={14} aria-hidden="true" />
             {settings.pending.paused ? copy.pendingPause : copy.pendingResume} ·{" "}
-            {pendingReady ? copy.ready : copy.applyAt(timeLabel)}
+            {pendingReady ? copy.ready : copy.waiting}
           </span>
         ) : null}
       </div>
