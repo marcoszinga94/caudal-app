@@ -223,27 +223,43 @@ describe("useCloudVault", () => {
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     expect(result.current.status).toBe("unlocked");
     expect(result.current.email).toBe("vos@ejemplo.com");
-    expect(fake.state.vault).toMatchObject({ salt: "salt-1", verifier: "clave|check" });
+    expect(fake.state.vault).toMatchObject({ salt: "salt-1", verifier: "clave-segura-2026|check" });
     expect(result.current.accounts).toEqual([]);
+  });
+
+  it("rechaza una passphrase corta al crear el vault", async () => {
+    fake.state.session = { user: { id: "user-1" } };
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("locked"));
+
+    await act(async () => {
+      await result.current.unlock("corta");
+    });
+
+    expect(result.current.error).toBe(
+      "La contraseña del vault tiene que tener al menos 12 caracteres.",
+    );
+    expect(fake.state.vault).toBeNull();
   });
 
   it("carga y descifra las cuentas existentes", async () => {
     fake.state.session = { user: { id: "user-1", email: "vos@ejemplo.com" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     fake.state.accounts = [
-      { id: "a1", label: "Empresa", ciphertext: `clave|${WORDS}`, iv: "clave" },
+      { id: "a1", label: "Empresa", ciphertext: `clave-segura-2026|${WORDS}`, iv: "clave-segura-2026" },
     ];
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     expect(result.current.status).toBe("unlocked");
@@ -252,7 +268,7 @@ describe("useCloudVault", () => {
 
   it("rechaza una passphrase incorrecta", async () => {
     fake.state.session = { user: { id: "user-1" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
@@ -267,13 +283,13 @@ describe("useCloudVault", () => {
 
   it("agrega, edita y borra cuentas", async () => {
     fake.state.session = { user: { id: "user-1" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     await act(async () => {
@@ -295,13 +311,13 @@ describe("useCloudVault", () => {
 
   it("valida la frase semilla antes de cifrar", async () => {
     fake.state.session = { user: { id: "user-1" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     await act(async () => {
@@ -313,13 +329,13 @@ describe("useCloudVault", () => {
 
   it("importa las cuentas locales", async () => {
     fake.state.session = { user: { id: "user-1" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     await act(async () => {
@@ -336,13 +352,13 @@ describe("useCloudVault", () => {
 
   it("reporta errores al guardar y borrar", async () => {
     fake.state.session = { user: { id: "user-1" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
 
     fake.state.insertError = new Error("new row violates row-level security policy");
@@ -363,16 +379,16 @@ describe("useCloudVault", () => {
 
   it("bloquea, cierra sesión y resetea al cambiar de usuario", async () => {
     fake.state.session = { user: { id: "user-1", email: "vos@ejemplo.com" } };
-    seedVault("clave");
+    seedVault("clave-segura-2026");
     fake.state.accounts = [
-      { id: "a1", label: "Uno", ciphertext: `clave|${WORDS}`, iv: "clave" },
+      { id: "a1", label: "Uno", ciphertext: `clave-segura-2026|${WORDS}`, iv: "clave-segura-2026" },
     ];
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
     await waitFor(() => expect(result.current.status).toBe("locked"));
 
     await act(async () => {
-      await result.current.unlock("clave");
+      await result.current.unlock("clave-segura-2026");
     });
     expect(result.current.accounts).toHaveLength(1);
 

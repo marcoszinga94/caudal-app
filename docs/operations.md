@@ -125,6 +125,8 @@ El esquema crea:
 
 Cifrado: Argon2id (3 iteraciones, 64 MiB, 1 lane) → clave de 32 bytes →
 AES-256-GCM. Salt de 16 bytes, IV de 12 bytes. La passphrase nunca se envía.
+Al crear un vault se exigen al menos 12 caracteres; las bóvedas existentes
+conservan su contraseña.
 
 Si Supabase no está configurado, la sección “Cuentas en la nube” no se muestra.
 

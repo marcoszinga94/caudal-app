@@ -162,6 +162,7 @@ describe("AppShell", () => {
       screen.getByPlaceholderText("doce o veinticuatro palabras separadas por espacios"),
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
     );
+    await user.click(screen.getByRole("checkbox", { name: /cuenta de prueba/i }));
     await user.click(screen.getByRole("button", { name: "Agregar cuenta" }));
 
     expect(screen.getByText("Admin test")).toBeInTheDocument();
@@ -169,6 +170,26 @@ describe("AppShell", () => {
       "Admin test",
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
     );
+  });
+
+  it("exige confirmar que la cuenta es de prueba antes de guardar", async () => {
+    const user = userEvent.setup();
+    render(<AppShell />);
+
+    await user.click(screen.getByRole("button", { name: "Agregar" }));
+    await user.type(
+      screen.getByPlaceholderText("Admin, Empresa, Trabajador"),
+      "Admin test",
+    );
+    await user.type(
+      screen.getByPlaceholderText("doce o veinticuatro palabras separadas por espacios"),
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    );
+
+    const submit = screen.getByRole("button", { name: "Agregar cuenta" });
+    expect(submit).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /cuenta de prueba/i }));
+    expect(submit).toBeEnabled();
   });
 
   it("como trabajador muestra el cobro y llama a claim", async () => {

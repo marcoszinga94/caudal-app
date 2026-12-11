@@ -23,12 +23,11 @@ directa de fondos:
    (S-02 parcial).
 4. El CI no fijaba permisos mínimos ni credenciales no persistidas; **mitigado**
    (S-04).
-5. Las seeds de prueba locales están en texto plano y la passphrase del vault no
-   tiene política de fortaleza.
+5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
+   mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
-> Estado de remediación: S-01 y S-04 mitigados; S-02 parcial (allowlist, falta
-> rate limit). El resto sigue pendiente; el orden está en
-> [`roadmap.md`](roadmap.md).
+> Estado de remediación: S-01 y S-04 mitigados; S-02, S-05 y S-06 parciales.
+> El resto sigue pendiente; el orden está en [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -90,7 +89,7 @@ proveedor comprometido y atacante de red.
 | S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
 | S-04 | **Alta/Media** | CI | Token persistido, permisos amplios y acciones sin pin. |
-| S-05 | **Alta/Media** | Seeds | Cuentas locales en texto plano y passphrase sin política. |
+| S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
 | S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
@@ -263,9 +262,15 @@ acciones pinneadas y gate de auditoría.
 
 ### S-05 — Seeds de prueba y passphrase
 
-**Descripción.** Las cuentas locales se guardan en `localStorage` en texto
-plano. El vault de Supabase cifra bien, pero no exige una passphrase fuerte. La
-UI advierte que son cuentas de prueba, pero un usuario podría ignorarlo.
+**Estado: parcial.** Al crear un vault nuevo se exigen 12 caracteres; el
+formulario de cuentas (local y nube) exige confirmar que es una cuenta de prueba
+antes de guardar. Las cuentas locales siguen en texto plano; falta cifrarlas o
+hacerlas efímeras.
+
+**Descripción original.** Las cuentas locales se guardaban en `localStorage` en
+texto plano. El vault de Supabase cifra bien, pero no exigía una passphrase
+fuerte. La UI advertía que son cuentas de prueba, pero un usuario podía
+ignorarlo.
 
 **Evidencia.**
 
@@ -293,7 +298,8 @@ usuario sigue la advertencia.
 - Evaluar passkey/2FA para el vault.
 
 **Aceptación.** Passphrase débil rechazada; cuentas locales cifradas o efímeras;
-confirmación explícita; advertencia visible.
+confirmación explícita; advertencia visible. **Parcial:** mínimo y confirmación
+hechos; cifrado/efímero de cuentas locales pendiente.
 
 ---
 

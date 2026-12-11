@@ -8,6 +8,8 @@ import { decrypt, deriveKey, encrypt, newSalt, VAULT_CHECK } from "./vault-crypt
 // Vault de cuentas de prueba en Supabase. El cliente cifra antes de subir y
 // descifra después de bajar: el servidor nunca ve frases ni passphrases.
 
+export const MIN_PASSPHRASE = 12;
+
 const url = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined)?.trim();
 const anonKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
 
@@ -140,6 +142,11 @@ export function useCloudVault() {
 
         let derived: CryptoKey;
         if (!vault) {
+          if (passphrase.length < MIN_PASSPHRASE) {
+            throw new UserFacingError(
+              `La contraseña del vault tiene que tener al menos ${MIN_PASSPHRASE} caracteres.`,
+            );
+          }
           const salt = newSalt();
           derived = await deriveKey(passphrase, salt);
           const verifier = await encrypt(derived, VAULT_CHECK);

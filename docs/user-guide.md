@@ -25,7 +25,8 @@ salí y volvé a conectar.
 
 ### 2.2 Cuentas de prueba en este navegador
 
-- **Agregar** → nombre + frase semilla de 12 o 24 palabras.
+- **Agregar** → nombre + frase semilla de 12 o 24 palabras. Hay que confirmar
+  explícitamente que es una cuenta de prueba.
 - Se guardan en `localStorage` **en texto plano**.
 - Sirven para alternar admin/empresa/trabajador sin pasar por el popup.
 - **Usalas solo en preprod. Nunca una frase de mainnet ni una wallet con fondos
@@ -38,8 +39,8 @@ Si el proyecto tiene Supabase configurado:
 
 1. Ingresá tu email y pedí el **link de acceso**.
 2. Abrí el link en el mismo dispositivo.
-3. La primera vez, la passphrase del vault lo crea; después se pide para
-   desbloquearlo.
+3. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
+   después se pide para desbloquearlo.
 4. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
    locales.
 

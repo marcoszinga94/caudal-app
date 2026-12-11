@@ -15,7 +15,7 @@ dependencia principal. La auditoría completa está en
 | S-02 | **Parcial** |
 | S-03 | Pendiente |
 | S-04 | **Hecho** |
-| S-05 | Pendiente |
+| S-05 | **Parcial** |
 | S-06 | **Parcial** |
 | S-07 | Pendiente |
 | S-08 | Pendiente |
@@ -77,11 +77,12 @@ acciones pinneadas y gate de auditoría.
 
 ### 5. S-05 · Proteger seeds y passphrases
 
-**Severidad:** Alta/Media · **Esfuerzo:** M · **Depende de:** UX + vault.
+**Severidad:** Alta/Media · **Esfuerzo:** M · **Estado:** Parcial.
 
-Las cuentas locales están en texto plano y la passphrase del vault no tiene
-política. Exigir 12+ caracteres con medidor y confirmación, checkbox de “cuenta
-de prueba”, y evaluar cifrar las cuentas locales o mantenerlas solo en memoria.
+Se exige 12+ caracteres al crear un vault y el formulario de cuentas exige
+confirmar que es una cuenta de prueba antes de guardar. **Falta** cifrar las
+cuentas locales o mantenerlas solo en memoria, y sumar un medidor de fuerza más
+completo.
 
 **Aceptación:** passphrase débil rechazada; cuentas locales cifradas o efímeras;
 confirmación explícita; advertencia visible.

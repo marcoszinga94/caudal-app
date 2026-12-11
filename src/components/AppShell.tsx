@@ -48,7 +48,7 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
-import { useCloudVault, type CloudVault } from "../lib/app/cloud";
+import { MIN_PASSPHRASE, useCloudVault, type CloudVault } from "../lib/app/cloud";
 import AdminDashboard from "./AdminDashboard";
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -425,6 +425,7 @@ function Login(props: {
   const [label, setLabel] = useState("");
   const [words, setWords] = useState("");
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [testOnly, setTestOnly] = useState(false);
   const [email, setEmail] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
@@ -434,6 +435,7 @@ function Login(props: {
     setLabel("");
     setWords("");
     setAccountError(null);
+    setTestOnly(false);
   };
 
   const startAdd = (scope: "local" | "cloud"): void => {
@@ -441,6 +443,7 @@ function Login(props: {
     setLabel("");
     setWords("");
     setAccountError(null);
+    setTestOnly(false);
   };
 
   const startEdit = (scope: "local" | "cloud", account: LocalAccount): void => {
@@ -448,10 +451,15 @@ function Login(props: {
     setLabel(account.label);
     setWords(account.words);
     setAccountError(null);
+    setTestOnly(false);
   };
 
   const saveAccount = async (): Promise<void> => {
     if (!editing) return;
+    if (!testOnly) {
+      setAccountError("Confirmá que es una cuenta de prueba de Preprod y no una wallet real.");
+      return;
+    }
     setAccountError(null);
     try {
       if (editing.scope === "local") {
@@ -516,6 +524,15 @@ function Login(props: {
           spellCheck={false}
         />
       </label>
+      <label className="flex items-start gap-2 text-xs text-warn">
+        <input
+          type="checkbox"
+          checked={testOnly}
+          onChange={(event) => setTestOnly(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-money"
+        />
+        <span>Confirmo que es una cuenta de prueba de Preprod y no una wallet real.</span>
+      </label>
       {accountError ? (
         <p className="text-sm text-danger" role="alert">
           {accountError}
@@ -525,7 +542,7 @@ function Login(props: {
         Solo para pruebas en Preprod. No uses una frase de mainnet NI una wallet con fondos reales.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="submit" className={primaryButton} disabled={props.connecting !== null}>
+        <button type="submit" className={primaryButton} disabled={props.connecting !== null || !testOnly}>
           {editing?.id ? "Guardar cambios" : "Agregar cuenta"}
         </button>
         <button type="button" className={ghostButton} onClick={resetForm}>
@@ -684,6 +701,21 @@ function Login(props: {
                   autoComplete="current-password"
                 />
               </label>
+              <p className="text-xs text-faint text-pretty">
+                Mínimo {MIN_PASSPHRASE} caracteres si es la primera vez. Las bóvedas existentes
+                conservan su contraseña.
+              </p>
+              {passphrase.length > 0 ? (
+                <p
+                  className={
+                    passphrase.length >= MIN_PASSPHRASE ? "text-xs text-money" : "text-xs text-warn"
+                  }
+                >
+                  {passphrase.length >= MIN_PASSPHRASE
+                    ? "Largo aceptable"
+                    : `Faltan ${MIN_PASSPHRASE - passphrase.length} caracteres`}
+                </p>
+              ) : null}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                   <LockOpenIcon size={16} aria-hidden="true" />
