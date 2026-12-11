@@ -224,6 +224,13 @@ la app.
 
 Completar con nombres completos y contacto para la entrega final.
 
+## Historia
+
+El primer commit de `main` es el scaffold generado por `cardano-init`
+(`682978b`), con la estructura `Justfile` + `on-chain/` + `off-chain/` +
+`devnet/`. El segundo commit agrega el protocolo Caudal: app, contrato `stream`,
+off-chain, devnet, tests y documentación.
+
 ## Estado actual y límites
 
 - Opera en **preprod por defecto**. Mainnet existe a nivel de configuración
