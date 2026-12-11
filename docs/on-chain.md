@@ -14,8 +14,10 @@ Brigada_Hackathon_DevX/
 └── off-chain/src/settings.ts          # deploy/propose/apply de Settings
 ```
 
-Este repo incluye una copia del blueprint en `blueprint/plutus.json`; el
-`prebuild` la embebe en `src/lib/cardano/blueprint.generated.ts`.
+Este repo incluye un **espejo** de la fuente en `on-chain/` y una copia del
+blueprint en `blueprint/plutus.json`; el `prebuild` la embebe en
+`src/lib/cardano/blueprint.generated.ts`. La fuente canónica sigue siendo
+`Brigada_Hackathon_DevX/on-chain`.
 
 - Plutus: **V3**
 - Compilador: Aiken `v1.1.24`

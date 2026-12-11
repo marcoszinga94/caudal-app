@@ -28,3 +28,7 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+
+# on-chain mirror build artifacts
+on-chain/build/
+on-chain/plutus.json

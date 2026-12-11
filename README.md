@@ -151,9 +151,14 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ```text
 Brigada_Hackathon_DevX/
-├── on-chain/    # validadores Aiken y tests
+├── on-chain/    # fuente canónica de los validadores Aiken
 ├── off-chain/   # CLI de Settings y gift cards
 └── frontend/    # este proyecto (copia desplegable)
+
+caudal-app/
+├── on-chain/    # espejo de la fuente Aiken (opcional para compilar)
+├── blueprint/   # plutus.json que consume la app
+└── src/         # frontend
 ```
 
 Para cambiar el contrato: compilar y testear en `on-chain/`, copiar
