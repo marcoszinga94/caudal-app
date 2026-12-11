@@ -54,6 +54,7 @@ Archivo: `vitest.config.ts`.
 | `src/lib/app/session.derive.test.ts` | Derivación de wallet desde mnemonic (node). |
 | `src/lib/app/recipients.test.ts` | Prioridad dirección guardada → on-chain → enterprise. |
 | `src/lib/app/admin.test.ts` | Agrupación de empresas/trabajadores, resumen, alias. |
+| `src/lib/app/csv.test.ts` | Escape RFC 4180, CSV de empresas/trabajadores/actividad y nombre de archivo. |
 | `src/lib/app/useStreams.test.tsx` | Carga, create/claim/cancel, errores, entrega ambigua. |
 | `src/lib/app/useProtocolActivity.test.tsx` | Carga perezosa, paginación, refresh, error. |
 | `src/lib/app/cloud.test.tsx` | Vault: unlock, add/edit/remove/import, sesión, RLS. |
@@ -149,6 +150,7 @@ npm run test:e2e
 - Dependabot semanal para npm y GitHub Actions.
 - Timeout 20 minutos.
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
+- `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
 
 ## 7. Cobertura actual
 
@@ -156,10 +158,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 91,5 % | 60 % |
-| Branches | 79,2 % | 50 % |
-| Functions | 95,6 % | 60 % |
-| Lines | 95,1 % | 60 % |
+| Statements | 91,2 % | 60 % |
+| Branches | 79,0 % | 50 % |
+| Functions | 95,9 % | 60 % |
+| Lines | 94,6 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

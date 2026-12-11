@@ -28,6 +28,8 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={absolute(pathname)} />
@@ -41,6 +43,7 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
     <meta property="og:locale:alternate" content={ogLocaleAlternate} />
     <meta name="theme-color" content="#000000" />
     <script is:inline src="/has-js.js"></script>
+    <script is:inline src="/pwa.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">{copy.skipToContent}</a>

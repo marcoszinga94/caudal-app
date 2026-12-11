@@ -50,6 +50,7 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/lib/app/cloud.ts` | Vault cifrado en Supabase. |
 | `src/lib/app/vault-crypto.ts` | Argon2id + AES-256-GCM. |
 | `src/lib/app/admin.ts` | Agrupación de empresas/trabajadores y alias. |
+| `src/lib/app/csv.ts` | Exportación CSV de empresas, trabajadores y actividad. |
 | `src/lib/app/useProtocolActivity.ts` | Carga perezosa del historial. |
 | `src/lib/cardano/config.ts` | Env, red, provider, tesorería, comisión. |
 | `src/lib/cardano/chain.ts` | Provider, lectura de UTxOs, datums y pausa. |
@@ -58,6 +59,8 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/lib/cardano/activity.ts` | Clasificación de transacciones del script. |
 | `src/lib/cardano/blueprint.generated.ts` | Blueprint CIP-57 embebido en build. |
 | `api/koios/[...path].ts` | Función de Vercel para el proxy de Koios. |
+| `public/manifest.webmanifest` | Manifest PWA e iconos. |
+| `public/sw.js` | Service worker: shell offline y cache de assets. |
 | `src/lib/api/koiosProxy.ts` | Allowlist, métodos, reenvío y 429. |
 | `src/lib/api/rateLimit.ts` | Ventana fija en memoria por IP. |
 | `src/test/fixtures.ts` | Direcciones, protocolo, streams y UTxOs de test. |

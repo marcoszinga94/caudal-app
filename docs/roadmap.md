@@ -255,9 +255,9 @@ Avisos por email o push cuando:
 
 ### Exportación y reportes
 
-- CSV de empresas, trabajadores y actividad.
-- Resumen de comisiones por período.
-- Vista de “cuánto pagué / cuánto cobré”.
+**Estado: Parcial.** CSV de empresas, trabajadores y actividad desde el panel
+admin (client-side, sin backend). Faltan resumen de comisiones por período y la
+vista “cuánto pagué / cuánto cobré”.
 
 ### Ciclo de vida de la stream
 
@@ -273,10 +273,9 @@ la regla de política, el fee y los cálculos de valor.
 
 ### Accesibilidad, mobile y PWA
 
-- Auditoría WCAG (foco, contraste, navegación por teclado).
-- Revisión de tablas y paneles en pantallas chicas.
-- Instalación PWA y estados offline.
-- Internacionalización (es/en).
+**Estado: Parcial.** PWA instalable con manifest, iconos, service worker y shell
+offline; i18n es/en ya está. Faltan auditoría WCAG, revisión de tablas/paneles
+en pantallas chicas y probar la instalación en dispositivos reales.
 
 ### UX de wallet
 

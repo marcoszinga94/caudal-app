@@ -120,6 +120,17 @@ local, el proxy de Vite usa `KOIOS_TARGET` (default preprod):
 KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
 ```
 
+## PWA y exportación
+
+- `public/manifest.webmanifest` + iconos 192/512/maskable: app instalable.
+- `public/sw.js`: precarga manifest/iconos y cachea `/_astro`; las navegaciones
+  son network-first con fallback al shell. **No** cachea `/api/` ni requests
+  cross-origin (Supabase).
+- Al cambiar el shell o los assets, bumpear `CACHE` en `public/sw.js`.
+- `sw.js` se sirve con `no-cache`; el manifest con `max-age=3600`.
+- El CSV del panel admin se genera en el navegador (empresas, trabajadores o
+  actividad) y se descarga con BOM UTF-8; no pasa por el backend.
+
 
 Las lecturas usan `fetchWithRetry` (3 intentos, backoff exponencial + jitter y
 `Retry-After`); la actividad consulta hasta 4 txs en paralelo. El proxy cachea

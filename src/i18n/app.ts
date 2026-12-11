@@ -152,6 +152,7 @@ export interface AppCopy {
     title: string;
     subtitle: string;
     refresh: string;
+    exportCsv: string;
     companies: string;
     workers: string;
     activeStreams: string;
@@ -391,6 +392,7 @@ const en: AppCopy = {
     title: "Administration",
     subtitle: "Companies and employees derived from the streams in the script. Aliases are stored only in this browser.",
     refresh: "Refresh",
+    exportCsv: "Export CSV",
     companies: "Companies",
     workers: "Employees",
     activeStreams: "Active streams",
@@ -637,6 +639,7 @@ const es: AppCopy = {
     subtitle:
       "Empresas y trabajadores derivados de los streams en el script. Los alias se guardan solo en este navegador.",
     refresh: "Actualizar",
+    exportCsv: "Exportar CSV",
     companies: "Empresas",
     workers: "Trabajadores",
     activeStreams: "Streams activos",

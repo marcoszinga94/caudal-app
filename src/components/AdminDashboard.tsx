@@ -5,6 +5,7 @@ import {
   CheckIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
+  DownloadSimpleIcon,
   PencilSimpleIcon,
   UsersIcon,
   XIcon,
@@ -24,6 +25,13 @@ import {
   type WorkerSummary,
 } from "../lib/app/admin";
 import { claimableLovelace, creationFeeLovelace, formatAda, type ViewStream } from "../lib/app/model";
+import {
+  activityCsv,
+  companiesCsv,
+  csvFilename,
+  downloadCsv,
+  workersCsv,
+} from "../lib/app/csv";
 import { useProtocolActivity } from "../lib/app/useProtocolActivity";
 import { config } from "../lib/cardano/config";
 import type { ProtocolEvent } from "../lib/cardano/activity";
@@ -133,6 +141,26 @@ export default function AdminDashboard(props: {
   const pauseLabel =
     props.paused === null ? t.admin.unknown : props.paused ? t.admin.paused : t.admin.active;
 
+  const exportDisabled =
+    tab === "activity"
+      ? activity.loading || activity.events.length === 0
+      : companies.length === 0;
+
+  const exportCurrent = (): void => {
+    if (tab === "companies") {
+      downloadCsv(csvFilename("companies"), companiesCsv(companies, aliases, locale));
+      return;
+    }
+    if (tab === "workers") {
+      const rows = companies.flatMap((company) =>
+        summarizeWorkers(props.streams, company.pkh).map((worker) => ({ company, worker })),
+      );
+      downloadCsv(csvFilename("workers"), workersCsv(rows, aliases, locale));
+      return;
+    }
+    downloadCsv(csvFilename("activity"), activityCsv(activity.events, aliases, locale));
+  };
+
   const aliasControl = (pkh: string) =>
     editing?.pkh === pkh ? (
       <span className="inline-flex items-center gap-1">
@@ -176,10 +204,21 @@ export default function AdminDashboard(props: {
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted text-pretty">{t.admin.subtitle}</p>
         </div>
-        <button type="button" className={ghostButton} onClick={() => void props.onRefresh()}>
-          <ArrowClockwiseIcon size={14} aria-hidden="true" />
-          {t.admin.refresh}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={ghostButton}
+            onClick={exportCurrent}
+            disabled={exportDisabled}
+          >
+            <DownloadSimpleIcon size={14} aria-hidden="true" />
+            {t.admin.exportCsv}
+          </button>
+          <button type="button" className={ghostButton} onClick={() => void props.onRefresh()}>
+            <ArrowClockwiseIcon size={14} aria-hidden="true" />
+            {t.admin.refresh}
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
