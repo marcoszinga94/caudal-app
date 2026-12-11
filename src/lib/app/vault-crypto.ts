@@ -40,7 +40,10 @@ export async function deriveKey(passphrase: string, saltBase64: string): Promise
     outputType: "binary",
   });
   const keyBytes = Uint8Array.from(hash);
-  return crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, [
+    "encrypt",
+    "decrypt",
+  ]);
 }
 
 export async function encrypt(

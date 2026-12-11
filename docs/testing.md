@@ -2,13 +2,13 @@
 
 ## 1. Estrategia
 
-| Capa | Herramienta | Qué cubre |
-|---|---|---|
-| Lógica pura | Vitest | Modelo, errores, config, criptografía, roles, agrupación. |
-| Cardano | Vitest (`node`) | Scripts, datums, partes de tx, build con provider fake, flujo de colateral. |
-| Proxy | Vitest (`node`) | Allowlist, rate limit y reenvío GET/POST a Koios. |
-| Componentes | Vitest + Testing Library | Login, roles, formularios, panel admin, actividad. |
-| E2E | Playwright | Landing, login, app, dashboard admin, mobile y desktop. |
+| Capa        | Herramienta              | Qué cubre                                                                   |
+| ----------- | ------------------------ | --------------------------------------------------------------------------- |
+| Lógica pura | Vitest                   | Modelo, errores, config, criptografía, roles, agrupación.                   |
+| Cardano     | Vitest (`node`)          | Scripts, datums, partes de tx, build con provider fake, flujo de colateral. |
+| Proxy       | Vitest (`node`)          | Allowlist, rate limit y reenvío GET/POST a Koios.                           |
+| Componentes | Vitest + Testing Library | Login, roles, formularios, panel admin, actividad.                          |
+| E2E         | Playwright               | Landing, login, app, dashboard admin, mobile y desktop.                     |
 
 No hay llamadas a preprod en tests: providers, Koios y wallets se reemplazan por
 fixtures o mocks. Los tests del validador Aiken viven en el proyecto principal y
@@ -45,32 +45,32 @@ Archivo: `vitest.config.ts`.
 
 ## 4. Mapa de tests unitarios y de componentes
 
-| Archivo | Cubre |
-|---|---|
-| `src/lib/app/model.test.ts` | Devengado, disponible, fee, formato ADA, duración, totales. |
-| `src/lib/app/errors.test.ts` | Traducción de errores de red, ledger, wallet, Supabase, etc. |
-| `src/lib/app/vault-crypto.test.ts` | Argon2id + AES-GCM: round-trip, salt/IV, passphrase incorrecta. |
-| `src/lib/app/session.test.ts` | Roles, cuentas locales, migración, mnemonic corto, bloqueo en mainnet. |
-| `src/lib/app/session.derive.test.ts` | Derivación de wallet desde mnemonic (node). |
-| `src/lib/app/recipients.test.ts` | Prioridad dirección guardada → on-chain → enterprise. |
-| `src/lib/app/admin.test.ts` | Agrupación de empresas/trabajadores, resumen, alias. |
-| `src/lib/app/csv.test.ts` | Escape RFC 4180, CSV de empresas/trabajadores/actividad y nombre de archivo. |
-| `src/lib/app/useStreams.test.tsx` | Carga, create/claim/cancel, errores, entrega ambigua. |
-| `src/lib/app/useProtocolActivity.test.tsx` | Carga perezosa, paginación, refresh, error. |
-| `src/lib/app/cloud.test.tsx` | Vault: unlock, add/edit/remove/import, sesión, RLS. |
-| `src/lib/cardano/config.test.ts` | Provider, fee, settings, tesorería, red/mainnet, `missingConfig`. |
-| `src/lib/cardano/chain.test.ts` | Decode de datum, devengado, fee, lovelace. |
-| `src/lib/cardano/chain.fetchers.test.ts` | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`. |
-| `src/lib/cardano/scripts.test.ts` | Derivación de la policy del NFT, del validador, hash y dirección. |
-| `src/lib/cardano/tx.test.ts` | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke. |
-| `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
-| `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
-| `src/lib/api/rateLimit.test.ts` | Ventana fija: límite, reinicio, claves y poda. |
-| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, retry/cache, upstream por red, 413 y 502. |
-| `src/lib/http/retry.test.ts` | Backoff, `Retry-After`, 5xx, errores de red y no-reintento de 4xx. |
-| `src/lib/http/concurrency.test.ts` | Orden, límite de concurrencia, vacío y límites inválidos. |
-| `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
-| `src/components/AdminDashboard.test.tsx` | Resumen, solapas, tablas, actividad, alias, pausa. |
+| Archivo                                    | Cubre                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| `src/lib/app/model.test.ts`                | Devengado, disponible, fee, formato ADA, duración, totales.                       |
+| `src/lib/app/errors.test.ts`               | Traducción de errores de red, ledger, wallet, Supabase, etc.                      |
+| `src/lib/app/vault-crypto.test.ts`         | Argon2id + AES-GCM: round-trip, salt/IV, passphrase incorrecta.                   |
+| `src/lib/app/session.test.ts`              | Roles, cuentas locales, migración, mnemonic corto, bloqueo en mainnet.            |
+| `src/lib/app/session.derive.test.ts`       | Derivación de wallet desde mnemonic (node).                                       |
+| `src/lib/app/recipients.test.ts`           | Prioridad dirección guardada → on-chain → enterprise.                             |
+| `src/lib/app/admin.test.ts`                | Agrupación de empresas/trabajadores, resumen, alias.                              |
+| `src/lib/app/csv.test.ts`                  | Escape RFC 4180, CSV de empresas/trabajadores/actividad y nombre de archivo.      |
+| `src/lib/app/useStreams.test.tsx`          | Carga, create/claim/cancel, errores, entrega ambigua.                             |
+| `src/lib/app/useProtocolActivity.test.tsx` | Carga perezosa, paginación, refresh, error.                                       |
+| `src/lib/app/cloud.test.tsx`               | Vault: unlock, add/edit/remove/import, sesión, RLS.                               |
+| `src/lib/cardano/config.test.ts`           | Provider, fee, settings, tesorería, red/mainnet, `missingConfig`.                 |
+| `src/lib/cardano/chain.test.ts`            | Decode de datum, devengado, fee, lovelace.                                        |
+| `src/lib/cardano/chain.fetchers.test.ts`   | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`.                               |
+| `src/lib/cardano/scripts.test.ts`          | Derivación de la policy del NFT, del validador, hash y dirección.                 |
+| `src/lib/cardano/tx.test.ts`               | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke.       |
+| `src/lib/cardano/tx.flow.test.ts`          | Wrappers, Settings, colateral automático, errores.                                |
+| `src/lib/cardano/activity.test.ts`         | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
+| `src/lib/api/rateLimit.test.ts`            | Ventana fija: límite, reinicio, claves y poda.                                    |
+| `src/lib/api/koiosProxy.test.ts`           | Allowlist, GET/POST, rate limit, retry/cache, upstream por red, 413 y 502.        |
+| `src/lib/http/retry.test.ts`               | Backoff, `Retry-After`, 5xx, errores de red y no-reintento de 4xx.                |
+| `src/lib/http/concurrency.test.ts`         | Orden, límite de concurrencia, vacío y límites inválidos.                         |
+| `src/components/AppShell.test.tsx`         | Login, roles, cuentas locales, banners, acciones.                                 |
+| `src/components/AdminDashboard.test.tsx`   | Resumen, solapas, tablas, actividad, alias, pausa.                                |
 
 ### Tests de Cardano
 
@@ -151,17 +151,18 @@ npm run test:e2e
 - Timeout 20 minutos.
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
+- `e2e/a11y.spec.ts` corre axe A/AA en landing/app (desktop y mobile) y falla ante critical/serious.
 
 ## 7. Cobertura actual
 
 Última corrida local:
 
-| Métrica | Valor | Umbral |
-|---|---|---|
-| Statements | 91,2 % | 60 % |
-| Branches | 79,0 % | 50 % |
-| Functions | 95,9 % | 60 % |
-| Lines | 94,6 % | 60 % |
+| Métrica    | Valor  | Umbral |
+| ---------- | ------ | ------ |
+| Statements | 91,2 % | 60 %   |
+| Branches   | 79,0 % | 50 %   |
+| Functions  | 95,9 % | 60 %   |
+| Lines      | 94,6 % | 60 %   |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

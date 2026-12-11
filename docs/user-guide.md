@@ -61,11 +61,11 @@ las cuentas no se pueden recuperar.
 
 La app deriva los permisos de la wallet y de la cadena:
 
-| Rol | Quién lo ve | Qué puede hacer |
-|---|---|---|
-| **Empresa** | Cualquier wallet, salvo que sea trabajadora | Abrir streams y cancelarlas |
-| **Trabajador** | Wallet destinataria de alguna stream | Ver y cobrar lo devengado |
-| **Admin** | Wallet en `PUBLIC_ADMIN_ADDRESSES` | Ver el protocolo completo y el dashboard |
+| Rol            | Quién lo ve                                 | Qué puede hacer                          |
+| -------------- | ------------------------------------------- | ---------------------------------------- |
+| **Empresa**    | Cualquier wallet, salvo que sea trabajadora | Abrir streams y cancelarlas              |
+| **Trabajador** | Wallet destinataria de alguna stream        | Ver y cobrar lo devengado                |
+| **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES`          | Ver el protocolo completo y el dashboard |
 
 Las solapas **Admin / Empresa / Trabajador** aparecen arriba del panel. La app
 abre la primera disponible. Si sos admin y no tenés streams, puede abrir como
@@ -166,22 +166,22 @@ El dashboard tiene tres solapas:
 
 ## 7. Errores frecuentes
 
-| Mensaje | Causa / solución |
-|---|---|
-| “La wallet está en mainnet…” | Cambiá Lace/Eternl a preprod. |
-| “No encontramos la wallet…” | Instalá Lace/Eternl y recargá. |
-| “La wallet no tiene tADA…” | Pedí tADA del [faucet de preprod](https://docs.cardano.org/cardano-testnets/tools/faucet). |
-| “La wallet necesita al menos ~8 tADA…” | Fondear para separar colateral y fee. |
-| “No pudimos preparar la wallet todavía…” | Esperá unos segundos y reintentá. |
-| “Todavía no hay suficiente devengado…” | Esperá a superar el mínimo de 1,5 ADA. |
-| “Queda menos del mínimo de ADA para continuar…” | Cobrá antes de que termine la stream. |
-| “El contrato rechazó la operación…” | Reintentá; si persiste, revisá pausa/estado. |
-| “La red no aceptó la transacción…” | Recargá y reintentá; puede ser UTxO ya gastado. |
-| “El servicio de la red está saturado…” | Rate limit de Koios; esperá. |
-| “Cancelaste la firma en la wallet.” | Volvé a intentar y firmá. |
-| “No encontré el UTxO de Settings…” | Falta desplegar Settings en esa red. |
-| “El link de acceso no es válido o expiró.” | Pedí un link nuevo. |
-| “La contraseña del vault no es correcta.” | Revisá la passphrase; no se puede recuperar. |
+| Mensaje                                         | Causa / solución                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| “La wallet está en mainnet…”                    | Cambiá Lace/Eternl a preprod.                                                              |
+| “No encontramos la wallet…”                     | Instalá Lace/Eternl y recargá.                                                             |
+| “La wallet no tiene tADA…”                      | Pedí tADA del [faucet de preprod](https://docs.cardano.org/cardano-testnets/tools/faucet). |
+| “La wallet necesita al menos ~8 tADA…”          | Fondear para separar colateral y fee.                                                      |
+| “No pudimos preparar la wallet todavía…”        | Esperá unos segundos y reintentá.                                                          |
+| “Todavía no hay suficiente devengado…”          | Esperá a superar el mínimo de 1,5 ADA.                                                     |
+| “Queda menos del mínimo de ADA para continuar…” | Cobrá antes de que termine la stream.                                                      |
+| “El contrato rechazó la operación…”             | Reintentá; si persiste, revisá pausa/estado.                                               |
+| “La red no aceptó la transacción…”              | Recargá y reintentá; puede ser UTxO ya gastado.                                            |
+| “El servicio de la red está saturado…”          | Rate limit de Koios; esperá.                                                               |
+| “Cancelaste la firma en la wallet.”             | Volvé a intentar y firmá.                                                                  |
+| “No encontré el UTxO de Settings…”              | Falta desplegar Settings en esa red.                                                       |
+| “El link de acceso no es válido o expiró.”      | Pedí un link nuevo.                                                                        |
+| “La contraseña del vault no es correcta.”       | Revisá la passphrase; no se puede recuperar.                                               |
 
 Si una operación falla, el panel muestra un mensaje accionable y, para errores
 de streams, **Detalle técnico** con la causa completa.

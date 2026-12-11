@@ -28,16 +28,15 @@ const en = {
   insufficientFunds:
     "The wallet does not have enough tADA on Preprod to pay the fee and collateral.",
   collateralLow: "You need at least 5 ADA free in the wallet as collateral.",
-  emptyWallet:
-    "The wallet has no tADA on Preprod. Send at least 10 tADA for collateral and fees.",
+  emptyWallet: "The wallet has no tADA on Preprod. Send at least 10 tADA for collateral and fees.",
   signatureCancelled: "You cancelled the signature in the wallet.",
   timeout: "The network took too long to respond. Try again.",
   configMissing: "The app is missing configuration. Notify the team.",
-  walletMissing: "We could not find the wallet. Open Lace or Eternl on Preprod and reload the page.",
+  walletMissing:
+    "We could not find the wallet. Open Lace or Eternl on Preprod and reload the page.",
   accountNoAddress: "The account does not expose a payment address.",
   walletMainnet: "The wallet is on mainnet. Switch it to Preprod and try again.",
-  walletWrongNetwork:
-    "The wallet is on another network. Switch it to {network} and try again.",
+  walletWrongNetwork: "The wallet is on another network. Switch it to {network} and try again.",
   localAccountsMainnet: "Test accounts are only available on Preprod.",
   seedTooShort: "The seed phrase must have at least 12 words.",
   seedInvalid: "The seed phrase for that account is not valid.",
@@ -69,7 +68,8 @@ export type ErrorKey = keyof typeof en;
 const es: Record<ErrorKey, string> = {
   invalidCredentials: "Email o contraseña incorrectos. Revíselos e intente de nuevo.",
   emailExists: "Ese email ya tiene una cuenta. Inicie sesión con su contraseña.",
-  passwordTooShort: "La contraseña de la cuenta es demasiado corta. Utilice al menos {min} caracteres.",
+  passwordTooShort:
+    "La contraseña de la cuenta es demasiado corta. Utilice al menos {min} caracteres.",
   passwordUnchanged: "La nueva contraseña debe ser distinta de la anterior.",
   sessionMissing: "Su sesión expiró. Vuelva a iniciar sesión.",
   emailNotConfirmed: "Confirme su email antes de ingresar. Revise su casilla.",
@@ -95,12 +95,10 @@ const es: Record<ErrorKey, string> = {
   signatureCancelled: "Canceló la firma en la wallet.",
   timeout: "La red tardó demasiado en responder. Intente de nuevo.",
   configMissing: "Falta configurar la aplicación. Avise al equipo.",
-  walletMissing:
-    "No se encontró la wallet. Abra Lace o Eternl en Preprod y recargue la página.",
+  walletMissing: "No se encontró la wallet. Abra Lace o Eternl en Preprod y recargue la página.",
   accountNoAddress: "La cuenta no expone una dirección de pago.",
   walletMainnet: "La wallet está en mainnet. Cámbiela a Preprod e intente de nuevo.",
-  walletWrongNetwork:
-    "La wallet está en otra red. Cámbiela a {network} e intente de nuevo.",
+  walletWrongNetwork: "La wallet está en otra red. Cámbiela a {network} e intente de nuevo.",
   localAccountsMainnet: "Las cuentas de prueba solo están disponibles en Preprod.",
   seedTooShort: "La frase semilla debe tener al menos 12 palabras.",
   seedInvalid: "La frase semilla de esa cuenta no es válida.",
@@ -131,10 +129,7 @@ const es: Record<ErrorKey, string> = {
 export const errorMessages: Record<Locale, Record<ErrorKey, string>> = { en, es };
 
 /** Reemplaza `{name}` por los parámetros del mensaje. */
-export function formatMessage(
-  template: string,
-  params?: Record<string, string | number>,
-): string {
+export function formatMessage(template: string, params?: Record<string, string | number>): string {
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const value = params[key];

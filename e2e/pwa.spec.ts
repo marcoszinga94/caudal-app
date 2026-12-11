@@ -10,9 +10,7 @@ test("expone manifest y registra el service worker", async ({ page }) => {
     const response = await fetch("/manifest.webmanifest");
     return response.json();
   });
-  expect(
-    manifest.icons.some((icon: { sizes: string }) => icon.sizes === "192x192"),
-  ).toBe(true);
+  expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === "192x192")).toBe(true);
 
   const active = await page.evaluate(async () => {
     if (!("serviceWorker" in navigator)) return false;

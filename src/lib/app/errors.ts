@@ -23,28 +23,68 @@ export class UserFacingError extends Error {
 type Rule = { when: RegExp; key: ErrorKey; params?: ErrorParams };
 
 const RULES: Rule[] = [
-  { when: /invalid login credentials|invalid credentials|invalid_grant/i, key: "invalidCredentials" },
-  { when: /user already registered|already been registered|already registered|already exists/i, key: "emailExists" },
-  { when: /password should be at least|password.*too short|weak password|password.*characters/i, key: "passwordTooShort", params: { min: 6 } },
-  { when: /new password should be different|same password|different from the old password/i, key: "passwordUnchanged" },
+  {
+    when: /invalid login credentials|invalid credentials|invalid_grant/i,
+    key: "invalidCredentials",
+  },
+  {
+    when: /user already registered|already been registered|already registered|already exists/i,
+    key: "emailExists",
+  },
+  {
+    when: /password should be at least|password.*too short|weak password|password.*characters/i,
+    key: "passwordTooShort",
+    params: { min: 6 },
+  },
+  {
+    when: /new password should be different|same password|different from the old password/i,
+    key: "passwordUnchanged",
+  },
   { when: /auth session missing|session.*missing|not authenticated/i, key: "sessionMissing" },
   { when: /email not confirmed|email address not confirmed/i, key: "emailNotConfirmed" },
-  { when: /signups? not allowed|signups? (are )?disabled|new users? not allowed/i, key: "signupsDisabled" },
-  { when: /unable to validate email|invalid email|email.*invalid format|invalid format/i, key: "invalidEmail" },
-  { when: /email.*rate limit|rate limit.*email|too many emails|email.*too many/i, key: "emailRateLimit" },
-  { when: /invalid login|email link is invalid|link.*expir|otp.*expir|token.*expir|invalid or has expired/i, key: "linkExpired" },
-  { when: /row-level security|permission denied|not authorized|jwt|refresh token/i, key: "sessionExpired" },
+  {
+    when: /signups? not allowed|signups? (are )?disabled|new users? not allowed/i,
+    key: "signupsDisabled",
+  },
+  {
+    when: /unable to validate email|invalid email|email.*invalid format|invalid format/i,
+    key: "invalidEmail",
+  },
+  {
+    when: /email.*rate limit|rate limit.*email|too many emails|email.*too many/i,
+    key: "emailRateLimit",
+  },
+  {
+    when: /invalid login|email link is invalid|link.*expir|otp.*expir|token.*expir|invalid or has expired/i,
+    key: "linkExpired",
+  },
+  {
+    when: /row-level security|permission denied|not authorized|jwt|refresh token/i,
+    key: "sessionExpired",
+  },
   { when: /invalid api key|supabase.*url|missing.*supabase/i, key: "cloudMissing" },
   { when: /err_network|network error|failed to fetch|fetch failed|load failed/i, key: "network" },
   { when: /429|rate limit|too many requests|temporarily unavailable/i, key: "rateLimited" },
   { when: /403|unauthorized|forbidden|api key/i, key: "forbidden" },
-  { when: /less than .*it needs|min ?utxo|minimum ada|below the minimum|output too small/i, key: "amountBelowMinimum" },
-  { when: /script evaluation failed|spent budget|evaluat\w* script|evaluation failed|script\w* failed/i, key: "contractRejected" },
-  { when: /ledger refused|badinputs|value ?not ?conserved|missing \w* ?witness|outsidevalidity|utxo.*spent|transaction (rejected|refused)/i, key: "transactionRefused" },
+  {
+    when: /less than .*it needs|min ?utxo|minimum ada|below the minimum|output too small/i,
+    key: "amountBelowMinimum",
+  },
+  {
+    when: /script evaluation failed|spent budget|evaluat\w* script|evaluation failed|script\w* failed/i,
+    key: "contractRejected",
+  },
+  {
+    when: /ledger refused|badinputs|value ?not ?conserved|missing \w* ?witness|outsidevalidity|utxo.*spent|transaction (rejected|refused)/i,
+    key: "transactionRefused",
+  },
   { when: /insufficient|not enough|balance|funds/i, key: "insufficientFunds" },
   { when: /collateral/i, key: "collateralLow" },
   { when: /no utxos?|utxo.*not found|wallet.*no.*utxo|empty wallet/i, key: "emptyWallet" },
-  { when: /declined|cancell?ed by|user reject|user cancel|request was rejected/i, key: "signatureCancelled" },
+  {
+    when: /declined|cancell?ed by|user reject|user cancel|request was rejected/i,
+    key: "signatureCancelled",
+  },
   { when: /timeout|timed out|time out/i, key: "timeout" },
   { when: /public_|falta configur|not configured|missing config/i, key: "configMissing" },
   { when: /no wallet|wallet.*not found|cardano.*not|wallet is not/i, key: "walletMissing" },

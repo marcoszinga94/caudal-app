@@ -1,8 +1,4 @@
-import {
-  deserializeAddress,
-  slotToBeginUnixTime,
-  type UTxO,
-} from "@meshsdk/core";
+import { deserializeAddress, slotToBeginUnixTime, type UTxO } from "@meshsdk/core";
 
 import { config, treasuryPkh } from "./config";
 import { decodeStream, getProvider, lovelaceOf } from "./chain";
@@ -60,11 +56,15 @@ const fetchSpentStream = async (
   nftPolicyId: string | null,
 ): Promise<ReturnType<typeof decodeStream> | null> => {
   try {
-    const response = await fetchWithRetry(`${koiosBase()}/tx_utxos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ _tx_hashes: [txHash] }),
-    }, { attempts: 3, maxDelayMs: 1_000 });
+    const response = await fetchWithRetry(
+      `${koiosBase()}/tx_utxos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _tx_hashes: [txHash] }),
+      },
+      { attempts: 3, maxDelayMs: 1_000 },
+    );
     if (!response.ok) return null;
     const data = (await response.json()) as Array<{ inputs?: TxInputJson[] }>;
     for (const input of data.flatMap((tx) => tx.inputs ?? [])) {
@@ -106,7 +106,10 @@ const fetchSpentStream = async (
 
 const paidTo = (utxos: UTxO[], pkh: string): number => {
   if (!pkh) return 0;
-  return utxos.reduce((sum, utxo) => (pkhOf(utxo.output.address) === pkh ? sum + lovelaceOf(utxo) : sum), 0);
+  return utxos.reduce(
+    (sum, utxo) => (pkhOf(utxo.output.address) === pkh ? sum + lovelaceOf(utxo) : sum),
+    0,
+  );
 };
 
 /**

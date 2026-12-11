@@ -42,8 +42,8 @@ function adminIds(): string[] {
   return config.adminAddresses.flatMap((value) => {
     try {
       const parsed = deserializeAddress(value);
-      return [parsed.pubKeyHash, parsed.stakeCredentialHash].filter(
-        (id): id is string => Boolean(id),
+      return [parsed.pubKeyHash, parsed.stakeCredentialHash].filter((id): id is string =>
+        Boolean(id),
       );
     } catch {
       return [];

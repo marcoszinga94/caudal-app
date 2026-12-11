@@ -113,22 +113,14 @@ export function lovelaceOf(utxo: UTxO): number {
 }
 
 /** Lo devengado en lovelace a la fecha `now`, con aritmética entera. */
-export function accruedAt(
-  total: number,
-  start: number,
-  end: number,
-  now: number,
-): number {
+export function accruedAt(total: number, start: number, end: number, now: number): number {
   if (end <= start) return total;
   const at = Math.min(Math.max(now, start), end);
   return Number((BigInt(total) * BigInt(at - start)) / BigInt(end - start));
 }
 
 /** Todos los streams del script, decodificados desde sus datums inline. */
-export async function fetchStreams(
-  address: string,
-  nftPolicyId?: string,
-): Promise<ChainStream[]> {
+export async function fetchStreams(address: string, nftPolicyId?: string): Promise<ChainStream[]> {
   const utxos = await getProvider().fetchAddressUTxOs(address);
   const streams: ChainStream[] = [];
   for (const utxo of utxos) {

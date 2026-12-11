@@ -71,7 +71,9 @@ test.describe("landing", () => {
 
   test("las preguntas frecuentes despliegan la respuesta", async ({ page }) => {
     await page.goto("/");
-    const faq = page.locator("details").filter({ hasText: "Can the same amount be claimed twice?" });
+    const faq = page
+      .locator("details")
+      .filter({ hasText: "Can the same amount be claimed twice?" });
     await expect(faq).toBeVisible();
 
     const answer = faq.getByText("No. Every claim rewrites the stream state", {

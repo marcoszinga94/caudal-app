@@ -8,8 +8,7 @@ import AdminDashboard from "./AdminDashboard";
 import { I18nProvider } from "../i18n/context";
 import type { ReactElement } from "react";
 
-const renderAdmin = (ui: ReactElement) =>
-  render(<I18nProvider locale="es">{ui}</I18nProvider>);
+const renderAdmin = (ui: ReactElement) => render(<I18nProvider locale="es">{ui}</I18nProvider>);
 
 const OTHER_COMPANY = "cc".repeat(28);
 const OTHER_WORKER = "dd".repeat(28);
@@ -135,8 +134,21 @@ describe("AdminDashboard", () => {
     const user = userEvent.setup();
     mocks.activity.events = [
       event(),
-      event({ txHash: "bb".repeat(32), action: "claim", withdrawn: 300_000_000, remaining: 300_000_000 }),
-      event({ txHash: "cc".repeat(32), action: "cancel", sender: "", recipient: "", total: 0, remaining: 0, fee: 0 }),
+      event({
+        txHash: "bb".repeat(32),
+        action: "claim",
+        withdrawn: 300_000_000,
+        remaining: 300_000_000,
+      }),
+      event({
+        txHash: "cc".repeat(32),
+        action: "cancel",
+        sender: "",
+        recipient: "",
+        total: 0,
+        remaining: 0,
+        fee: 0,
+      }),
     ];
     mocks.activity.hasMore = true;
 
@@ -192,7 +204,10 @@ describe("AdminDashboard", () => {
     await user.click(
       screen.getByRole("button", { name: `Editar alias de ${shortPkh(COMPANY_PKH)}` }),
     );
-    await user.type(screen.getByRole("textbox", { name: `Alias para ${shortPkh(COMPANY_PKH)}` }), "Acme");
+    await user.type(
+      screen.getByRole("textbox", { name: `Alias para ${shortPkh(COMPANY_PKH)}` }),
+      "Acme",
+    );
     await user.click(screen.getByRole("button", { name: "Guardar alias" }));
 
     expect(screen.getByText("Acme")).toBeInTheDocument();
@@ -235,20 +250,13 @@ describe("AdminDashboard", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Copiar dirección del script" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Copiar dirección del script" }));
     expect(await screen.findByText("No se pudo copiar")).toBeInTheDocument();
   });
 
   it("muestra el estado vacío sin empresas", () => {
     renderAdmin(
-      <AdminDashboard
-        streams={[]}
-        scriptAddress={null}
-        paused={null}
-        onRefresh={vi.fn()}
-      />,
+      <AdminDashboard streams={[]} scriptAddress={null} paused={null} onRefresh={vi.fn()} />,
     );
 
     expect(screen.getByText("No hay empresas con streams en el script.")).toBeInTheDocument();

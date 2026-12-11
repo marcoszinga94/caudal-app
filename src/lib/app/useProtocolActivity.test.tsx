@@ -57,7 +57,9 @@ describe("useProtocolActivity", () => {
     await waitFor(() => expect(result.current.events).toHaveLength(3));
 
     act(() => result.current.loadMore());
-    await waitFor(() => expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", "nftpolicy", 4));
+    await waitFor(() =>
+      expect(mocks.fetch).toHaveBeenLastCalledWith("addr_test1wscript", "nftpolicy", 4),
+    );
     expect(result.current.hasMore).toBe(false);
   });
 
@@ -76,7 +78,9 @@ describe("useProtocolActivity", () => {
 
   it("traduce el error de la cadena", async () => {
     mocks.fetch.mockRejectedValue(new Error("Network Error"));
-    const { result } = renderHook(() => useProtocolActivity("addr_test1wscript", "nftpolicy", true));
+    const { result } = renderHook(() =>
+      useProtocolActivity("addr_test1wscript", "nftpolicy", true),
+    );
     await waitFor(() =>
       expect(result.current.error).toBe(
         "We could not reach the network. Check your connection and try again.",

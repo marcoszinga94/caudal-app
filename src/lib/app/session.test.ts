@@ -39,10 +39,7 @@ describe("roles", () => {
 
   it("mantiene admin y suma trabajador si corresponde", () => {
     expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["empresa", "admin"]);
-    expect(rolesFor(session(["empresa", "admin"]), [WORKER_PKH])).toEqual([
-      "admin",
-      "trabajador",
-    ]);
+    expect(rolesFor(session(["empresa", "admin"]), [WORKER_PKH])).toEqual(["admin", "trabajador"]);
   });
 
   it("acorta direcciones largas y deja las cortas", () => {
@@ -68,9 +65,7 @@ describe("cuentas locales", () => {
   });
 
   it("rechaza frases con menos de 12 palabras", () => {
-    expect(() => saveLocalAccount("Corta", "abandon abandon abandon")).toThrow(
-      "seedTooShort",
-    );
+    expect(() => saveLocalAccount("Corta", "abandon abandon abandon")).toThrow("seedTooShort");
   });
 
   it("lee las cuentas efímeras de la pestaña", () => {
@@ -106,8 +101,8 @@ describe("cuentas locales", () => {
     vi.stubEnv("PUBLIC_MAINNET_ENABLED", "true");
     const mod = await import("./session");
 
-    await expect(
-      mod.connectLocalAccount({ id: "x", label: "x", words: MNEMONIC }),
-    ).rejects.toThrow("localAccountsMainnet");
+    await expect(mod.connectLocalAccount({ id: "x", label: "x", words: MNEMONIC })).rejects.toThrow(
+      "localAccountsMainnet",
+    );
   });
 });

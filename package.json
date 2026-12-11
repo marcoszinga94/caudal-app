@@ -19,10 +19,14 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "astro": "astro"
+    "astro": "astro",
+    "format": "prettier --write \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "lint": "npm run typecheck && npm run format:check"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
+    "@contracts-library/meshjs": "^0.2.0",
     "@fontsource-variable/manrope": "^5.3.2",
     "@meshsdk/core": "^2.0.1",
     "@meshsdk/core-cst": "^2.0.1",
@@ -43,6 +47,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -50,6 +55,8 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.1.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

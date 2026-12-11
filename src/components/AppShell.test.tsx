@@ -107,6 +107,9 @@ vi.mock("../lib/app/cloud", () => ({
   isCloudConfigured: false,
   MIN_PASSPHRASE: 12,
   MIN_ACCOUNT_PASSWORD: 6,
+  cloudAliasStatus: async () => "disabled",
+  listCloudAliases: async () => ({}),
+  saveCloudAlias: async () => true,
 }));
 
 vi.mock("@meshsdk/core", () => ({
@@ -115,6 +118,25 @@ vi.mock("@meshsdk/core", () => ({
     preprod: { zeroTime: 0, zeroSlot: 0, slotLength: 1000 },
     mainnet: { zeroTime: 0, zeroSlot: 0, slotLength: 1000 },
   },
+  CachedFetcher: { wrap: () => ({ clear: () => {} }) },
+  KoiosProvider: class {},
+  deserializeDatum: () => ({}),
+  stringToHex: (value: string) => value,
+  mConStr0: () => ({}),
+  mConStr1: () => ({}),
+  resolveDataHash: () => "",
+  resolveScriptHash: () => "",
+  applyParamsToScript: () => "",
+  serializePlutusScript: () => ({ address: "" }),
+  serializeData: () => "",
+  certificate: {},
+  guard: {},
+  withdrawal: {},
+  mint: {},
+  output: {},
+  spend: {},
+  validity: {},
+  TxBuilder: class {},
 }));
 
 import AppShell from "./AppShell";
@@ -184,10 +206,7 @@ describe("AppShell", () => {
     renderApp();
 
     await user.click(screen.getByRole("button", { name: "Agregar" }));
-    await user.type(
-      screen.getByPlaceholderText("Admin, Empresa, Trabajador"),
-      "Admin test",
-    );
+    await user.type(screen.getByPlaceholderText("Admin, Empresa, Trabajador"), "Admin test");
     await user.type(
       screen.getByPlaceholderText("doce o veinticuatro palabras separadas por espacios"),
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
@@ -208,10 +227,7 @@ describe("AppShell", () => {
     renderApp();
 
     await user.click(screen.getByRole("button", { name: "Agregar" }));
-    await user.type(
-      screen.getByPlaceholderText("Admin, Empresa, Trabajador"),
-      "Admin test",
-    );
+    await user.type(screen.getByPlaceholderText("Admin, Empresa, Trabajador"), "Admin test");
     await user.type(
       screen.getByPlaceholderText("doce o veinticuatro palabras separadas por espacios"),
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",

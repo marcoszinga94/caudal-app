@@ -1,7 +1,15 @@
 // Debe ir primero: completa Buffer antes de que se evalúe @meshsdk/core.
 import "../lib/polyfills";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
@@ -55,7 +63,12 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
-import { MIN_ACCOUNT_PASSWORD, MIN_PASSPHRASE, useCloudVault, type CloudVault } from "../lib/app/cloud";
+import {
+  MIN_ACCOUNT_PASSWORD,
+  MIN_PASSPHRASE,
+  useCloudVault,
+  type CloudVault,
+} from "../lib/app/cloud";
 import AdminDashboard from "./AdminDashboard";
 import type { Locale } from "../i18n";
 import { localizePath } from "../i18n";
@@ -341,8 +354,8 @@ function Shell(props: { alternateHref: string }) {
 
       {store.missing.length > 0 ? (
         <p className="mt-6 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-          {t.header.missingConfig(store.missing.join(", "))}{" "}
-          <code className="text-warn">.env</code>.
+          {t.header.missingConfig(store.missing.join(", "))} <code className="text-warn">.env</code>
+          .
         </p>
       ) : null}
 
@@ -354,7 +367,9 @@ function Shell(props: { alternateHref: string }) {
           <p>{store.error}</p>
           {store.errorDetail ? (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs opacity-80">{t.header.technicalDetail}</summary>
+              <summary className="cursor-pointer text-xs opacity-80">
+                {t.header.technicalDetail}
+              </summary>
               <pre className="mt-2 whitespace-pre-wrap break-words text-xs opacity-80">
                 {store.errorDetail}
               </pre>
@@ -384,6 +399,7 @@ function Shell(props: { alternateHref: string }) {
           nftPolicyId={store.nftPolicyId}
           paused={store.paused}
           onRefresh={store.refresh}
+          session={session}
         />
       ) : (
         <>
@@ -680,9 +696,7 @@ function Login(props: {
           {t.login.cancel}
         </button>
       </div>
-      <p className="text-xs text-faint text-pretty">
-        {t.login.passwordFormHint}
-      </p>
+      <p className="text-xs text-faint text-pretty">{t.login.passwordFormHint}</p>
     </form>
   );
 
@@ -750,11 +764,13 @@ function Login(props: {
           {accountError}
         </p>
       ) : null}
-      <p className="text-xs text-warn text-pretty">
-        {t.login.warning}
-      </p>
+      <p className="text-xs text-warn text-pretty">{t.login.warning}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="submit" className={primaryButton} disabled={props.connecting !== null || !testOnly}>
+        <button
+          type="submit"
+          className={primaryButton}
+          disabled={props.connecting !== null || !testOnly}
+        >
           {editing?.id ? t.login.saveChanges : t.login.addAccount}
         </button>
         <button type="button" className={ghostButton} onClick={resetForm}>
@@ -790,9 +806,7 @@ function Login(props: {
         </div>
       </div>
 
-      <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">
-        {t.login.title}
-      </h1>
+      <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">{t.login.title}</h1>
       <p className="mt-4 text-base text-muted text-pretty">{t.login.body}</p>
 
       <div className="neon-frame mt-8 rounded-3xl p-6">
@@ -803,11 +817,14 @@ function Login(props: {
 
         {props.wallets.length === 0 ? (
           <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
-            <p className="text-sm text-muted text-pretty">
-              {t.login.noWallets}
-            </p>
+            <p className="text-sm text-muted text-pretty">{t.login.noWallets}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <a href="https://www.lace.io" target="_blank" rel="noreferrer" className={ghostButton}>
+              <a
+                href="https://www.lace.io"
+                target="_blank"
+                rel="noreferrer"
+                className={ghostButton}
+              >
                 {t.login.download("Lace")}
               </a>
               <a href="https://eternl.io" target="_blank" rel="noreferrer" className={ghostButton}>
@@ -835,9 +852,7 @@ function Login(props: {
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-xs text-faint text-pretty">
-              {t.login.accountPick}
-            </p>
+            <p className="mt-3 text-xs text-faint text-pretty">{t.login.accountPick}</p>
           </>
         )}
 
@@ -862,9 +877,7 @@ function Login(props: {
               </button>
             ) : null}
           </div>
-          <p className="mt-2 text-sm text-muted text-pretty">
-            {t.login.cloudBody}
-          </p>
+          <p className="mt-2 text-sm text-muted text-pretty">{t.login.cloudBody}</p>
 
           {notice ? (
             <p
@@ -956,9 +969,7 @@ function Login(props: {
                       <EnvelopeSimpleIcon size={16} aria-hidden="true" />
                       {props.cloud.busy ? t.login.sending : t.login.sendLink}
                     </button>
-                    <p className="text-xs text-faint text-pretty">
-                      {t.login.linkHint}
-                    </p>
+                    <p className="text-xs text-faint text-pretty">{t.login.linkHint}</p>
                   </form>
                 )
               ) : authMode === "reset" ? (
@@ -986,9 +997,7 @@ function Login(props: {
                   >
                     {t.login.backToSignIn}
                   </button>
-                  <p className="text-xs text-faint text-pretty">
-                    {t.login.resetHint}
-                  </p>
+                  <p className="text-xs text-faint text-pretty">{t.login.resetHint}</p>
                 </form>
               ) : (
                 <form
@@ -1048,55 +1057,51 @@ function Login(props: {
           ) : props.cloud.status === "locked" ? (
             <>
               <form onSubmit={submitUnlock} className="mt-4 space-y-3">
-              <p className="text-sm text-muted">
-                {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
-              </p>
-              <PasswordField
-                label={t.login.vaultPassword}
-                value={passphrase}
-                onChange={setPassphrase}
-                autoComplete="current-password"
-              />
-              <p className="text-xs text-faint text-pretty">
-                {t.login.vaultHint(MIN_PASSPHRASE)}
-              </p>
-              {passphrase.length > 0 ? (
-                <p
-                  className={
-                    passphrase.length >= MIN_PASSPHRASE ? "text-xs text-money" : "text-xs text-warn"
-                  }
-                >
-                  {passphrase.length >= MIN_PASSPHRASE
-                    ? t.login.lengthOk
-                    : t.login.missingChars(MIN_PASSPHRASE - passphrase.length)}
+                <p className="text-sm text-muted">
+                  {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
                 </p>
-              ) : null}
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-                  <LockOpenIcon size={16} aria-hidden="true" />
-                  {props.cloud.busy ? t.login.unlocking : t.login.unlock}
-                </button>
-                <button
-                  type="button"
-                  className={ghostButton}
-                  onClick={() => setChangingPassword(true)}
-                  disabled={props.cloud.busy}
-                >
-                  {t.login.definePassword}
-                </button>
-                <button
-                  type="button"
-                  className={ghostButton}
-                  onClick={signOut}
-                >
-                  {t.login.exit}
-                </button>
-              </div>
-              <p className="text-xs text-faint text-pretty">
-                {t.login.vaultFirstTime}
-              </p>
-            </form>
-            {changingPassword ? passwordForm() : null}
+                <PasswordField
+                  label={t.login.vaultPassword}
+                  value={passphrase}
+                  onChange={setPassphrase}
+                  autoComplete="current-password"
+                />
+                <p className="text-xs text-faint text-pretty">
+                  {t.login.vaultHint(MIN_PASSPHRASE)}
+                </p>
+                {passphrase.length > 0 ? (
+                  <p
+                    className={
+                      passphrase.length >= MIN_PASSPHRASE
+                        ? "text-xs text-money"
+                        : "text-xs text-warn"
+                    }
+                  >
+                    {passphrase.length >= MIN_PASSPHRASE
+                      ? t.login.lengthOk
+                      : t.login.missingChars(MIN_PASSPHRASE - passphrase.length)}
+                  </p>
+                ) : null}
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                    <LockOpenIcon size={16} aria-hidden="true" />
+                    {props.cloud.busy ? t.login.unlocking : t.login.unlock}
+                  </button>
+                  <button
+                    type="button"
+                    className={ghostButton}
+                    onClick={() => setChangingPassword(true)}
+                    disabled={props.cloud.busy}
+                  >
+                    {t.login.definePassword}
+                  </button>
+                  <button type="button" className={ghostButton} onClick={signOut}>
+                    {t.login.exit}
+                  </button>
+                </div>
+                <p className="text-xs text-faint text-pretty">{t.login.vaultFirstTime}</p>
+              </form>
+              {changingPassword ? passwordForm() : null}
             </>
           ) : (
             <div className="mt-4">
@@ -1174,11 +1179,7 @@ function Login(props: {
                 >
                   {t.login.definePassword}
                 </button>
-                <button
-                  type="button"
-                  className={ghostButton}
-                  onClick={signOut}
-                >
+                <button type="button" className={ghostButton} onClick={signOut}>
                   {t.login.exit}
                 </button>
               </div>
@@ -1212,9 +1213,7 @@ function Login(props: {
           ) : null}
         </div>
 
-        <p className="mt-2 text-sm text-muted text-pretty">
-          {t.login.localBody}
-        </p>
+        <p className="mt-2 text-sm text-muted text-pretty">{t.login.localBody}</p>
 
         {props.accounts.length > 0 ? (
           <div className="mt-4 space-y-2">
@@ -1258,9 +1257,7 @@ function Login(props: {
       </div>
 
       <p className="mt-6 text-xs text-faint text-pretty">
-        {isChainReady()
-          ? t.login.chainReady
-          : t.login.chainMissing}
+        {isChainReady() ? t.login.chainReady : t.login.chainMissing}
       </p>
     </div>
   );
@@ -1269,7 +1266,11 @@ function Login(props: {
 // ------------------------------ COMPONENTS ------------------------------------
 
 function CreateForm(props: {
-  onCreate: (input: { recipientAddress: string; totalLovelace: number; days: number }) => Promise<void>;
+  onCreate: (input: {
+    recipientAddress: string;
+    totalLovelace: number;
+    days: number;
+  }) => Promise<void>;
   pending: boolean;
   disabled: boolean;
 }) {
@@ -1343,19 +1344,26 @@ function CreateForm(props: {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="text-xs text-faint">{t.create.amountLabel}</span>
-            <input className={inputClass + " mt-1"} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" />
+            <input
+              className={inputClass + " mt-1"}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              inputMode="decimal"
+            />
           </label>
           <label className="block">
             <span className="text-xs text-faint">{t.create.daysLabel}</span>
-            <input className={inputClass + " mt-1"} value={days} onChange={(event) => setDays(event.target.value)} inputMode="numeric" />
+            <input
+              className={inputClass + " mt-1"}
+              value={days}
+              onChange={(event) => setDays(event.target.value)}
+              inputMode="numeric"
+            />
           </label>
         </div>
         <p className="text-xs text-faint">
           {totalLovelace > 0 && createFee > 0
-            ? t.create.fee(
-                formatAda(createFee, locale),
-                formatPercent(config.createFeeBps, locale),
-              )
+            ? t.create.fee(formatAda(createFee, locale), formatPercent(config.createFeeBps, locale))
             : t.create.noFee}
         </p>
         <p className="text-xs text-faint">{t.create.max(formatAda(MAX_STREAM_LOVELACE, locale))}</p>
@@ -1375,9 +1383,7 @@ function CreateForm(props: {
       </button>
 
       {props.disabled ? (
-        <p className="mt-3 text-xs text-warn text-pretty">
-          {t.create.disabledHint}
-        </p>
+        <p className="mt-3 text-xs text-warn text-pretty">{t.create.disabledHint}</p>
       ) : null}
     </form>
   );
@@ -1419,9 +1425,7 @@ function StreamCard(props: {
 
   return (
     <article
-      className={
-        "neon-frame rounded-2xl p-4 " + (stream.status === "active" ? "" : "neon-frame-2")
-      }
+      className={"neon-frame rounded-2xl p-4 " + (stream.status === "active" ? "" : "neon-frame-2")}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -1433,14 +1437,14 @@ function StreamCard(props: {
               ? `${stream.recipient.slice(0, 10)}… · ${stream.sender.slice(0, 8)}…`
               : counterparty}
           </p>
-          <p className="mt-0.5 truncate text-xs text-faint">
-            UTxO {stream.id.slice(0, 16)}…
-          </p>
+          <p className="mt-0.5 truncate text-xs text-faint">UTxO {stream.id.slice(0, 16)}…</p>
         </div>
         <span
           className={
             "shrink-0 rounded-full border px-3 py-1 text-xs " +
-            (stream.status === "active" ? "border-money/30 bg-money/10 text-money" : "border-line bg-surface-2 text-muted")
+            (stream.status === "active"
+              ? "border-money/30 bg-money/10 text-money"
+              : "border-line bg-surface-2 text-muted")
           }
         >
           {stream.status === "active" ? t.streamCard.active : t.streamCard.cancelled}
@@ -1451,11 +1455,15 @@ function StreamCard(props: {
         <div>
           <p className="text-xs text-faint">{t.streamCard.available}</p>
           <p className="text-3xl font-semibold tabular-nums text-ink">
-            {formatAda(available, locale)} <span className="text-base font-normal text-muted">ADA</span>
+            {formatAda(available, locale)}{" "}
+            <span className="text-base font-normal text-muted">ADA</span>
           </p>
         </div>
         <p className="text-xs text-muted">
-          {t.streamCard.claimedOf(formatAda(stream.withdrawn, locale), formatAda(stream.total, locale))}
+          {t.streamCard.claimedOf(
+            formatAda(stream.withdrawn, locale),
+            formatAda(stream.total, locale),
+          )}
         </p>
       </div>
 
@@ -1468,7 +1476,9 @@ function StreamCard(props: {
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-faint">
-          {stream.status === "active" ? t.streamCard.endsIn(formatDuration(stream.end - now, locale)) : t.streamCard.cancelled}
+          {stream.status === "active"
+            ? t.streamCard.endsIn(formatDuration(stream.end - now, locale))
+            : t.streamCard.cancelled}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {props.role === "empresa" ? (
@@ -1488,16 +1498,16 @@ function StreamCard(props: {
               disabled={!canClaim || props.pending}
               onClick={props.onClaim}
             >
-              {props.pending ? t.streamCard.signing : t.streamCard.claim(formatAda(available, locale))}
+              {props.pending
+                ? t.streamCard.signing
+                : t.streamCard.claim(formatAda(available, locale))}
             </button>
           ) : null}
         </div>
       </div>
 
       {props.role === "empresa" && stream.status === "active" ? (
-        <p className="mt-2 text-xs text-faint">
-          {t.streamCard.cancelNote}
-        </p>
+        <p className="mt-2 text-xs text-faint">{t.streamCard.cancelNote}</p>
       ) : null}
 
       {props.role === "trabajador" && available > 0 && available < MIN_PAYOUT_LOVELACE ? (

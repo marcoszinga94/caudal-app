@@ -11,9 +11,5 @@ const locale = "es" as const;
   title="Caudal · aplicación en Preprod"
   description="Panel de streams sobre Cardano Preprod: administrador, empresa y trabajador, con permisos derivados de la wallet."
 >
-  <AppShell
-    client:only="react"
-    locale={locale}
-    alternateHref={localizePath("/app", "en")}
-  />
+  <AppShell client:only="react" locale={locale} alternateHref={localizePath("/app", "en")} />
 </Layout>

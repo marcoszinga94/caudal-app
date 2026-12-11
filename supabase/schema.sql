@@ -62,3 +62,30 @@ create trigger vault_accounts_touch
   before update on public.vault_accounts
   for each row
   execute function public.touch_updated_at();
+
+-- Alias compartidos por admin (no secretos). RLS por usuario.
+create table if not exists public.aliases (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pkh text not null,
+  label text not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, pkh)
+);
+
+create index if not exists aliases_user_idx on public.aliases(user_id);
+
+alter table public.aliases enable row level security;
+
+grant select, insert, update, delete on public.aliases to authenticated;
+
+drop policy if exists "aliases own" on public.aliases;
+create policy "aliases own" on public.aliases
+  for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop trigger if exists aliases_touch on public.aliases;
+create trigger aliases_touch
+  before update on public.aliases
+  for each row
+  execute function public.touch_updated_at();

@@ -37,11 +37,15 @@ async function onChainAddress(pkh: string): Promise<string | null> {
     const base = config.koiosUrl.startsWith("/")
       ? `${window.location.origin}${config.koiosUrl}`
       : config.koiosUrl;
-    const response = await fetchWithRetry(`${base}/credential_utxos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ _payment_credentials: [pkh] }),
-    }, { attempts: 2, maxDelayMs: 800 });
+    const response = await fetchWithRetry(
+      `${base}/credential_utxos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _payment_credentials: [pkh] }),
+      },
+      { attempts: 2, maxDelayMs: 800 },
+    );
     if (!response.ok) return null;
     const utxos = (await response.json()) as Array<{ address?: string }>;
     return utxos.find((utxo) => utxo.address)?.address ?? null;

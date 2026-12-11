@@ -217,6 +217,9 @@ export interface AppCopy {
     aliasEdit: (pkh: string) => string;
     aliasSave: string;
     aliasCancel: string;
+    aliasesShare: string;
+    aliasesSyncing: string;
+    aliasesShared: string;
     activityAria: string;
     companiesAria: string;
     statFrom: string;
@@ -301,7 +304,8 @@ const en: AppCopy = {
     emailPlaceholder: "you@example.com",
     sendLink: "Send access link",
     sending: "Sending…",
-    linkHint: "You will receive a Supabase email with a link. The vault passphrase is requested afterwards.",
+    linkHint:
+      "You will receive a Supabase email with a link. The vault passphrase is requested afterwards.",
     accountPassword: "Account password",
     showPassword: "Show password",
     hidePassword: "Hide password",
@@ -309,18 +313,21 @@ const en: AppCopy = {
     entering: "Signing in…",
     create: "Create account",
     creating: "Creating…",
-    signInHint: "Use your cloud account password, not the vault one. If you do not have an account, create one.",
+    signInHint:
+      "Use your cloud account password, not the vault one. If you do not have an account, create one.",
     signUpHint: (min) =>
       `The password must be at least ${min} characters. Supabase may ask you to confirm your email before signing in.`,
     session: "Session",
     vaultPassword: "Vault password",
-    vaultHint: (min) => `At least ${min} characters the first time. Existing vaults keep their password.`,
+    vaultHint: (min) =>
+      `At least ${min} characters the first time. Existing vaults keep their password.`,
     lengthOk: "Acceptable length",
     missingChars: (count) => `${count} characters missing`,
     unlock: "Unlock",
     unlocking: "Unlocking…",
     exit: "Sign out",
-    vaultFirstTime: "The first time, this password creates the vault. If you forget it, the accounts cannot be recovered.",
+    vaultFirstTime:
+      "The first time, this password creates the vault. If you forget it, the accounts cannot be recovered.",
     noCloudAccounts: "There are no cloud accounts yet.",
     addAccount: "Add account",
     importLocal: (count) => `Import local (${count})`,
@@ -353,7 +360,8 @@ const en: AppCopy = {
     recipientLabel: "Employee address",
     amountLabel: "Total amount (ADA)",
     daysLabel: "Duration (days)",
-    fee: (amount, percent) => `Opening fee: ${amount} ADA (${percent} %). Paid on top of the amount.`,
+    fee: (amount, percent) =>
+      `Opening fee: ${amount} ADA (${percent} %). Paid on top of the amount.`,
     noFee: "Opening fee: no charge for this amount.",
     max: (amount) => `Maximum: ${amount} ADA.`,
     submit: "Open stream",
@@ -361,7 +369,8 @@ const en: AppCopy = {
     disabledHint:
       "Settings and treasury are not configured in .env. Without them the contract has no parameters and the transaction cannot be built.",
     recipientRequired: "Enter the employee wallet address.",
-    recipientInvalid: "That address is not valid. Copy it from the employee wallet; it must start with addr_test1.",
+    recipientInvalid:
+      "That address is not valid. Copy it from the employee wallet; it must start with addr_test1.",
     amountMinimum: "The minimum amount is 10 ADA.",
     amountMaximum: (amount) => `The maximum amount is ${amount} ADA.`,
     durationRange: "The duration must be between 1 and 365 days.",
@@ -390,7 +399,8 @@ const en: AppCopy = {
   },
   admin: {
     title: "Administration",
-    subtitle: "Companies and employees derived from the streams in the script. Aliases are stored only in this browser.",
+    subtitle:
+      "Companies and employees derived from the streams in the script. Aliases are stored in this browser or shared with your cloud account.",
     refresh: "Refresh",
     exportCsv: "Export CSV",
     companies: "Companies",
@@ -420,7 +430,8 @@ const en: AppCopy = {
     badgeWorkers: (count) => `${count} employees`,
     workersPanelAria: "Employees by company",
     historyTitle: "On-chain history",
-    historyBody: "Transactions from the current script address. Closures are shown with the data the chain exposes.",
+    historyBody:
+      "Transactions from the current script address. Closures are shown with the data the chain exposes.",
     loading: "Loading…",
     loadMore: "Load more",
     noTransactions: "There are no transactions yet.",
@@ -458,6 +469,9 @@ const en: AppCopy = {
     aliasEdit: (pkh) => `Edit alias for ${pkh}`,
     aliasSave: "Save alias",
     aliasCancel: "Cancel alias",
+    aliasesShare: "Share aliases",
+    aliasesSyncing: "Sharing…",
+    aliasesShared: "Aliases shared",
     activityAria: "On-chain activity",
     companiesAria: "Companies",
     statFrom: "From",
@@ -482,7 +496,8 @@ const es: AppCopy = {
     rolesNav: "Roles",
     permissions: "Permisos derivados de la wallet y de la cadena",
     detecting: "Detectando permisos…",
-    missingConfig: (fields) => `Falta configuración para operar en Preprod: ${fields}. Complétela en`,
+    missingConfig: (fields) =>
+      `Falta configuración para operar en Preprod: ${fields}. Complétela en`,
     technicalDetail: "Detalle técnico",
   },
   dashboard: {
@@ -542,7 +557,8 @@ const es: AppCopy = {
     emailPlaceholder: "usted@ejemplo.com",
     sendLink: "Enviar enlace de acceso",
     sending: "Enviando…",
-    linkHint: "Recibirá un correo de Supabase con un enlace. La passphrase del vault se solicita después.",
+    linkHint:
+      "Recibirá un correo de Supabase con un enlace. La passphrase del vault se solicita después.",
     accountPassword: "Contraseña de la cuenta",
     showPassword: "Mostrar contraseña",
     hidePassword: "Ocultar contraseña",
@@ -585,7 +601,8 @@ const es: AppCopy = {
     confirmTest: "Confirmo que es una cuenta de prueba de Preprod y no una wallet real.",
     remember: "Recordar en este navegador (queda en localStorage, sin cifrar).",
     confirmError: "Confirme que es una cuenta de prueba de Preprod y no una wallet real.",
-    warning: "Solo para pruebas en Preprod. No utilice una frase de mainnet ni una wallet con fondos reales.",
+    warning:
+      "Solo para pruebas en Preprod. No utilice una frase de mainnet ni una wallet con fondos reales.",
     saveChanges: "Guardar cambios",
     cancel: "Cancelar",
     editAria: (label) => `Editar ${label}`,
@@ -637,7 +654,7 @@ const es: AppCopy = {
   admin: {
     title: "Administración",
     subtitle:
-      "Empresas y trabajadores derivados de los streams en el script. Los alias se guardan solo en este navegador.",
+      "Empresas y trabajadores derivados de los streams en el script. Los alias se guardan en este navegador o se comparten con tu cuenta en la nube.",
     refresh: "Actualizar",
     exportCsv: "Exportar CSV",
     companies: "Empresas",
@@ -706,6 +723,9 @@ const es: AppCopy = {
     aliasEdit: (pkh) => `Editar alias de ${pkh}`,
     aliasSave: "Guardar alias",
     aliasCancel: "Cancelar alias",
+    aliasesShare: "Compartir alias",
+    aliasesSyncing: "Compartiendo…",
+    aliasesShared: "Alias compartidos",
     activityAria: "Actividad on-chain",
     companiesAria: "Empresas",
     statFrom: "Desde",

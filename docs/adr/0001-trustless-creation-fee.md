@@ -159,9 +159,7 @@ La policy no recibe la dirección del stream: no hay ciclo.
 La app calcula el mismo hash con Mesh:
 
 ```ts
-const receipt = resolveDataHash(
-  mConStr0([sender, recipient, total, start, end]),
-);
+const receipt = resolveDataHash(mConStr0([sender, recipient, total, start, end]));
 ```
 
 Ese hex es el asset name (32 bytes) del output del stream y del `mint`.
@@ -248,14 +246,14 @@ Cualquiera puede enviar tokens al script. Reglas:
 
 ## 6. Riesgos
 
-| Riesgo | Mitigación |
-|---|---|
-| Token name/hash distinto entre Aiken y Mesh | Test vector compartido; comparar en tests. |
-| Outputs con tokens extra | `>= 1`, preservar cantidad, quemar todo al cancelar. |
-| Policy ID/distancia circular | La policy no recibe la dirección del stream. |
-| Cambio de fee/tesorería | Cambia policy ID y stream hash; migración documentada. |
-| Costo de min-UTxO del output con NFT | Mantener el mínimo de 10 ADA; test de build. |
-| Migración de streams viejas | Recrear demo; documentar la dirección anterior. |
+| Riesgo                                      | Mitigación                                             |
+| ------------------------------------------- | ------------------------------------------------------ |
+| Token name/hash distinto entre Aiken y Mesh | Test vector compartido; comparar en tests.             |
+| Outputs con tokens extra                    | `>= 1`, preservar cantidad, quemar todo al cancelar.   |
+| Policy ID/distancia circular                | La policy no recibe la dirección del stream.           |
+| Cambio de fee/tesorería                     | Cambia policy ID y stream hash; migración documentada. |
+| Costo de min-UTxO del output con NFT        | Mantener el mínimo de 10 ADA; test de build.           |
+| Migración de streams viejas                 | Recrear demo; documentar la dirección anterior.        |
 
 ## 7. Decisión
 

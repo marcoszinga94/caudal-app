@@ -1,0 +1,11 @@
+dist
+coverage
+node_modules
+test-results
+playwright-report
+package-lock.json
+blueprint/plutus.json
+src/lib/cardano/blueprint.generated.ts
+on-chain/build
+on-chain/plutus.json
+public/*.png

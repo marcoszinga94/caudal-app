@@ -57,8 +57,7 @@ const VALIDITY_WINDOW_MS = 15 * 60_000;
 // navegador vaya unos segundos adelante del nodo.
 const VALIDITY_MARGIN_MS = 60_000;
 
-const slotAlignedNow = (): number =>
-  Math.floor((Date.now() - VALIDITY_MARGIN_MS) / 1000) * 1000;
+const slotAlignedNow = (): number => Math.floor((Date.now() - VALIDITY_MARGIN_MS) / 1000) * 1000;
 
 export type ProgressKey = "preparingClaim" | "preparingCancel" | "walletReady";
 export type Progress = (key: ProgressKey | null) => void;
@@ -191,9 +190,7 @@ export function createStreamParts(
   const parts: TxPart[] = [
     output({
       address: script.address,
-      value: assetValue(BigInt(input.totalLovelace), [
-        { unit: nftUnit, quantity: "1" },
-      ]),
+      value: assetValue(BigInt(input.totalLovelace), [{ unit: nftUnit, quantity: "1" }]),
       datum: {
         type: "inline",
         data: streamDatum({

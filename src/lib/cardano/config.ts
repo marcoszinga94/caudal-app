@@ -6,8 +6,7 @@ import { deserializeAddress, SLOT_CONFIG_NETWORK } from "@meshsdk/core";
 
 const env = import.meta.env as unknown as Record<string, string | undefined>;
 
-const text = (key: string, fallback = ""): string =>
-  (env[key] ?? fallback).trim();
+const text = (key: string, fallback = ""): string => (env[key] ?? fallback).trim();
 
 // `Number("")` es 0 y `0 || fallback` perdería un cero válido: parseamos aparte.
 const number = (key: string, fallback: number): number => {
@@ -16,6 +15,12 @@ const number = (key: string, fallback: number): number => {
 };
 
 export type Network = "preprod" | "mainnet";
+
+export type SettingsDeployment = {
+  seedUtxo: { txHash: string; outputIndex: number };
+  authKeyHash: string;
+  applyDelay: number;
+};
 
 const requestedNetwork = text("PUBLIC_NETWORK", "preprod").toLowerCase();
 const mainnetEnabled = text("PUBLIC_MAINNET_ENABLED", "false").toLowerCase() === "true";
@@ -47,6 +52,10 @@ export const config = {
   settingsPolicyId: text("PUBLIC_SETTINGS_POLICY_ID"),
   settingsTokenName: text("PUBLIC_SETTINGS_TOKEN_NAME", "settings"),
   settingsAddress: text("PUBLIC_SETTINGS_ADDRESS"),
+  settingsSeedTxHash: text("PUBLIC_SETTINGS_SEED_TX_HASH"),
+  settingsSeedOutputIndex: number("PUBLIC_SETTINGS_SEED_OUTPUT_INDEX", 0),
+  settingsAuthKeyHash: text("PUBLIC_SETTINGS_AUTH_KEY_HASH"),
+  settingsApplyDelay: number("PUBLIC_SETTINGS_APPLY_DELAY", 0),
   treasuryAddress: text("PUBLIC_TREASURY_ADDRESS"),
   /** Comisión de la plataforma al abrir una stream, en puntos básicos. */
   createFeeBps: number("PUBLIC_CREATE_FEE_BPS", 75),
@@ -55,6 +64,19 @@ export const config = {
     .map((value) => value.trim())
     .filter((value) => value.length > 0),
 };
+
+/** Parámetros del deployment de Settings (settings.json del CLI). */
+export function settingsDeployment(): SettingsDeployment | null {
+  if (!config.settingsSeedTxHash || !config.settingsAuthKeyHash) return null;
+  return {
+    seedUtxo: {
+      txHash: config.settingsSeedTxHash,
+      outputIndex: config.settingsSeedOutputIndex,
+    },
+    authKeyHash: config.settingsAuthKeyHash,
+    applyDelay: config.settingsApplyDelay,
+  };
+}
 
 /** Red de una dirección de pago/script por su prefijo bech32. */
 function addressNetwork(address: string): Network | null {

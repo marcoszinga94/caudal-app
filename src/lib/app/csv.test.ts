@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ProtocolEvent } from "../cardano/activity";
 import type { CompanySummary, WorkerSummary } from "./admin";
-import {
-  activityCsv,
-  companiesCsv,
-  csvFilename,
-  toCsv,
-  workersCsv,
-} from "./csv";
+import { activityCsv, companiesCsv, csvFilename, toCsv, workersCsv } from "./csv";
 
 const COMPANY: CompanySummary = {
   pkh: "company-pkh",

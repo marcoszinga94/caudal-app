@@ -43,9 +43,7 @@ test("agrega una cuenta de prueba al navegador", async ({ page }) => {
 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByPlaceholder("Admin, Company, Employee").fill("Admin local");
-  await page
-    .getByPlaceholder("twelve or twenty-four words separated by spaces")
-    .fill(MNEMONIC);
+  await page.getByPlaceholder("twelve or twenty-four words separated by spaces").fill(MNEMONIC);
   await page.getByRole("checkbox", { name: /Preprod test account/i }).check();
   await page.getByRole("button", { name: "Add account" }).click();
 
@@ -59,9 +57,7 @@ test("entra con una cuenta de prueba sin wallet externa", async ({ page }) => {
 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByPlaceholder("Admin, Company, Employee").fill("Trabajador local");
-  await page
-    .getByPlaceholder("twelve or twenty-four words separated by spaces")
-    .fill(MNEMONIC);
+  await page.getByPlaceholder("twelve or twenty-four words separated by spaces").fill(MNEMONIC);
   await page.getByRole("checkbox", { name: /Preprod test account/i }).check();
   await page.getByRole("button", { name: "Add account" }).click();
   await page.getByRole("button", { name: "Trabajador local", exact: true }).click();

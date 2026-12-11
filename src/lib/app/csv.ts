@@ -15,9 +15,7 @@ const escapeCell = (value: CsvValue): string => {
 /** CSV RFC 4180 con CRLF y cabecera. */
 export function toCsv<T>(rows: readonly T[], columns: readonly Column<T>[]): string {
   const header = columns.map((column) => escapeCell(column.header)).join(",");
-  const body = rows.map((row) =>
-    columns.map((column) => escapeCell(column.value(row))).join(","),
-  );
+  const body = rows.map((row) => columns.map((column) => escapeCell(column.value(row))).join(","));
   return [header, ...body].join("\r\n") + "\r\n";
 }
 

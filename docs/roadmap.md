@@ -9,8 +9,8 @@ dependencia principal. La auditoría completa está en
 
 ### Estado de avance
 
-| Fix | Estado |
-|---|---|
+| Fix  | Estado    |
+| ---- | --------- |
 | S-01 | **Hecho** |
 | S-02 | **Hecho** |
 | S-03 | **Hecho** |
@@ -215,14 +215,13 @@ mainnet/preprod y checklist en [`mainnet-checklist.md`](mainnet-checklist.md).
 
 ### Registro global de empresas y alias
 
-**Problema:** empresas/trabajadores se derivan de las streams activas; los alias
-son locales a cada navegador.
+**Estado: Parcial.** Los alias se comparten en Supabase (`aliases`, RLS por
+usuario) con sincronización opt-in desde el panel admin; local sigue como
+fallback. Empresas/trabajadores se siguen derivando de las streams. Faltan
+perfiles persistentes aunque no haya streams.
 
 **Resultado esperado:** perfiles/alias compartidos entre admins y persistentes
 aunque la stream se cierre.
-
-**Opciones:** tabla `profiles`/`aliases` en Supabase con RLS, metadata on-chain
-(CIP-68) o un indexer propio.
 
 ### Resiliencia de lecturas
 
@@ -239,8 +238,10 @@ backoff, batching ni cache más agresiva.
 
 ### Pausa y Settings desde la app
 
-Hoy `pause`/`unpause` se ejecutan con el CLI. Llevar el `propose + apply` a una
-pantalla de admin firmada por la wallet, con estado pendiente y delay.
+**Estado: Hecho.** `@contracts-library/meshjs` + `src/lib/cardano/settings.ts`
+permiten leer, proponer y aplicar el flag de pausa desde el panel admin, con
+estado pendiente, `applyAfter`, auth key y envs de deployment
+(`PUBLIC_SETTINGS_SEED_*`).
 
 ### Notificaciones
 
@@ -273,9 +274,10 @@ la regla de política, el fee y los cálculos de valor.
 
 ### Accesibilidad, mobile y PWA
 
-**Estado: Parcial.** PWA instalable con manifest, iconos, service worker y shell
-offline; i18n es/en ya está. Faltan auditoría WCAG, revisión de tablas/paneles
-en pantallas chicas y probar la instalación en dispositivos reales.
+**Estado: Hecho (automatizado).** PWA instalable, i18n es/en y axe A/AA sin
+violaciones critical/serious en landing/app, desktop y mobile. Se ajustaron
+contrastes. Falta prueba manual en dispositivos reales y auditar el dashboard
+admin con datos.
 
 ### UX de wallet
 
@@ -293,20 +295,20 @@ CIP-68 o un registro firmado.
 
 ### Lint y formato
 
-No hay ESLint/Prettier configurados. Agregar configuración, scripts y paso de CI.
+**Estado: Parcial.** Prettier + `prettier-plugin-astro`, `.prettierrc`,
+`.prettierignore`, scripts `format`/`format:check` y paso en CI. Falta ESLint.
 
 ### Refactor de UI
 
-`AppShell.tsx` concentra login, roles, formularios, tarjetas y panel. Separar en
-componentes y extraer primitivas de UI (botones, inputs, badges, tablas).
+**Estado: Parcial.** Se extrajeron `ProtocolSettingsPanel` y la lógica CSV.
+`AppShell.tsx` todavía concentra login, roles, formularios y tarjetas; falta
+separar primitivas de UI.
 
 ### Tests adicionales
 
-- Property-based tests para devengado y fee.
-- Integración contra devnet/localnode.
-- Regresión visual del dashboard.
-- Auditoría de accesibilidad automatizada.
-- CI cruzada con los tests Aiken del repo principal.
+**Estado: Parcial.** Agregados tests de Settings (decode/ref/hook/panel), CSV,
+PWA y accesibilidad con axe. Faltan property-based, devnet/localnode,
+regresión visual y CI cruzada con Aiken.
 
 ### Documentación viva
 

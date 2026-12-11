@@ -79,13 +79,7 @@ export function makeStream(options: StreamFixtureOptions = {}): ChainStream & { 
     withdrawn: options.withdrawn ?? 0,
   };
   const receipt = resolveDataHash(
-    mConStr0([
-      COMPANY_PKH,
-      WORKER_PKH,
-      resolved.total,
-      resolved.start,
-      resolved.end,
-    ]),
+    mConStr0([COMPANY_PKH, WORKER_PKH, resolved.total, resolved.start, resolved.end]),
   );
   const utxo: UTxO = {
     input: { txHash: resolved.id, outputIndex: 0 },
