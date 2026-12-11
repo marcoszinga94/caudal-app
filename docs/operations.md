@@ -257,6 +257,10 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 ## 12. Seguridad operativa
 
 - No commitear `.env`.
+- No poner secretos en `PUBLIC_*`: se embeben en el bundle. Ver
+  [`security-audit.md`](security-audit.md).
+- El proxy `/api/koios` debe limitarse a los endpoints de la app y tener rate
+  limit (S-02).
 - No usar frases de mainnet en las cuentas de prueba.
 - Las cuentas locales quedan en texto plano en `localStorage`; las de la nube,
   cifradas.

@@ -1,0 +1,579 @@
+# Auditoría de seguridad
+
+## 1. Resumen ejecutivo
+
+Revisión **estática** de la app, la configuración, el CI, el esquema de Supabase,
+las dependencias y el contrato. No se ejecutaron exploits, no se usó mainnet y
+no se probó Supabase en vivo.
+
+**No se encontraron vulnerabilidades críticas ni un camino directo para sacar
+fondos del contrato sin una firma requerida.** El validador mantiene las
+invariantes principales: solo el `recipient` cobra, solo el `sender` cancela, el
+devengado tiene clamp, la continuación es única y el monto exacto, y la pausa se
+respeta.
+
+Los riesgos más importantes son de **negocio y confianza**, no de pérdida
+directa de fondos:
+
+1. La creación es permissionless: se puede esquivar la comisión y “spoofear” una
+   empresa en el dashboard.
+2. Si se habilitan Blockfrost o Demeter, la API key queda en el bundle público.
+3. El proxy de Koios es un relay abierto sin allowlist ni rate limit.
+4. El CI no fija permisos mínimos ni credenciales no persistidas.
+5. Las seeds de prueba locales están en texto plano y la passphrase del vault no
+   tiene política de fortaleza.
+
+## 2. Alcance y método
+
+**Revisado**
+
+- `src/` completo: componentes, hooks, modelo, Cardano, vault y admin.
+- `astro.config.mjs`, `vercel.json`, `netlify.toml`, `package.json`,
+  `playwright.config.ts`, `vitest.config.ts`.
+- `.github/workflows/ci.yml`.
+- `supabase/schema.sql`.
+- `scripts/bundle-blueprint.mjs`.
+- `blueprint/plutus.json` y `on-chain/validators/stream.ak`.
+- `npm audit` (prod y full) e inspección de `dist/_astro`.
+- Búsqueda de secretos en archivos versionados y de patrones peligrosos
+  (`dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`).
+
+**No incluido**
+
+- Pentest dinámico, fuzzing ni explotación real.
+- Auditoría formal del ledger/wallet extension.
+- Seguridad de Koios, Blockfrost, Demeter, Vercel, Netlify o Supabase como
+  plataformas.
+- Prueba de RLS contra un proyecto Supabase real.
+- Escaneo de todo el historial de git.
+- Mainnet (la app no lo soporta).
+
+## 3. Activos y actores
+
+| Activo | Riesgo principal |
+|---|---|
+| Fondos en el script de stream | Gasto no autorizado, doble cobro, continuación inválida. |
+| Wallet del usuario | Firma de una tx maliciosa o phishing. |
+| Seeds de prueba | Robo por XSS/acceso local; reutilización de una seed real. |
+| Vault Supabase | Fuga de ciphertext + passphrase débil. |
+| Comisión del protocolo | Bypass de la comisión de creación. |
+| Dashboard/logs | Datos falsos, empresas suplantadas, comisión inflada. |
+| Disponibilidad | Abuso del proxy, rate limits, DoS. |
+| Repositorio/CI | Supply chain, token de GitHub, build comprometido. |
+
+Actores: empresa, trabajador, admin, usuario anónimo on-chain, atacante con
+acceso al navegador/dispositivo, dependencia comprometida, PR malicioso,
+proveedor comprometido y atacante de red.
+
+## 4. Escala de severidad
+
+| Nivel | Criterio |
+|---|---|
+| **Crítica** | Pérdida directa de fondos o takeover sin interacción. |
+| **Alta** | Pérdida/bypass significativo, credenciales, supply chain o seed. |
+| **Media** | Defensa en profundidad, privacidad, disponibilidad o datos. |
+| **Baja** | Higiene, errores operativos menores. |
+| **Info** | Sin impacto directo; deuda o confusión. |
+
+## 5. Hallazgos
+
+| ID | Severidad | Área | Hallazgo |
+|---|---|---|---|
+| S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle del navegador. |
+| S-02 | **Alta** | Red | Proxy Koios abierto, sin allowlist ni rate limit. |
+| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
+| S-04 | **Alta/Media** | CI | Token persistido, permisos amplios y acciones sin pin. |
+| S-05 | **Alta/Media** | Seeds | Cuentas locales en texto plano y passphrase sin política. |
+| S-06 | **Media** | Web | Sin CSP ni headers de seguridad completos. |
+| S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
+| S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
+| S-09 | **Media** | Integridad | Streams/actividad no validadas; comisión estimada. |
+| S-10 | **Media/Baja** | Inputs | Sin tope de monto/precisión ni tope de fee. |
+| S-11 | **Baja** | Build | Blueprint embebido como JSON crudo. |
+| S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
+| S-13 | **Info** | Config | `koiosToken` inerte y `PUBLIC_FEE_BPS` deprecada. |
+
+## 6. Detalle
+
+### S-01 — Claves de provider en el bundle
+
+**Descripción.** La app soporta Koios, Blockfrost y Demeter. Las credenciales de
+Blockfrost/Demeter se leen de variables `PUBLIC_*`, que Vite/Astro embeben en el
+JavaScript del navegador. Si se habilita uno de esos providers, la key es
+extraíble por cualquier visitante.
+
+**Evidencia.**
+
+- `src/lib/cardano/config.ts:31-32` lee `PUBLIC_BLOCKFROST_PROJECT_ID` y
+  `PUBLIC_DEMETER_API_KEY`.
+- `src/lib/cardano/chain.ts:47-70` construye el provider en el cliente.
+- El bundle actual usa Koios y las keys están vacías; no hay exposición hoy.
+- Si se configuran, quedan en `dist/_astro/*.js` como cualquier `PUBLIC_*`.
+
+**Impacto.** Abuso de cuota/facturación, agotamiento de rate limits y acceso a
+la cuenta del provider. No permite firmar por el usuario ni tocar el contrato.
+
+**Probabilidad.** Baja hoy (Koios); alta si alguien habilita Blockfrost/Demeter
+siguiendo `.env.example` sin advertir que la key es pública.
+
+**Fix.** No usar claves de provider en un frontend público. Opciones:
+
+1. Mantener Koios público (sin key).
+2. Proxy serverless/edge con la key como secreto y endpoints allowlisteados.
+3. Si se usa una key, restringirla por IP/dominio, rotarla y monitorear.
+
+**Aceptación.** Un build con Blockfrost/Demeter no contiene la key; el proxy
+funciona; `.env.example` advierte que `PUBLIC_*` es público.
+
+---
+
+### S-02 — Proxy Koios abierto
+
+**Descripción.** `/api/koios/*` se reescribe a la API pública de Koios sin
+allowlist, autenticación ni rate limit. Cualquiera puede usar el dominio como
+relay gratuito.
+
+**Evidencia.**
+
+- `vercel.json:3-8`: `source: "/api/koios/:path*"` → `https://preprod.koios.rest/api/v1/:path*`.
+- `netlify.toml:6-10`: redirect equivalente con `force = true`.
+- No hay middleware, WAF, límite de requests ni lista de endpoints.
+
+**Impacto.** Abuso de rate limits compartidos, degradación del servicio para los
+usuarios reales, posibilidad de que Koios bloquee el dominio/IP y consumo de
+recursos. No expone datos privados (Koios es público).
+
+**Probabilidad.** Alta: es trivial de abusar con `curl`.
+
+**Fix.** Allowlist de endpoints y métodos usados por la app
+(`address_info`, `address_txs`, `tx_info`, `credential_utxos`), rate limit por
+IP, cache de lecturas seguras y, si se usa un provider con key, mover la key a
+un serverless/edge. Evaluar WAF de Vercel/Netlify.
+
+**Aceptación.** Endpoints fuera de la allowlist devuelven 404/405; hay límite de
+requests; la app sigue funcionando; se monitorea el uso anómalo.
+
+---
+
+### S-03 — Creación permissionless: fee bypass y sender spoofing
+
+**Descripción.** El contrato valida `Claim` y `Cancel`, pero **no** la creación.
+La comisión de 0,75 % la agrega la app en `createStreamParts`. Cualquiera puede
+construir la tx de apertura sin el output a tesorería o crear un UTxO en el
+script con un datum que nombre a otra empresa/trabajador.
+
+**Evidencia.**
+
+- `src/lib/cardano/tx.ts:178-185`: el output `create-fee` lo arma la app.
+- El validador `stream` no tiene regla de creación; solo `spend`.
+- `src/lib/cardano/chain.ts:140-155`: `fetchStreams` acepta cualquier UTxO con
+  datum inline en la dirección del script.
+- `src/lib/app/admin.ts` agrupa por `sender`/`recipient` sin verificar origen.
+- `src/components/AdminDashboard.tsx:74-78` y `src/lib/app/useStreams.ts:342-344`:
+  la comisión mostrada es una estimación sobre `total`, no el fee realmente
+  cobrado.
+
+**Impacto.**
+
+- Pérdida de la comisión de plataforma (bypass).
+- Empresas/trabajadores falsos en el dashboard y en la actividad.
+- Streams “regaladas” por un atacante a nombre de una empresa, con fines de
+  confusión o ingeniería social.
+- Estadísticas de comisión infladas.
+
+No hay robo directo del contrato: las reglas de `Claim`/`Cancel` siguen
+vigentes y requieren firmas.
+
+**Probabilidad.** Alta para bypass de comisión (basta construir la tx); media
+para spoofing (requiere fondear el UTxO falso).
+
+**Fix.**
+
+1. Validador de creación o minting policy que exija:
+   - firma del `sender`;
+   - output a tesorería por la comisión;
+   - coherencia `lovelace(output) == total` y `withdrawn == 0`.
+2. Mientras no exista, validar en la app `lovelace + withdrawn == total`,
+   `total > 0`, `start < end`, `withdrawn <= total` y marcar streams “no
+   verificadas”.
+3. Calcular la comisión real desde los outputs a tesorería/actividad, no desde
+   `total`.
+
+**Aceptación.** Una tx de apertura sin comisión falla on-chain; una stream con
+sender no autorizado no se cuenta; la comisión mostrada coincide con la
+tesorería.
+
+---
+
+### S-04 — CI sin permisos mínimos ni credenciales no persistidas
+
+**Descripción.** El workflow no declara `permissions`, usa acciones por tag y
+`actions/checkout` persiste el token en `.git/config` por defecto. `npm ci`
+ejecuta install scripts de dependencias. No hay auditoría de dependencias ni
+regla de revisión.
+
+**Evidencia.**
+
+- `.github/workflows/ci.yml:13-25`: `checkout@v4`, `setup-node@v4`, `npm ci`,
+  build y E2E; sin `permissions`, sin `persist-credentials: false`, sin pin por
+  SHA, sin `npm audit`.
+- No hay Dependabot/Renovate ni CODEOWNERS.
+
+**Impacto.** Una dependencia comprometida o un PR de misma rama podría usar el
+token para modificar el repo; una acción comprometida podría ejecutar código en
+CI; el build no tiene gate de vulnerabilidades. No hay secretos de producción en
+CI, lo que limita el impacto.
+
+**Probabilidad.** Media (supply chain); el repo es público y el workflow corre en
+PRs.
+
+**Fix.**
+
+- `permissions: contents: read` a nivel workflow/job.
+- `actions/checkout` con `persist-credentials: false`.
+- Pinear acciones por SHA.
+- Evaluar `npm ci --ignore-scripts` (y correr los scripts necesarios aparte).
+- `npm audit --omit=dev --audit-level=high` con allowlist documentada.
+- Dependabot/Renovate + branch protection + revisión obligatoria.
+
+**Aceptación.** Workflow con permisos mínimos, sin credenciales persistidas,
+acciones pinneadas y gate de auditoría.
+
+---
+
+### S-05 — Seeds de prueba y passphrase
+
+**Descripción.** Las cuentas locales se guardan en `localStorage` en texto
+plano. El vault de Supabase cifra bien, pero no exige una passphrase fuerte. La
+UI advierte que son cuentas de prueba, pero un usuario podría ignorarlo.
+
+**Evidencia.**
+
+- `src/lib/app/session.ts:121-133`: `localStorage` con `{ label, words }`.
+- `src/components/AppShell.tsx:525,812`: advertencia de “solo Preprod”.
+- `src/components/AppShell.tsx:677-679`: input `password` sin política de
+  longitud/fuerza.
+- `src/lib/app/cloud.ts:79-81`: magic link.
+- `src/lib/app/vault-crypto.ts:33-38`: Argon2id 3 iteraciones, 64 MiB, 1 lane.
+
+**Impacto.** Un XSS o acceso al dispositivo roba seeds; si la seed es real, los
+fondos quedan comprometidos. Si Supabase filtra el vault, una passphrase débil
+se puede brute-forzar offline. El diseño es “test-only”, pero el riesgo de uso
+indebido es real.
+
+**Probabilidad.** Media para uso indebido; baja para un ataque dirigido si el
+usuario sigue la advertencia.
+
+**Fix.**
+
+- Exigir passphrase de 12+ caracteres con medidor de fuerza y confirmación.
+- Checkbox explícito “es una cuenta de prueba” antes de guardar.
+- Guardar cuentas locales cifradas o solo en memoria; no persistir por defecto.
+- Advertir que una seed de mainnet nunca debe usarse.
+- Evaluar passkey/2FA para el vault.
+
+**Aceptación.** Passphrase débil rechazada; cuentas locales cifradas o efímeras;
+confirmación explícita; advertencia visible.
+
+---
+
+### S-06 — Sin CSP ni headers completos
+
+**Descripción.** No hay Content-Security-Policy, `frame-ancestors`,
+`Permissions-Policy` ni HSTS definidos por la app. Vercel solo agrega el header
+de cache del proxy; Netlify agrega `nosniff` y `Referrer-Policy`.
+
+**Evidencia.**
+
+- `vercel.json:9-19`: solo `x-vercel-enable-rewrite-caching`.
+- `netlify.toml:15-19`: `X-Content-Type-Options` y `Referrer-Policy`.
+- `src/layouts/Layout.astro`: scripts inline (`has-js`, reveal).
+
+**Impacto.** Si aparece un XSS, no hay defensa en profundidad para robar la
+sesión de Supabase o las seeds locales; clickjacking; fugas por referrer.
+Vercel/Netlify pueden agregar algunos headers por defecto, pero no una CSP.
+
+**Probabilidad.** Media (requiere un XSS o un iframe malicioso).
+
+**Fix.** Definir headers en Vercel/Netlify:
+
+- `Content-Security-Policy` con `default-src 'self'`, `script-src 'self'
+  'wasm-unsafe-eval'` + hashes/nonces para los inline, `connect-src 'self'
+  https://*.supabase.co`, `img-src 'self' data:`, `style-src 'self'
+  'unsafe-inline'`, `font-src 'self'`, `frame-ancestors 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`.
+- `Strict-Transport-Security`, `X-Frame-Options: DENY`,
+  `Permissions-Policy`, `Referrer-Policy`.
+- Probar `hash-wasm`, iconos data-URI y el bundle de Astro antes de aplicar.
+
+**Aceptación.** Headers presentes, sin violaciones de CSP en landing/app/admin,
+y el flujo de wallet/Supabase funciona.
+
+---
+
+### S-07 — Supabase: flujo, redirects y labels
+
+**Descripción.** El cliente usa la configuración por defecto de Supabase
+(`persistSession`, `detectSessionInUrl`), sin PKCE explícito. El magic link usa
+`window.location.origin`; la allowlist de redirects depende del proyecto. Los
+labels de las cuentas se guardan en texto plano.
+
+**Evidencia.**
+
+- `src/lib/app/cloud.ts:20-21`: `createClient(..., { auth: { persistSession: true,
+  detectSessionInUrl: true } })`, sin `flowType`.
+- `src/lib/app/cloud.ts:79-81`: `emailRedirectTo: ${window.location.origin}/app`.
+- `supabase/schema.sql:21`: `label text not null` (sin cifrar).
+
+**Impacto.** El token del magic link queda en el fragmento de la URL/historial;
+un XSS puede robar la sesión; una allowlist amplia (por ejemplo, previews con
+wildcard) podría recibir links; los labels pueden revelar nombres o roles.
+
+**Probabilidad.** Media para XSS/misconfig; baja para el resto.
+
+**Fix.**
+
+- `flowType: "pkce"`.
+- Allowlist exacta de redirects (producción y localhost); evitar wildcards de
+  preview.
+- Considerar sesión en cookie `httpOnly` con un backend si se necesita mayor
+  protección.
+- Cifrar labels o no guardar nombres sensibles.
+- Documentar rate limits de magic link y monitoreo de auth.
+
+**Aceptación.** PKCE activo; redirects exactos; labels cifrados o ausentes;
+prueba de login en producción.
+
+---
+
+### S-08 — Dependencias y auditoría continua
+
+**Descripción.** `npm audit` reporta 14 advisories: **2 high, 8 moderate, 4
+low**, 0 críticas. Las high (`undici`, `@fastify/busboy`) vienen de dependencias
+Node de `@meshsdk/core`; **no aparecen en `dist/_astro`**. Las moderate de
+`astro`/`svgo`/`css-*` son de build. Las low de `crypto-browserify`/`elliptic`
+sí están en el bundle.
+
+**Evidencia.**
+
+- `npm audit`: `@fastify/busboy` high, `undici` high; `astro`, `svgo`,
+  `css-select`, `css-what`, `@connectrpc/connect-node`, `@utxorpc/sdk`,
+  `@meshsdk/*` moderate; `crypto-browserify`, `elliptic`, `browserify-sign`,
+  `create-ecdh` low.
+- Inspección del bundle: `undici`/`busboy` = 0 ocurrencias; `elliptic` = 7,
+  `crypto-browserify` = 1.
+- `.github/workflows/ci.yml` no corre `npm audit`.
+- Los fixes automáticos proponen downgrades mayores (`@meshsdk/core` 1.7.9,
+  `astro` 5.15.9, `crypto-browserify` 3.3.0).
+
+**Impacto.** Riesgo de supply chain/build/CI; las high no están en el navegador;
+la low de `elliptic` está en el bundle (sin exploit conocido directo en este
+uso). No hay un gate que detecte regresiones.
+
+**Probabilidad.** Media para build/CI; baja para el runtime del navegador.
+
+**Fix.** Triage documentado, `npm audit --omit=dev` en CI con allowlist de
+advisories no embebidas, Dependabot/Renovate, evaluar actualizaciones de Mesh y
+Astro, y considerar reemplazar `crypto-browserify` por WebCrypto/PBKDF2 si Mesh
+lo permite. No ejecutar `npm audit fix --force` sin pruebas.
+
+**Aceptación.** CI falla ante advisories nuevos no exceptuados; dependencias
+actualizadas y testeadas; bundle sin regresiones.
+
+---
+
+### S-09 — Integridad de dashboard y actividad
+
+**Descripción.** El dashboard y la actividad confían en cualquier UTxO/datum de
+la dirección del script. No validan coherencia de valor/datum ni origen. La
+comisión del resumen es una estimación.
+
+**Evidencia.**
+
+- `src/lib/cardano/chain.ts:140-155`: decodifica cualquier datum.
+- `src/lib/cardano/activity.ts:55-95`: clasifica cualquier tx del script.
+- `src/components/AdminDashboard.tsx:74-78,151` y
+  `src/lib/app/useStreams.ts:342-344`: comisión estimada.
+- `src/lib/app/admin.ts:57-84`: agrupa sin verificación.
+
+**Impacto.** Streams/empresas/trabajadores falsos, estadísticas infladas,
+actividad engañosa y confusión operativa. No hay robo directo.
+
+**Probabilidad.** Media (requiere fondear un UTxO falso).
+
+**Fix.**
+
+- Validar `lovelace + withdrawn == total`, `total > 0`, `start < end`,
+  `withdrawn <= total`; ignorar o marcar lo inconsistente.
+- Implementar S-03 (origen autenticado).
+- Calcular comisión real desde outputs a tesorería; etiquetar “estimado” lo que
+  no se pueda verificar.
+- Evaluar un registro/indexer propio para el dashboard.
+
+**Aceptación.** UTxOs inválidos no se muestran como streams; la comisión coincide
+con la tesorería o está marcada como estimada.
+
+---
+
+### S-10 — Límites de monto/precisión y tope de fee
+
+**Descripción.** El formulario valida mínimo 10 ADA y días 1–365, pero no pone
+tope al monto. Usa `Number` y `toLovelace`; montos enormes pierden precisión.
+`PUBLIC_CREATE_FEE_BPS` no tiene tope.
+
+**Evidencia.**
+
+- `src/components/AppShell.tsx:877-901`.
+- `src/lib/app/model.ts` (`toLovelace`, `feeLovelace`).
+- `src/lib/cardano/config.ts:40`.
+
+**Impacto.** Un usuario podría crear una stream con un monto redondeado distinto
+al que creía; un typo en el fee (por ejemplo `7500` en vez de `75`) cobra 75 %.
+No es robo, pero sí error costoso.
+
+**Probabilidad.** Baja/Media (error de usuario o de configuración).
+
+**Fix.** Parsear ADA como string/BigInt, imponer un máximo razonable, validar en
+el store y no solo en el form, y limitar `PUBLIC_CREATE_FEE_BPS` (por ejemplo
+0–1000) con advertencia si está fuera de rango.
+
+**Aceptación.** Montos y fee fuera de rango se rechazan con un mensaje claro;
+tests de precisión.
+
+---
+
+### S-11 — Blueprint embebido como JSON crudo
+
+**Descripción.** `bundle-blueprint.mjs` inserta el contenido de
+`blueprint/plutus.json` directamente en un módulo TS.
+
+**Evidencia.** `scripts/bundle-blueprint.mjs:32-33`:
+`export const blueprint: unknown = ${json};`.
+
+**Impacto.** Un blueprint comprometido podría inyectar propiedades especiales
+(por ejemplo `__proto__`) o romper el bundle. El archivo es un artefacto de
+build confiable, pero es parte de la cadena de suministro.
+
+**Probabilidad.** Baja (requiere comprometer el blueprint o el build).
+
+**Fix.** Validar el JSON contra un esquema, normalizar con
+`JSON.parse(JSON.stringify(...))` y emitir una cadena parseada en runtime; validar
+título/hash del validador. En CI, comparar el blueprint con el del repo de
+contratos.
+
+**Aceptación.** Un blueprint inválido falla el build; no hay interpolación
+cruda.
+
+---
+
+### S-12 — Higiene de errores y clipboard
+
+**Descripción.** Los errores técnicos incluyen mensajes, código, detalles,
+respuesta del provider y causa; se muestran en “Detalle técnico” y se loguean en
+consola. El copiado de la dirección del script no maneja el rechazo del
+clipboard.
+
+**Evidencia.**
+
+- `src/lib/app/errors.ts` (`console.error`, `describeError`).
+- `src/components/AppShell.tsx` (`navigator.clipboard.writeText`).
+
+**Impacto.** Exposición de detalles internos/proveedor; no hay secretos ni
+claves. Un fallo de clipboard genera una promesa rechazada sin feedback.
+
+**Probabilidad.** Baja.
+
+**Fix.** Redactar/capear el detalle, evitar log en producción o gatearlo, y
+envolver el clipboard en try/catch con feedback.
+
+**Aceptación.** El detalle no incluye datos sensibles; el copiado muestra error
+si falla.
+
+---
+
+### S-13 — Config deprecada/inerte
+
+**Descripción.** `config.koiosToken` se lee pero no se usa;
+`PUBLIC_FEE_BPS` quedó deprecada; `feeFor` de `chain.ts` no se usa en producción.
+
+**Evidencia.** `src/lib/cardano/config.ts:33`; docs/operations; `chain.ts:135`.
+
+**Impacto.** Confusión y falsas expectativas (creer que el token de Koios sube
+el rate limit o que `PUBLIC_FEE_BPS` sigue activo). Sin impacto de seguridad
+directo.
+
+**Fix.** Eliminar o implementar; actualizar `.env.example` y docs.
+
+**Aceptación.** Sin variables inertes; documentación coincide con el código.
+
+## 7. Dependencias
+
+| Paquete | Severidad | Alcance | ¿En bundle? | Fix |
+|---|---|---|---|---|
+| `undici` | High | Node/CI | No | Esperar Mesh / evaluar upgrade; allowlist. |
+| `@fastify/busboy` | High | Node/CI | No | Igual. |
+| `@meshsdk/*` | Moderate | Node/browser | Parcial | Evaluar versión 2.x / upstream. |
+| `@connectrpc/connect-node` | Moderate | Node | No | Upstream. |
+| `@utxorpc/sdk` | Moderate | Node | No | Upstream. |
+| `astro` / `svgo` / `css-*` | Moderate | Build | No | Actualizar Astro cuando sea compatible. |
+| `crypto-browserify` / `elliptic` | Low | Browser | Sí | Evaluar reemplazo por WebCrypto. |
+
+IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
+`GHSA-g9mf-h72j-4rw9` y `GHSA-vrm6-8vpv-qv8q` (`undici`), y
+`GHSA-848j-6mx2-7j84` (`elliptic`). `npm audit` no debe ejecutarse con
+`--force` sin pruebas: los fixes propuestos son downgrades mayores.
+
+## 8. Controles positivos
+
+- **Contrato:** firmas requeridas, devengado con clamp, continuación única y
+  exacta, `withdrawn` monótono, pausa vía reference input, solo ADA. Los tests
+  Aiken viven en el repo principal.
+- **UI:** React escapa texto; no hay `dangerouslySetInnerHTML`, `eval` ni
+  `new Function`.
+- **Sin terceros en runtime:** fuentes e iconos bundleados; no hay analytics ni
+  scripts externos.
+- **Links externos** con `rel="noreferrer"` (incluye `noopener`).
+- **Wallet:** se exige `networkId = 0`; mainnet rechazado.
+- **Vault:** Argon2id + AES-256-GCM, salt/IV aleatorios, clave no extraíble,
+  passphrase nunca enviada.
+- **Supabase:** RLS por `auth.uid()`; solo anon key en el cliente; no hay
+  service_role.
+- **Secretos:** `.env` ignorado; no se encontraron claves en archivos
+  versionados.
+- **Browser:** `process.env` reemplazado por `{}`; sin source maps en `dist`.
+- **CI:** lockfile + `npm ci`; typecheck, tests, build y E2E.
+- **Admin:** el panel solo lee datos públicos; la pausa se firma desde el CLI,
+  no desde el navegador.
+- **Dependencias high:** no están en el bundle del navegador.
+
+## 9. Riesgo residual y fuera de alcance
+
+- No se probó RLS contra un Supabase real; el esquema se revisó estáticamente.
+- No se escaneó todo el historial de git; solo el árbol actual.
+- No se hizo pentest, fuzzing ni prueba de DoS.
+- No se auditaron el ledger, la wallet extension, Koios, Vercel, Netlify ni
+  Supabase como plataformas.
+- La app es preprod-only; un deploy mainnet subiría la severidad de S-05, S-01 y
+  S-07.
+- La comisión de creación sigue siendo app-enforced hasta implementar S-03.
+- Los datos del dashboard son on-chain públicos y pueden ser spoofeados hasta
+  S-03/S-09.
+
+## 10. Orden de remediación
+
+El orden completo, con criterios de aceptación, está en
+[`roadmap.md`](roadmap.md). Resumen:
+
+1. S-03 — autenticar creación y comisión on-chain.
+2. S-01 — sacar claves de provider del bundle.
+3. S-02 — cerrar el proxy Koios.
+4. S-04 — endurecer CI.
+5. S-05 — proteger seeds y passphrases.
+6. S-06 — CSP y headers.
+7. S-07 — Supabase PKCE/redirects/labels.
+8. S-08 — dependencias y auditoría continua.
+9. S-09 — validar dashboard y comisión real.
+10. S-10 — límites de monto y fee.
+11. S-11 — blueprint bundling seguro.
+12. S-12 — higiene de errores/clipboard.
+13. S-13 — limpieza de config.

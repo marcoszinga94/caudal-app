@@ -10,7 +10,8 @@ Documentación de la app de pagos por segundo sobre Cardano preprod.
 | [`operations.md`](operations.md) | Setup local, variables de entorno, providers, Supabase, deploy y troubleshooting. |
 | [`testing.md`](testing.md) | Unitarios, componentes, Cardano, E2E, cobertura, CI y trampas. |
 | [`glossary.md`](glossary.md) | Términos del protocolo y de Cardano. |
-| [`roadmap.md`](roadmap.md) | Lo que falta, ordenado por prioridad y sin fechas. |
+| [`security-audit.md`](security-audit.md) | Auditoría de seguridad, hallazgos y controles. |
+| [`roadmap.md`](roadmap.md) | Lo que falta, con los fixes de seguridad ordenados por urgencia y sin fechas. |
 
 ## Lectura sugerida
 
@@ -22,6 +23,8 @@ Documentación de la app de pagos por segundo sobre Cardano preprod.
   [`testing.md`](testing.md) y [`roadmap.md`](roadmap.md).
 - **Quiero desplegar o cambiar parámetros:** [`operations.md`](operations.md)
   y [`on-chain.md`](on-chain.md).
+- **Quiero revisar seguridad:** [`security-audit.md`](security-audit.md) y la
+  sección de seguridad de [`roadmap.md`](roadmap.md).
 
 ## Convenciones
 

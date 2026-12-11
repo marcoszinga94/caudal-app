@@ -127,8 +127,9 @@ Resumen:
   deploy y troubleshooting.
 - [`docs/testing.md`](docs/testing.md) — estrategia de tests, cobertura y CI.
 - [`docs/glossary.md`](docs/glossary.md) — glosario de términos.
-- [`docs/roadmap.md`](docs/roadmap.md) — lo que falta, por prioridad y sin
-  fechas.
+- [`docs/security-audit.md`](docs/security-audit.md) — auditoría de seguridad.
+- [`docs/roadmap.md`](docs/roadmap.md) — lo que falta, con los fixes de
+  seguridad ordenados por urgencia y sin fechas.
 
 ## Estado actual y límites
 

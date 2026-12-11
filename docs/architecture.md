@@ -265,6 +265,8 @@ validador de creación o una minting policy (ver `roadmap.md`).
   datos on-chain que ya son públicos.
 - **Mainnet:** la red está fijada en preprod y la wallet debe reportar
   `networkId = 0`; una wallet mainnet se rechaza al conectar.
+- La auditoría interna y el orden de remediación están en
+  [`security-audit.md`](security-audit.md) y [`roadmap.md`](roadmap.md).
 
 ## 9. Decisiones y límites
 

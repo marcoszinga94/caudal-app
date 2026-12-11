@@ -1,27 +1,160 @@
 # Roadmap
 
-Sin fechas. Ordenado por prioridad e impacto. Cada ítem describe el problema, el
-resultado esperado y, cuando aplica, la dependencia principal.
+Sin fechas. La sección de seguridad está ordenada **de más urgente a menos**;
+el resto se ordena por prioridad e impacto.
+
+Cada ítem describe el problema, el resultado esperado y, cuando aplica, la
+dependencia principal. La auditoría completa está en
+[`security-audit.md`](security-audit.md).
+
+## Seguridad — orden de urgencia
+
+### 1. S-03 · Autenticar la creación y cobrar la comisión on-chain
+
+**Severidad:** Alta · **Esfuerzo:** L · **Depende de:** contrato + redeploy.
+
+Hoy crear es permissionless: se puede esquivar el 0,75 % y crear un UTxO con un
+datum que nombre a otra empresa. Un validador de creación o una minting policy
+debe exigir firma del `sender`, output a tesorería y coherencia
+`lovelace == total`, `withdrawn == 0`. Mientras tanto, validar esos campos en la
+app y calcular la comisión real desde tesorería.
+
+**Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
+no autorizado no se muestra; la comisión del dashboard coincide con la tesorería.
+
+### 2. S-01 · Sacar claves de provider del bundle
+
+**Severidad:** Alta (condicional) · **Esfuerzo:** M · **Depende de:** provider.
+
+Si se usa Blockfrost o Demeter, la API key viaja en el JavaScript público. Hay
+que mantener Koios sin key o mover el provider a un serverless/edge con la key
+como secreto. Si se usa una key, restringirla y rotarla.
+
+**Aceptación:** un build con Blockfrost/Demeter no contiene la key; el proxy
+funciona; `.env.example` advierte que `PUBLIC_*` es público.
+
+### 3. S-02 · Cerrar el proxy Koios
+
+**Severidad:** Alta · **Esfuerzo:** M · **Depende de:** hosting.
+
+`/api/koios/*` reenvía cualquier path/método a Koios. Permitir solo los endpoints
+que usa la app, agregar rate limit/WAF y cachear lecturas seguras.
+
+**Aceptación:** endpoints fuera de la allowlist devuelven 404/405; hay límite de
+requests; la app sigue funcionando.
+
+### 4. S-04 · Endurecer CI
+
+**Severidad:** Alta/Media · **Esfuerzo:** S · **Depende de:** GitHub.
+
+Agregar `permissions: contents: read`, `persist-credentials: false`, acciones
+pineadas por SHA, evaluar `npm ci --ignore-scripts`, `npm audit --omit=dev` con
+allowlist, Dependabot/Renovate y branch protection.
+
+**Aceptación:** workflow con permisos mínimos, sin credenciales persistidas,
+acciones pinneadas y gate de auditoría.
+
+### 5. S-05 · Proteger seeds y passphrases
+
+**Severidad:** Alta/Media · **Esfuerzo:** M · **Depende de:** UX + vault.
+
+Las cuentas locales están en texto plano y la passphrase del vault no tiene
+política. Exigir 12+ caracteres con medidor y confirmación, checkbox de “cuenta
+de prueba”, y evaluar cifrar las cuentas locales o mantenerlas solo en memoria.
+
+**Aceptación:** passphrase débil rechazada; cuentas locales cifradas o efímeras;
+confirmación explícita; advertencia visible.
+
+### 6. S-06 · CSP y headers de seguridad
+
+**Severidad:** Media · **Esfuerzo:** M · **Depende de:** hosting.
+
+Definir CSP (`script-src 'self' 'wasm-unsafe-eval'` + hashes/nonces,
+`connect-src` para Supabase, `frame-ancestors 'none'`), HSTS,
+`X-Frame-Options`, `Permissions-Policy` y `Referrer-Policy`. Probar
+`hash-wasm`, iconos data-URI y el bundle de Astro.
+
+**Aceptación:** headers presentes, sin violaciones de CSP en landing/app/admin,
+wallet y Supabase funcionando.
+
+### 7. S-07 · Endurecer Supabase
+
+**Severidad:** Media · **Esfuerzo:** S/M · **Depende de:** Supabase.
+
+Usar PKCE, allowlist exacta de redirects (sin wildcards de preview), revisar
+lifetime de sesión y cifrar los labels de las cuentas o no guardar nombres
+sensibles.
+
+**Aceptación:** PKCE activo; redirects exactos; labels cifrados o ausentes;
+login probado en producción.
+
+### 8. S-08 · Dependencias y auditoría continua
+
+**Severidad:** Media · **Esfuerzo:** M · **Depende de:** upstream.
+
+`npm audit` reporta 2 high, 8 moderate y 4 low (0 críticas). Las high
+(`undici`, `@fastify/busboy`) son Node/CI y no están en el bundle; las moderate
+son build; las low (`elliptic`/`crypto-browserify`) sí están en el bundle.
+Triar, exceptuar lo no embebido, actualizar Mesh/Astro con tests y evaluar
+reemplazar `crypto-browserify`. No usar `npm audit fix --force`.
+
+**Aceptación:** CI falla ante advisories nuevos no exceptuados; dependencias
+actualizadas y testeadas.
+
+### 9. S-09 · Validar dashboard y comisión real
+
+**Severidad:** Media · **Esfuerzo:** M · **Depende de:** S-03.
+
+Validar `lovelace + withdrawn == total`, rangos y coherencia; marcar o ignorar
+UTxOs inconsistentes; calcular la comisión desde outputs a tesorería y etiquetar
+como “estimado” lo que no se pueda verificar.
+
+**Aceptación:** UTxOs inválidos no se muestran como streams; la comisión coincide
+con tesorería o está marcada como estimada.
+
+### 10. S-10 · Límites de monto y fee
+
+**Severidad:** Media/Baja · **Esfuerzo:** S · **Depende de:** —
+
+Parsear ADA como string/BigInt, imponer un máximo razonable y limitar
+`PUBLIC_CREATE_FEE_BPS` (por ejemplo 0–1000) con advertencia. Validar en el
+store, no solo en el formulario.
+
+**Aceptación:** montos y fee fuera de rango se rechazan con mensaje claro; tests
+de precisión.
+
+### 11. S-11 · Blueprint bundling seguro
+
+**Severidad:** Baja · **Esfuerzo:** S · **Depende de:** build.
+
+Validar `plutus.json` contra un esquema y emitir una cadena parseada en runtime
+en vez de interpolar JSON crudo; validar título/hash del validador y comparar con
+el repo de contratos en CI.
+
+**Aceptación:** un blueprint inválido falla el build; no hay interpolación cruda.
+
+### 12. S-12 · Higiene de errores y clipboard
+
+**Severidad:** Baja · **Esfuerzo:** S · **Depende de:** —
+
+Redactar/capear el “Detalle técnico”, evitar log en producción o gatearlo, y
+manejar el rechazo de `navigator.clipboard` con feedback.
+
+**Aceptación:** el detalle no incluye datos sensibles; el copiado muestra error
+si falla.
+
+### 13. S-13 · Limpieza de configuración
+
+**Severidad:** Info · **Esfuerzo:** S · **Depende de:** —
+
+Eliminar o implementar `config.koiosToken`; retirar `PUBLIC_FEE_BPS` cuando no
+queden clientes viejos; revisar `feeFor` si sigue sin uso.
+
+**Aceptación:** sin variables inertes; documentación y código coinciden.
 
 ## P0 — Confianza y correctitud
 
-### 1. Comisión de creación trustless
-
-**Problema:** la comisión de 0,75 % la aplica la app; crear es permissionless y
-una empresa puede armar la transacción sin el output a tesorería.
-
-**Resultado esperado:** una transacción de apertura que no pague la comisión
-falla on-chain.
-
-**Opciones:**
-
-- validador de creación que exija el output a tesorería;
-- minting policy de un NFT/recibo de stream con regla de fee;
-- mover la comisión a Settings y que el validador de creación la lea.
-
-**Depende de:** cambio de contrato + redeploy + migración de streams.
-
-### 2. Cierre limpio del stream
+### Cierre limpio del stream
 
 **Problema:** si el remanente o el pago quedan por debajo de 1,5 ADA, el cobro
 final se bloquea y el polvo queda en el script hasta una cancelación.
@@ -31,10 +164,10 @@ fondos atrapados, respetando min-UTxO.
 
 **Depende de:** cambio de contrato (acción o regla de continuación cero).
 
-### 3. Cierres con empresa y trabajador en Actividad
+### Cierres con empresa y trabajador en Actividad
 
-**Problema:** en un cierre no hay output al script, así que el datum del stream
-está en la entrada gastada y la fila muestra “—”.
+**Problema:** en un cierre no hay output al script; el datum está en la entrada
+gastada y la fila muestra “—”.
 
 **Resultado esperado:** la actividad muestra empresa, trabajador y montos también
 en cancelaciones.
@@ -42,7 +175,7 @@ en cancelaciones.
 **Opciones:** leer la entrada gastada (`tx_utxos`/CBOR), indexar eventos o
 guardar un log propio.
 
-### 4. Mainnet readiness
+### Mainnet readiness
 
 **Problema:** la red está fijada en preprod (`NETWORK`, `networkId = 0`,
 direcciones y provider).
@@ -52,15 +185,7 @@ y Settings por red, y un checklist de deploy.
 
 **Depende de:** parámetros y Settings desplegados en mainnet.
 
-### 5. Resiliencia del provider
-
-**Problema:** Koios público tiene rate limits; no hay retries con backoff,
-batching ni token.
-
-**Resultado esperado:** reintentos, límites de concurrencia, cache más agresiva,
-soporte real de `PUBLIC_KOIOS_TOKEN` y paridad Blockfrost/Demeter.
-
-### 6. Registro global de empresas y alias
+### Registro global de empresas y alias
 
 **Problema:** empresas/trabajadores se derivan de las streams activas; los alias
 son locales a cada navegador.
@@ -71,14 +196,22 @@ aunque la stream se cierre.
 **Opciones:** tabla `profiles`/`aliases` en Supabase con RLS, metadata on-chain
 (CIP-68) o un indexer propio.
 
+### Resiliencia de lecturas
+
+**Problema:** Koios público tiene rate limits; no hay retries con backoff,
+batching ni cache más agresiva.
+
+**Resultado esperado:** reintentos, límites de concurrencia y cache; el proxy y
+las dependencias se endurecen en S-02/S-08.
+
 ## P1 — Producto
 
-### 7. Pausa y Settings desde la app
+### Pausa y Settings desde la app
 
 Hoy `pause`/`unpause` se ejecutan con el CLI. Llevar el `propose + apply` a una
 pantalla de admin firmada por la wallet, con estado pendiente y delay.
 
-### 8. Notificaciones
+### Notificaciones
 
 Avisos por email o push cuando:
 
@@ -89,62 +222,55 @@ Avisos por email o push cuando:
 
 **Depende de:** backend o servicio de notificaciones.
 
-### 9. Exportación y reportes
+### Exportación y reportes
 
 - CSV de empresas, trabajadores y actividad.
 - Resumen de comisiones por período.
 - Vista de “cuánto pagué / cuánto cobré”.
 
-### 10. Ciclo de vida de la stream
+### Ciclo de vida de la stream
 
-- Cobro final sin polvo (ver P0.2).
+- Cobro final sin polvo (ver “Cierre limpio del stream”).
 - Cancelación parcial o cambio de beneficiario (requiere contrato).
 - Streams con hitos o schedules no lineales.
 - Múltiples trabajadores por stream.
 
-### 11. Multiactivo / stablecoins
+### Multiactivo / stablecoins
 
 El contrato solo custodia ADA. Soportar USDCx u otros tokens requiere cambiar
 la regla de política, el fee y los cálculos de valor.
 
-### 12. Accesibilidad, mobile y PWA
+### Accesibilidad, mobile y PWA
 
 - Auditoría WCAG (foco, contraste, navegación por teclado).
 - Revisión de tablas y paneles en pantallas chicas.
 - Instalación PWA y estados offline.
 - Internacionalización (es/en).
 
-### 13. UX de wallet
+### UX de wallet
 
 - Detectar cambio de cuenta/red sin recargar.
 - Soporte de hardware wallets.
 - Extensiones CIP-30 y reconexión.
 - Manejo de colateral más guiado.
 
-### 14. Metadata y nombres on-chain
+### Metadata y nombres on-chain
 
 Empresa/trabajador con nombre legible sin depender de un alias local. Evaluar
 CIP-68 o un registro firmado.
 
 ## P2 — Deuda técnica y calidad
 
-### 15. Limpieza de configuración deprecada
-
-- Eliminar `PUBLIC_FEE_BPS` del código y de los docs cuando ya no haya clientes
-  viejos.
-- Eliminar `config.koiosToken` o implementarlo de verdad.
-- Revisar `feeFor` si queda sin uso.
-
-### 16. Lint y formato
+### Lint y formato
 
 No hay ESLint/Prettier configurados. Agregar configuración, scripts y paso de CI.
 
-### 17. Refactor de UI
+### Refactor de UI
 
 `AppShell.tsx` concentra login, roles, formularios, tarjetas y panel. Separar en
 componentes y extraer primitivas de UI (botones, inputs, badges, tablas).
 
-### 18. Tests adicionales
+### Tests adicionales
 
 - Property-based tests para devengado y fee.
 - Integración contra devnet/localnode.
@@ -152,13 +278,13 @@ componentes y extraer primitivas de UI (botones, inputs, badges, tablas).
 - Auditoría de accesibilidad automatizada.
 - CI cruzada con los tests Aiken del repo principal.
 
-### 19. Documentación viva
+### Documentación viva
 
 - Sitio de docs (Astro Starlight) si el volumen crece.
 - CHANGELOG y versionado del paquete.
 - Diagramas de secuencia para create/claim/cancel.
 
-### 20. Observabilidad
+### Observabilidad
 
 - Errores estructurados y correlación por tx.
 - Sentry o equivalente.
@@ -166,12 +292,11 @@ componentes y extraer primitivas de UI (botones, inputs, badges, tablas).
   incluida).
 - Métricas de uso del dashboard.
 
-### 21. Seguridad
+### Auditoría externa
 
-- Revisión externa del validador y del vault.
-- CSP y headers de seguridad en el host.
-- Rate limiting/abuso en el proxy de Koios.
-- Rotación de la key admin de Settings.
+Revisión externa del validador, del vault y de la configuración de despliegue
+antes de mainnet. La auditoría interna está en
+[`security-audit.md`](security-audit.md).
 
 ## Límites conocidos (no son roadmap)
 
@@ -180,10 +305,10 @@ Estos puntos son decisiones actuales, no tareas pendientes:
 - No hay backend propio ni base de datos de negocio.
 - Empresas/trabajadores se derivan de las streams activas.
 - Los alias son locales al navegador.
-- La comisión de creación es app-enforced.
+- La comisión de creación es app-enforced hasta S-03.
 - Las streams de la dirección anterior no se migran.
 - El mínimo de pago/continuación es 1,5 ADA.
 - La app es preprod-only.
 - Koios público impone rate limits.
 - No hay notificaciones ni exportación.
-- No hay auditoría de seguridad externa.
+- No hay auditoría de seguridad externa todavía.
