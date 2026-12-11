@@ -311,91 +311,91 @@ export default function AppShell() {
         />
       ) : (
         <>
-      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
-          <p className="text-xs text-faint">Disponible ahora</p>
-          <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
-            {formatAda(totals.available)} ADA
-          </p>
-        </div>
-        <div className="neon-frame rounded-2xl p-4">
-          <p className="text-xs text-faint">Streams activos</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
-          <p className="text-xs text-faint">
-            comisión {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
-          </p>
-        </div>
-        <div className="neon-frame rounded-2xl p-4">
-          <p className="text-xs text-faint">Comisión de creación</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-            {formatAda(totals.fee)} ADA
-          </p>
-          <p className="text-xs text-faint">
-            {store.paused === null
-              ? "pausa desconocida"
-              : store.paused
-                ? "protocolo pausado"
-                : "protocolo activo"}
-          </p>
-        </div>
-      </section>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="min-w-0 space-y-6">
-          {role === null ? (
-            <div className="neon-frame rounded-2xl p-6" aria-busy="true">
-              <div className="h-5 w-40 rounded bg-surface-3 motion-safe:animate-pulse" />
-              <div className="mt-4 h-3 w-full rounded bg-surface-3 motion-safe:animate-pulse" />
-              <div className="mt-2 h-3 w-2/3 rounded bg-surface-3 motion-safe:animate-pulse" />
-            </div>
-          ) : null}
-          {role === "empresa" ? (
-            <CreateForm
-              onCreate={store.create}
-              pending={store.pending === "create"}
-              disabled={store.missing.length > 0}
-            />
-          ) : null}
-          {role === "trabajador" ? (
-            <div className="neon-frame rounded-2xl p-6">
-              <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
-              <p className="mt-2 text-sm text-muted text-pretty">
-                Entrás, ves cuánto tenés disponible y cobrás cuando querés. Cada cobro deja el
-                resto corriendo.
-              </p>
-              <p className="mt-4 text-xs text-faint">
-                {store.streams.length === 0
-                  ? "Todavía no hay streams para esta wallet."
-                  : `${visible.length} stream${visible.length === 1 ? "" : "s"} a tu nombre.`}
+          <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
+              <p className="text-xs text-faint">Disponible ahora</p>
+              <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
+                {formatAda(totals.available)} ADA
               </p>
             </div>
-          ) : null}
-        </div>
-
-        <div className="min-w-0 space-y-3">
-          {store.loading || role === null ? (
-            <div className="space-y-3" aria-busy="true">
-              <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
-              <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
+            <div className="neon-frame rounded-2xl p-4">
+              <p className="text-xs text-faint">Streams activos</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
+              <p className="text-xs text-faint">
+                comisión {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
+              </p>
             </div>
-          ) : visible.length === 0 ? (
-            <EmptyState role={role} />
-          ) : (
-            visible.map((stream) => (
-              <StreamCard
-                key={stream.id}
-                stream={stream}
-                now={now}
-                role={role}
-                paused={store.paused === true}
-                pending={store.pending === stream.id}
-                onClaim={() => void store.claim(stream)}
-                onCancel={() => void store.cancel(stream)}
-              />
-            ))
-          )}
-        </div>
-      </div>
+            <div className="neon-frame rounded-2xl p-4">
+              <p className="text-xs text-faint">Comisión de creación</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+                {formatAda(totals.fee)} ADA
+              </p>
+              <p className="text-xs text-faint">
+                {store.paused === null
+                  ? "pausa desconocida"
+                  : store.paused
+                    ? "protocolo pausado"
+                    : "protocolo activo"}
+              </p>
+            </div>
+          </section>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <div className="min-w-0 space-y-6">
+              {role === null ? (
+                <div className="neon-frame rounded-2xl p-6" aria-busy="true">
+                  <div className="h-5 w-40 rounded bg-surface-3 motion-safe:animate-pulse" />
+                  <div className="mt-4 h-3 w-full rounded bg-surface-3 motion-safe:animate-pulse" />
+                  <div className="mt-2 h-3 w-2/3 rounded bg-surface-3 motion-safe:animate-pulse" />
+                </div>
+              ) : null}
+              {role === "empresa" ? (
+                <CreateForm
+                  onCreate={store.create}
+                  pending={store.pending === "create"}
+                  disabled={store.missing.length > 0}
+                />
+              ) : null}
+              {role === "trabajador" ? (
+                <div className="neon-frame rounded-2xl p-6">
+                  <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
+                  <p className="mt-2 text-sm text-muted text-pretty">
+                    Entrás, ves cuánto tenés disponible y cobrás cuando querés. Cada cobro deja el
+                    resto corriendo.
+                  </p>
+                  <p className="mt-4 text-xs text-faint">
+                    {store.streams.length === 0
+                      ? "Todavía no hay streams para esta wallet."
+                      : `${visible.length} stream${visible.length === 1 ? "" : "s"} a tu nombre.`}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="min-w-0 space-y-3">
+              {store.loading || role === null ? (
+                <div className="space-y-3" aria-busy="true">
+                  <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
+                  <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
+                </div>
+              ) : visible.length === 0 ? (
+                <EmptyState role={role} />
+              ) : (
+                visible.map((stream) => (
+                  <StreamCard
+                    key={stream.id}
+                    stream={stream}
+                    now={now}
+                    role={role}
+                    paused={store.paused === true}
+                    pending={store.pending === stream.id}
+                    onClaim={() => void store.claim(stream)}
+                    onCancel={() => void store.cancel(stream)}
+                  />
+                ))
+              )}
+            </div>
+          </div>
         </>
       )}
     </div>

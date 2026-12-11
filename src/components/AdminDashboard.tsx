@@ -168,7 +168,11 @@ export default function AdminDashboard(props: {
         <SummaryCard label="Empresas" value={String(protocol.companies)} />
         <SummaryCard label="Trabajadores" value={String(protocol.workers)} />
         <SummaryCard label="Streams activas" value={String(protocol.active)} />
-        <SummaryCard label="Pausa" value={pauseLabel} tone={props.paused ? "warn" : "money"} />
+        <SummaryCard
+          label="Pausa"
+          value={pauseLabel}
+          tone={props.paused === null ? undefined : props.paused ? "warn" : "money"}
+        />
         <SummaryCard label="Bloqueado" value={`${formatAda(protocol.total)} ADA`} />
         <SummaryCard label="A cobrar ahora" value={`${formatAda(claimable)} ADA`} tone="money" />
         <SummaryCard label="Cobrado" value={`${formatAda(protocol.withdrawn)} ADA`} />
