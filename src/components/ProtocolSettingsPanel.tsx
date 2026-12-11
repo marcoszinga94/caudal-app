@@ -16,7 +16,7 @@ const copyFor = (locale: "en" | "es") =>
   locale === "es"
     ? {
         title: "Settings del protocolo",
-        body: "Pausá o reanudá los cobros. El cambio se propone y se aplica después de la ventana de seguridad.",
+        body: "Pausá o reanudá la apertura de streams. El cambio se propone y se aplica después de la ventana de seguridad.",
         state: "Estado",
         paused: "Pausado",
         active: "Activo",
@@ -38,7 +38,7 @@ const copyFor = (locale: "en" | "es") =>
       }
     : {
         title: "Protocol settings",
-        body: "Pause or resume claims. Changes are proposed and applied after the safety window.",
+        body: "Pause or resume the opening of streams. Changes are proposed and applied after the safety window.",
         state: "State",
         paused: "Paused",
         active: "Active",

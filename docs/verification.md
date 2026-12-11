@@ -9,13 +9,13 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 29 archivos, 256 tests
-npm run test:coverage      # 87,61 % statements · 75,60 % branches
-                           # 92,77 % functions · 90,97 % lines
+npm test                   # 30 archivos, 257 tests
+npm run test:coverage      # 87,54 % statements · 75,57 % branches
+                           # 92,26 % functions · 91,00 % lines
 npm run build              # 14 páginas
 npm run audit              # 0 high/critical · 4 low
 npx playwright test        # 48 passed, 6 skipped (incluye 2 opt-in de Preprod)
-cd on-chain && aiken check # 44 checks, 0 errores
+cd on-chain && aiken check # 38 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
 ```
 
@@ -44,7 +44,7 @@ No firma ni envía transacciones. Lee Koios y verifica:
 Resultado local del 11/12/2026:
 
 ```text
-script  addr_test1wzz52v7m…  policy  3e9417c5…
+script  addr_test1wzpjkduv…  policy  6a3fc04e…
 tip OK · settings OK (paused=false) · 1 stream · 1 recibo OK · activity OK
 ```
 
@@ -65,10 +65,10 @@ transacciones. Resultado local: **1 passed**.
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,61% | 60%    |
-| Branches   | 75,60% | 50%    |
-| Functions  | 92,77% | 60%    |
-| Lines      | 90,97% | 60%    |
+| Statements | 87,54% | 60%    |
+| Branches   | 75,57% | 50%    |
+| Functions  | 92,26% | 60%    |
+| Lines      | 91,00% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 

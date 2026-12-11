@@ -43,7 +43,7 @@ describe("scripts", () => {
       settingsPolicyId: SETTINGS_POLICY_ID,
       settingsTokenName: "settings",
     });
-    expect(policy.policyId).toBe("3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2");
+    expect(policy.policyId).toBe("6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39");
     expect(typedHex(policy.code)).toBe(true);
   });
 });

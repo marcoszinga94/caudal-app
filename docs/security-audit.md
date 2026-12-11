@@ -28,8 +28,8 @@ directa de fondos:
    límites de burst/envíos en código (S-02).
 4. El CI no fijaba permisos mínimos ni credenciales no persistidas; **mitigado**
    (S-04).
-5. Las cuentas locales son efímeras por defecto; recordarlas en localStorage es
-   un opt-in con advertencia. La passphrase del vault tiene mínimo y confirmación
+5. Las cuentas locales son efímeras: viven solo en `sessionStorage` y se borran
+   al cerrar la pestaña. La passphrase del vault tiene mínimo y confirmación
    de cuenta de prueba (S-05 mitigado).
 
 > Estado de remediación: S-01 a S-13 mitigados. El orden está en
@@ -155,7 +155,9 @@ por IP**, 40 cada 10 s y 10 envíos `submittx`/min; al exceder devuelve `429` co
 (120/min por IP sobre `/api/koios/`), así que el perímetro ya no depende solo
 de la memoria de cada instancia. El plan Hobby permite **una sola** regla de
 rate limit; por eso el burst y los envíos se aplican en la función. Netlify
-mantiene redirects sin rate limit como fallback.
+mantiene redirects sin rate limit como fallback. La IP del límite sale de
+`x-real-ip` (fijada por Vercel) con fallback a `x-forwarded-for`; fuera de
+Vercel esa cabecera es spoofeable, así que el perímetro debe sanearla.
 
 **Descripción original.** `/api/koios/*` se reescribía a la API pública de Koios
 sin allowlist, autenticación ni rate limit. Cualquiera podía usar el dominio como
@@ -331,8 +333,8 @@ usuario sigue la advertencia.
 - Evaluar passkey/2FA para el vault.
 
 **Aceptación.** Passphrase débil rechazada; cuentas locales cifradas o efímeras;
-confirmación explícita; advertencia visible. **Cumplido:** efímeras por defecto,
-opt-in a localStorage con advertencia.
+confirmación explícita; advertencia visible. **Cumplido:** efímeras en
+`sessionStorage`, sin persistencia local.
 
 ---
 
@@ -650,14 +652,15 @@ IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
 ## 8. Controles positivos
 
 - **Contrato:** firmas requeridas, devengado con clamp, continuación única y
-  exacta, `withdrawn` monótono, pausa vía reference input, solo ADA. Los tests
-  Aiken viven en el repo principal.
+  exacta, `withdrawn` monótono, pausa vía reference input y solo ADA + NFT de
+  recibo (el mint rechaza tokens ajenos). Los tests Aiken viven en el repo.
 - **UI:** React escapa texto; no hay `dangerouslySetInnerHTML`, `eval` ni
   `new Function`.
 - **Sin terceros en runtime:** fuentes e iconos bundleados; no hay analytics ni
   scripts externos.
 - **Links externos** con `rel="noreferrer"` (incluye `noopener`).
-- **Wallet:** se exige `networkId = 0`; mainnet rechazado.
+- **Wallet:** se exige el `networkId` configurado (`preprod` por defecto);
+  mainnet requiere habilitarla explícitamente y está bloqueada por defecto.
 - **Vault:** Argon2id + AES-256-GCM, salt/IV aleatorios, clave no extraíble,
   passphrase nunca enviada.
 - **Supabase:** RLS por `auth.uid()`; solo anon key en el cliente; no hay
@@ -666,8 +669,8 @@ IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
   versionados.
 - **Browser:** `process.env` reemplazado por `{}`; sin source maps en `dist`.
 - **CI:** lockfile + `npm ci`; typecheck, tests, build y E2E.
-- **Admin:** el panel solo lee datos públicos; la pausa se firma desde el CLI,
-  no desde el navegador.
+- **Admin:** el panel lee datos públicos y la wallet autorizada firma la
+  propuesta y la aplicación de la pausa; sin esa firma no hay cambio.
 - **Dependencias high:** no están en el bundle del navegador.
 
 ## 9. Riesgo residual y fuera de alcance
@@ -677,8 +680,8 @@ IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
 - No se hizo pentest, fuzzing ni prueba de DoS.
 - No se auditaron el ledger, la wallet extension, Koios, Vercel, Netlify ni
   Supabase como plataformas.
-- La app es preprod-only; un deploy mainnet subiría la severidad de S-05, S-01 y
-  S-07.
+- La app opera en preprod; mainnet está bloqueada por defecto y un deploy real
+  subiría la severidad de S-05, S-01 y S-07.
 - La comisión de creación ya es trustless (S-03); las streams de direcciones
   anteriores no se migran.
 - Los datos del dashboard son on-chain públicos y pueden ser spoofeados hasta

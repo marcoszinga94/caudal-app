@@ -25,6 +25,7 @@ export interface LandingCopy {
   stats: {
     feeLabel: string;
     feeValue: string;
+    feeNote: string;
     accrualLabel: string;
     accrualValue: string;
     networkLabel: string;
@@ -91,6 +92,7 @@ const en: LandingCopy = {
   stats: {
     feeLabel: "Opening fee",
     feeValue: "0.75%",
+    feeNote: "No fee on streams under 200 ADA",
     accrualLabel: "Accrual",
     accrualValue: "per second",
     networkLabel: "Network",
@@ -214,6 +216,7 @@ const es: LandingCopy = {
   stats: {
     feeLabel: "Comisión al abrir",
     feeValue: "0,75 %",
+    feeNote: "Sin cargo en streams de menos de 200 ADA",
     accrualLabel: "Se devenga",
     accrualValue: "por segundo",
     networkLabel: "Red",

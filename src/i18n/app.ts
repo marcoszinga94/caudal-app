@@ -390,7 +390,7 @@ const en: AppCopy = {
     importLocal: (count) => `Import local (${count})`,
     localTitle: "Accounts in this browser",
     localBody:
-      "To switch between admin, company, and employee without going through the wallet window. They live in the current tab; if you check “Remember”, they stay in localStorage unencrypted. Use them only on Preprod.",
+      "To switch between admin, company, and employee without going through the wallet window. They live only in the current tab and disappear when you close it. Use them only on Preprod.",
     add: "Add",
     noLocalAccounts: "No accounts have been added yet.",
     chainMissing:
@@ -700,7 +700,7 @@ const es: AppCopy = {
     importLocal: (count) => `Importar locales (${count})`,
     localTitle: "Cuentas en este navegador",
     localBody:
-      "Para alternar entre administrador, empresa y trabajador sin pasar por la ventana de la wallet. Se guardan en la pestaña actual; si marca «Recordar», quedan en localStorage sin cifrar. Úselas solo en Preprod.",
+      "Para alternar entre administrador, empresa y trabajador sin pasar por la ventana de la wallet. Se guardan solo en la pestaña actual y desaparecen al cerrarla. Úselas solo en Preprod.",
     add: "Agregar",
     noLocalAccounts: "Todavía no se agregó ninguna.",
     chainMissing:

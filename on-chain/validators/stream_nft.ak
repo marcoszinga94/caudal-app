@@ -3,8 +3,8 @@ use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash}
 use cardano/address.{Address, from_script, from_verification_key}
 use cardano/assets.{
-  AssetName, Lovelace, PolicyId, add, from_asset, from_lovelace, lovelace_of,
-  quantity_of,
+  AssetName, Lovelace, PolicyId, ada_policy_id, add, from_asset, from_lovelace,
+  lovelace_of, policies, quantity_of,
 }
 use cardano/transaction.{InlineDatum, NoDatum, Output, Transaction, placeholder}
 use helpers.{mock_input, mock_output_reference, with_settings}
@@ -69,6 +69,15 @@ validator stream_nft(
         expect stream.total >= min_stream_lovelace
         expect lovelace_of(output.value) == stream.total
         expect asset_name == receipt(stream)
+
+        // El UTxO de la stream solo puede llevar ADA y el NFT de recibo.
+        // Cualquier otro token quedaría atrapado: el validador de stream
+        // rechaza gastar entradas con políticas ajenas.
+        expect
+          list.all(
+            policies(output.value),
+            fn(policy) { policy == ada_policy_id || policy == policy_id },
+          )
         expect list.has(extra_signatories, stream.sender)
 
         // El seed declarado en el datum tiene que ser un input de esta tx.
@@ -125,6 +134,9 @@ const other_pkh: VerificationKeyHash =
 
 const test_policy_id: PolicyId =
   #"77777777777777777777777777777777777777777777777777777777"
+
+const other_policy: PolicyId =
+  #"88888888888888888888888888888888888888888888888888888888"
 
 const seed_tx: ByteArray =
   #"0000000000000000000000000000000000000000000000000000000000000000"
@@ -318,6 +330,20 @@ test fail_mint_with_wrong_receipt() fail {
     [sender_pkh],
     1,
   )
+}
+
+test fail_mint_with_extra_token() fail {
+  let datum = mint_datum()
+  let output =
+    Output {
+      address: script_address(),
+      value: from_lovelace(600_000_000)
+        |> add(test_policy_id, receipt(datum), 1)
+        |> add(other_policy, "otro", 1),
+      datum: InlineDatum(datum),
+      reference_script: None,
+    }
+  run_mint([output, treasury_output(4_500_000)], [sender_pkh], 1)
 }
 
 test fail_mint_with_two_tokens() fail {

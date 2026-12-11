@@ -13,8 +13,8 @@ import { UserFacingError } from "./errors";
 //   trabajador → la wallet es la destinataria de algún stream
 //
 // Además de CIP-30 se pueden cargar cuentas de prueba por frase semilla para
-// alternar roles rápido. Quedan en `localStorage` de este navegador, en texto
-// plano, pensadas exclusivamente para preprod y bloqueadas en mainnet.
+// alternar roles rápido. Quedan solo en `sessionStorage` de esta pestaña, en
+// texto plano, pensadas exclusivamente para preprod y bloqueadas en mainnet.
 
 export type Role = "admin" | "empresa" | "trabajador";
 
@@ -79,20 +79,6 @@ export async function connectWallet(name: string): Promise<Session> {
   }
   const address = await wallet.getChangeAddress();
   return sessionFor(wallet, address);
-}
-
-/**
- * Roles de la sesión. El admin es exclusivo. Si la wallet no es admin y es
- * destinataria de algún stream, es trabajadora y pierde empresa en la UI.
- */
-export function rolesFor(session: Session, recipients: string[]): Role[] {
-  if (session.roles.includes("admin")) return ["admin"];
-  const roles = new Set<Role>(session.roles);
-  if (recipients.some((pkh) => pkh === session.pkh)) {
-    roles.delete("empresa");
-    roles.add("trabajador");
-  }
-  return [...roles];
 }
 
 // Rol elegido a mano por la wallet. Sin evidencia on-chain (no hay streams o

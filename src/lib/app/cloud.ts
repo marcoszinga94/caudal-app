@@ -355,7 +355,7 @@ export function useCloudVault(locale: Locale = "en") {
 
   const edit = useCallback(
     async (id: string, label: string, words: string): Promise<boolean> => {
-      if (!key) return false;
+      if (!key || !session) return false;
       setError(null);
       try {
         const normalized = normalizeWords(words);
@@ -364,7 +364,8 @@ export function useCloudVault(locale: Locale = "en") {
         const { error: updateError } = await supabase()
           .from("vault_accounts")
           .update({ label: DEFAULT_LABEL, ciphertext, iv })
-          .eq("id", id);
+          .eq("id", id)
+          .eq("user_id", session.user.id);
         if (updateError) throw updateError;
         setAccounts((prev) =>
           prev.map((account) =>
@@ -382,19 +383,21 @@ export function useCloudVault(locale: Locale = "en") {
 
   const remove = useCallback(
     async (id: string): Promise<void> => {
+      if (!session) return;
       setError(null);
       try {
         const { error: deleteError } = await supabase()
           .from("vault_accounts")
           .delete()
-          .eq("id", id);
+          .eq("id", id)
+          .eq("user_id", session.user.id);
         if (deleteError) throw deleteError;
         setAccounts((prev) => prev.filter((account) => account.id !== id));
       } catch (err) {
         setError(friendlyError(err, locale));
       }
     },
-    [locale],
+    [locale, session],
   );
 
   const importLocal = useCallback(

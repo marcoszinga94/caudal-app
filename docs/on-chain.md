@@ -9,14 +9,17 @@ caudal-app/
 ├── on-chain/lib/stream_types.ak       # datum, receipt y helpers compartidos
 ├── on-chain/validators/stream.ak      # validador de stream
 ├── on-chain/validators/stream_nft.ak  # policy de creación (NFT de recibo)
+├── on-chain/legacy/giftcard.ak        # scaffold, fuera del build
 ├── on-chain/lib/protocol_settings.ak  # lectura de Settings
 ├── on-chain/plutus.json               # blueprint compilado (no versionado)
 └── blueprint/plutus.json              # blueprint que consume la app
 ```
 
 El scaffold `Brigada_Hackathon_DevX` contiene el demo de **gift card**, el CLI de
-Settings (`off-chain/`) y el devnet. No contiene el validador `stream` ni el
-frontend. El `prebuild` embebe `blueprint/plutus.json` en
+Settings y el devnet. El gift card se conserva en `legacy/` solo como
+referencia: Aiken compila `validators/`, así que no entra en el blueprint de
+Caudal. El scaffold no contiene el validador `stream` ni el frontend. El
+`prebuild` embebe `blueprint/plutus.json` en
 `src/lib/cardano/blueprint.generated.ts`.
 
 - Plutus: **V3**
@@ -36,8 +39,8 @@ Settings: los cobros no dependen de la pausa.
 Emite un NFT de recibo por cada apertura. El token name es el hash de los campos
 inmutables del datum más el UTxO semilla consumido al crear, así que el recibo es
 único. La policy exige firma del sender, monto coherente, comisión a tesorería,
-seed gastado y protocolo no pausado. Con `Burn` permite quemar el recibo al
-cancelar o cerrar.
+seed gastado, protocolo no pausado y que el output solo lleve ADA + el NFT. Con
+`Burn` permite quemar el recibo al cancelar o cerrar.
 
 ## 3. Parámetros
 
@@ -60,7 +63,7 @@ validator stream_nft(
 | --------------------- | ---------------------------------------------------------- | ----------------------------------- |
 | `settings_policy`     | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` | Policy del NFT de Settings          |
 | `settings_token_name` | `settings` (hex `73657474696e6773`)                        | Asset name                          |
-| `nft_policy`          | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2` | Policy del NFT de recibo            |
+| `nft_policy`          | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39` | Policy del NFT de recibo            |
 | `stream.fee_bps`      | `0`                                                        | Esta versión no cobra fee por cobro |
 | `stream_nft.fee_bps`  | `75`                                                       | 0,75 % al crear                     |
 | `treasury`            | `d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8` | Payment key hash de tesorería       |
@@ -211,12 +214,13 @@ Parámetros: `treasury`, `fee_bps`, `settings_policy`, `settings_token_name`.
 2. El output que contiene el token tiene datum inline `StreamDatum`.
 3. `withdrawn == 0`, `start < end`, `total >= 10 ADA`.
 4. `lovelace(output) == total`.
-5. `asset_name == receipt(datum)`.
-6. El `seed_tx`/`seed_index` del datum es un input de la transacción.
-7. `sender` está en `extra_signatories`.
-8. El protocolo **no** está pausado (`settings.pause_protocol == False`).
-9. `paid_treasury >= fee`, salvo que el fee no llegue a 1,5 ADA (se condona).
-10. `fee = total * fee_bps / 10_000`.
+5. El output no lleva otras políticas: `policies(output) ⊆ {ada, policy_id}`.
+6. `asset_name == receipt(datum)`.
+7. El `seed_tx`/`seed_index` del datum es un input de la transacción.
+8. `sender` está en `extra_signatories`.
+9. El protocolo **no** está pausado (`settings.pause_protocol == False`).
+10. `paid_treasury >= fee`, salvo que el fee no llegue a 1,5 ADA (se condona).
+11. `fee = total * fee_bps / 10_000`.
 
 `Burn`: permite cantidades negativas del token (el validador de stream decide
 cuándo).
@@ -239,13 +243,10 @@ SettingsDatum {
 - La app lee `datum.fields[0].fields[0].constructor` (Mesh lo devuelve como
   `BigInt`; el código acepta `number` y `bigint`).
 
-La instancia de Settings se despliega y actualiza desde el CLI de `off-chain/`:
-
-```bash
-just -f off-chain/Justfile settings-init   # pause_protocol = false
-just -f off-chain/Justfile pause           # propose + apply true
-just -f off-chain/Justfile unpause         # propose + apply false
-```
+La instancia de Settings se despliega con el CLI de `contracts-library`, que no
+vive en este repo. La app solo necesita el resultado del deploy: los valores
+`PUBLIC_SETTINGS_*` del entorno. Una vez desplegada, el panel admin puede
+**proponer** y **aplicar** la pausa con la wallet autorizada.
 
 El CLI imprime:
 
@@ -263,14 +264,19 @@ veces y la dirección del script cambia.
 
 | Elemento              | Valor                                                                                                          |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| NFT policy ID         | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2`                                                     |
-| Stream script hash    | `854533dbd2664e68c6e44a362aaf3f7288247c24a857f3c002a7d9fa`                                                     |
-| Stream script address | `addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx`                                              |
+| NFT policy ID         | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`                                                     |
+| Stream script hash    | `832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1`                                                     |
+| Stream script address | `addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c`                                              |
 | Settings policy       | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address      | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
 | Settings token        | `settings`                                                                                                     |
 | Tesorería             | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
 | Red                   | preprod                                                                                                        |
+
+Estos valores se derivan del blueprint actual. Si el contrato cambió y todavía
+no se redesplegó, las streams nuevas no existirán en la cadena: hay que
+desplegar `stream` y `stream_nft` con estos parámetros y verificar el hash y la
+dirección antes del demo.
 
 ### Direcciones anteriores
 
@@ -335,7 +341,7 @@ Cubren:
 - claim/cancel/claimFinal con NFT, continuación y pagos;
 - que la pausa no bloquee cobros y sí bloquee aperturas;
 - policy: mint con fee/firma/datum/seed/pausa, rechazos y burn;
-- quema total del recibo al cancelar/cerrar y tokens extra.
+- quema total del recibo al cancelar/cerrar y rechazo de tokens extra al abrir.
 
 Este repo ejecuta los mismos tests Aiken en `on-chain/` (job `on-chain` del CI) y
 además testea que la app arme las transacciones que el contrato espera (ver

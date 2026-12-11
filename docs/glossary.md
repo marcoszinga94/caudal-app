@@ -18,7 +18,7 @@
 | **Settings**            | Instancia del protocolo con NFT y flag `pause_protocol`.                                                                        |
 | **Pausa**               | Estado que bloquea aperturas (`Mint`), nunca cobros ni cancelaciones.                                                           |
 | **Tesorería**           | Dirección que recibe la comisión de plataforma.                                                                                 |
-| **Comisión / fee**      | 0,75 % del monto, pagado al abrir la stream.                                                                                    |
+| **Comisión / fee**      | 0,75 % del monto, pagado al abrir la stream; se condona si queda por debajo de 1,5 ADA (streams < 200 ADA).                     |
 | **Devengado / accrued** | Parte del monto que el tiempo ya justificó.                                                                                     |
 | **Withdrawn**           | Acumulado ya cobrado por el trabajador, guardado en el datum.                                                                   |
 | **Colateral**           | UTxO ADA-only que se pierde si falla la validación de un script.                                                                |

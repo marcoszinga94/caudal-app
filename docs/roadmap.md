@@ -35,7 +35,7 @@ Implementado con la opción A del
 [`ADR 0001`](adr/0001-trustless-creation-fee.md): `stream_nft` emite un NFT de
 recibo y exige firma del sender, monto coherente y comisión; `stream` exige el
 NFT, lo preserva al cobrar y lo quema al cancelar. El script actual es
-`854533db…` / `addr_test1wzz52v7m…`, con policy `3e9417c5…`; incluye seed único
+`832b378c…` / `addr_test1wzpjkduv…`, con policy `6a3fc04e…`; incluye seed único
 y `ClaimFinal`.
 
 **Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
@@ -83,8 +83,8 @@ acciones pinneadas y gate de auditoría.
 **Severidad:** Alta/Media · **Esfuerzo:** M · **Estado:** Hecho.
 
 Se exige 12+ caracteres al crear un vault; el formulario exige confirmar que es
-una cuenta de prueba. Las cuentas locales viven en **sessionStorage** por
-defecto; recordarlas en `localStorage` es un opt-in explícito con advertencia.
+una cuenta de prueba. Las cuentas locales viven solo en **sessionStorage** y se
+borran al cerrar la pestaña; no se persisten en `localStorage`.
 
 **Aceptación:** passphrase débil rechazada; cuentas locales cifradas o efímeras;
 confirmación explícita; advertencia visible. **Cumplido.**
@@ -347,7 +347,8 @@ Estos puntos son decisiones actuales, no tareas pendientes:
   remanente con la wallet del trabajador.
 - La pausa frena aperturas; cobros y cierres siguen disponibles.
 - El NFT de recibo es único gracias al UTxO semilla.
-- La app es preprod-only.
+- La app opera en preprod; mainnet es configurable pero está bloqueada por
+  defecto y pendiente de deploy/prueba real.
 - Koios público impone rate limits.
 - No hay notificaciones ni exportación.
 - No hay auditoría de seguridad externa todavía.

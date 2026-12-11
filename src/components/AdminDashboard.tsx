@@ -39,6 +39,7 @@ import {
 import { activityCsv, companiesCsv, csvFilename, downloadCsv, workersCsv } from "../lib/app/csv";
 import { useProtocolActivity } from "../lib/app/useProtocolActivity";
 import { config } from "../lib/cardano/config";
+import { explorerTxUrl } from "../lib/cardano/explorer";
 import type { ProtocolEvent } from "../lib/cardano/activity";
 import type { Session } from "../lib/app/session";
 import ProtocolSettingsPanel from "./ProtocolSettingsPanel";
@@ -688,7 +689,7 @@ function ActivityTable(props: { events: ProtocolEvent[]; aliases: Aliases }) {
                 </td>
                 <td className="py-2">
                   <a
-                    href={`https://preprod.cardanoscan.io/transaction/${event.txHash}`}
+                    href={explorerTxUrl(event.txHash)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-accent hover:underline"

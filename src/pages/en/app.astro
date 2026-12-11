@@ -1,6 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import AppShell from "../../components/AppShell.tsx";
+import AppLoader from "../../components/AppLoader.tsx";
 import { localizePath } from "../../i18n";
 
 const locale = "en" as const;
@@ -11,5 +11,5 @@ const locale = "en" as const;
   title="Caudal · app on Preprod"
   description="Streams dashboard on Cardano Preprod: admin, company and employee, with permissions derived from the wallet."
 >
-  <AppShell client:only="react" locale={locale} alternateHref={localizePath("/app", "es")} />
+  <AppLoader client:only="react" locale={locale} alternateHref={localizePath("/app", "es")} />
 </Layout>

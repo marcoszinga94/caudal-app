@@ -93,7 +93,7 @@ Archivo: `vitest.config.ts`.
   `clearProviderCache`). Cubre lectura de Settings al crear, split de colateral,
   cierre final y errores de fondos.
 - No se evalúa el script: el ledger lo hace en la tx final. Los tests del
-  contrato están en `on-chain/` (44 checks con `aiken check`).
+  contrato están en `on-chain/` (38 checks con `aiken check`).
 
 ## 5. Tests E2E
 
@@ -177,17 +177,17 @@ git diff --exit-code -- on-chain/plutus.json blueprint/plutus.json
 
 Última corrida local:
 
-| Métrica    | Valor  | Umbral |
-| ---------- | ------ | ------ |
-| Statements | 91,2 % | 60 %   |
-| Branches   | 79,0 % | 50 %   |
-| Functions  | 95,9 % | 60 %   |
-| Lines      | 94,6 % | 60 %   |
+| Métrica    | Valor   | Umbral |
+| ---------- | ------- | ------ |
+| Statements | 87,54 % | 60 %   |
+| Branches   | 75,57 % | 50 %   |
+| Functions  | 92,26 % | 60 %   |
+| Lines      | 91,00 % | 60 %   |
 
-- `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
+- `src/lib/app`: ~87 % statements; `admin` ~98 %, `useStreams` ~85 % y
   `useProtocolActivity` por encima del 85 %.
-- `src/lib/cardano`: ~93 % statements; `tx.ts` ~95 %, `activity.ts` ~93 %,
-  `chain.ts` ~90 %. `fetchStreams` filtra UTxOs sin el NFT de recibo.
+- `src/lib/cardano`: ~86 % statements; `tx.ts` ~94 %, `chain.ts` ~91 %,
+  `activity.ts` ~91 %. `fetchStreams` filtra UTxOs sin el NFT de recibo.
 - `blueprint.generated.ts` se excluye.
 
 ## 8. Fixtures

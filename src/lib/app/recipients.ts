@@ -28,7 +28,7 @@ function storedRecipientAddress(pkh: string): string | null {
 
 /** Dirección de pago (sin stake key) derivada del pkh; siempre válida. */
 function paymentAddress(pkh: string): string {
-  return serializeAddress({ pubKeyHash: pkh }, 0);
+  return serializeAddress({ pubKeyHash: pkh }, config.networkId);
 }
 
 /** Primera dirección con UTxOs de ese payment credential, si existe. */

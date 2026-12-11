@@ -64,6 +64,7 @@ import {
   type WalletOption,
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
+import { explorerTxUrl } from "../lib/cardano/explorer";
 import { cancelPayoutLovelace } from "../lib/cardano/tx";
 import {
   contactName,
@@ -1858,7 +1859,7 @@ function StreamCard(props: {
           <p className="mt-0.5 truncate text-xs text-faint">UTxO {stream.id.slice(0, 16)}…</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
             <a
-              href={`https://preprod.cardanoscan.io/transaction/${stream.id.split("#")[0]}`}
+              href={explorerTxUrl(stream.id.split("#")[0])}
               target="_blank"
               rel="noreferrer"
               className="text-accent underline underline-offset-4 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

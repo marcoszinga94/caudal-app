@@ -105,6 +105,11 @@ activa de 120/min por IP sobre `/api/koios/`; el plan Hobby permite solo una
 regla de rate limit, por eso el burst y los envíos se aplican en la función.
 El estado de esos límites es por instancia; el WAF es el límite de perímetro.
 
+La función deriva la IP de `x-real-ip` (que Vercel fija en el borde) y cae a
+`x-forwarded-for`. Fuera de Vercel esa cabecera es spoofeable: el despliegue
+debe quedar detrás de un proxy/WAF que la sanee, o ese límite no debe
+considerarse confiable.
+
 Vercel entrega el catch-all `[...path]` también como query `...path=tip`; el
 proxy descarta ese parámetro antes de reenviar para que PostgREST no lo
 interprete como tree path.
@@ -155,7 +160,7 @@ para no duplicar un envío.
 El panel admin puede leer, proponer y aplicar `pause_protocol`. Requiere:
 
 - `PUBLIC_SETTINGS_SEED_TX_HASH` y `PUBLIC_SETTINGS_SEED_OUTPUT_INDEX` (seed UTxO
-  de `off-chain/settings.json`).
+  del deploy de Settings).
 - `PUBLIC_SETTINGS_AUTH_KEY_HASH` (la wallet admin que firma).
 - `PUBLIC_SETTINGS_APPLY_DELAY` (ms).
 
@@ -286,14 +291,10 @@ es el proxy de Koios y, opcionalmente, Supabase.
 
 ## 8. Instancia de Settings
 
-La instancia de Settings se despliega desde el scaffold (CLI de `off-chain/`):
-
-```bash
-cd Brigada_Hackathon_DevX
-just -f off-chain/Justfile settings-init   # pause_protocol = false
-just -f off-chain/Justfile pause
-just -f off-chain/Justfile unpause
-```
+La instancia de Settings se despliega con el CLI de `contracts-library`, que no
+está incluido en este repo. La app solo consume los valores `PUBLIC_SETTINGS_*`
+que imprime ese deploy; después, el panel admin puede proponer y aplicar la
+pausa on-chain.
 
 El CLI imprime:
 
@@ -313,16 +314,18 @@ del script. La pausa es un `propose` +
 
 | Elemento         | Valor                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| NFT policy ID    | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2`                                                     |
-| Stream script    | `addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx`                                              |
-| Stream hash      | `854533dbd2664e68c6e44a362aaf3f7288247c24a857f3c002a7d9fa`                                                     |
+| NFT policy ID    | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`                                                     |
+| Stream script    | `addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c`                                              |
+| Stream hash      | `832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1`                                                     |
 | Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
 | Tesorería        | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
-| Comisión         | 0,75 % al abrir, exigida por `stream_nft`                                                                      |
+| Comisión         | 0,75 % al abrir; se condona si queda debajo de 1,5 ADA                                                         |
 | Fee por cobro    | 0                                                                                                              |
 | Red              | preprod                                                                                                        |
 
+Estos valores se derivan del blueprint actual; si el contrato cambió y no se
+redesplegó, hay que desplegar `stream` y `stream_nft` antes de crear streams.
 Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
 stream. Las streams de la dirección anterior no se migran: hay que recrearlas.
 La versión previa (`addr_test1wzkp0…` / `ac17b162…`) no usaba NFT y tenía la

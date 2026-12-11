@@ -6,13 +6,10 @@ import {
   preferredRole,
   rememberRole,
   removeLocalAccount,
-  rolesFor,
   saveLocalAccount,
   shortAddress,
   updateLocalAccount,
   type LocalAccount,
-  type Role,
-  type Session,
 } from "./session";
 
 const MNEMONIC =
@@ -23,28 +20,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-const session = (roles: Role[] = ["empresa"], pkh = WORKER_PKH): Session => ({
-  wallet: {} as never,
-  address: WORKER_ADDRESS,
-  pkh,
-  roles,
-});
-
 describe("roles", () => {
-  it("un trabajador pierde el rol de empresa", () => {
-    expect(rolesFor(session(), [WORKER_PKH])).toEqual(["trabajador"]);
-  });
-
-  it("sin streams a su nombre mantiene empresa", () => {
-    expect(rolesFor(session(), [])).toEqual(["empresa"]);
-  });
-
-  it("el admin es exclusivo", () => {
-    expect(rolesFor(session(["admin"]), [])).toEqual(["admin"]);
-    expect(rolesFor(session(["admin"]), [WORKER_PKH])).toEqual(["admin"]);
-    expect(rolesFor(session(["empresa", "admin"]), [])).toEqual(["admin"]);
-  });
-
   it("recuerda el rol elegido por wallet y no persiste admin", () => {
     expect(preferredRole(WORKER_PKH)).toBeNull();
 

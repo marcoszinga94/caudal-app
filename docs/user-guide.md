@@ -92,8 +92,9 @@ relación entre wallets ni los valores on-chain.
    - **Dirección del trabajador** (`addr_test1…`).
    - **Monto total (ADA)**: mínimo 10 ADA; máximo 1.000.000.000 ADA.
    - **Duración (días)**: 1 a 365.
-3. Revisá la **Comisión de apertura**: 0,75 % del monto, con un mínimo de 1,5
-   ADA. Si el monto es chico, la app muestra “sin cargo”.
+3. Revisá la **Comisión de apertura**: 0,75 % del monto. Si la comisión resulta
+   menor a 1,5 ADA (streams de menos de 200 ADA), se condona y la app muestra
+   “sin cargo”.
 4. **Abrir stream** → la wallet firma y envía.
 5. La stream aparece en la lista con el monto, el progreso y el tiempo
    restante.
@@ -160,12 +161,9 @@ pausa, bloqueado, a cobrar ahora, cobrado y comisión de creación. Debajo, una
 fila fija con la comisión al abrir, la tesorería y la dirección del script con
 botón para copiar. **Actualizar** relee la cadena.
 
-La pausa se cambia desde el CLI de Settings del scaffold, no desde la app:
-
-```bash
-just -f off-chain/Justfile pause
-just -f off-chain/Justfile unpause
-```
+La pausa se cambia desde el panel admin de la app: **Pausar** o **Reanudar**
+propone el cambio y **Aplicar** lo confirma cuando vence la ventana de
+seguridad. La wallet debe ser la clave de Settings (`PUBLIC_SETTINGS_AUTH_KEY_HASH`).
 
 Con la pausa activa **no se abren streams nuevas**; los cobros y las
 cancelaciones siguen funcionando. La app deshabilita el formulario de apertura y

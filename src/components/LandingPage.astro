@@ -77,7 +77,10 @@ const words = copy.tagline.split(" ");
     <dl class="neon-frame hud-corners grid gap-3 rounded-3xl p-6 sm:grid-cols-3 sm:p-8" data-reveal>
       <div>
         <dt class="text-xs text-faint">{copy.stats.feeLabel}</dt>
-        <dd class="mt-1 text-lg font-semibold text-ink">{copy.stats.feeValue}</dd>
+        <dd class="mt-1 text-lg font-semibold text-ink">
+          {copy.stats.feeValue}
+          <span class="mt-1 block text-xs font-normal text-faint">{copy.stats.feeNote}</span>
+        </dd>
       </div>
       <div>
         <dt class="text-xs text-faint">{copy.stats.accrualLabel}</dt>

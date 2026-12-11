@@ -27,7 +27,8 @@ just build          # aiken build + copia a ../blueprint/plutus.json
 
 - `validators/stream.ak` — validador de streams.
 - `validators/stream_nft.ak` — policy del NFT de recibo y comisión de creación.
-- `validators/giftcard.ak` — validadores del gift card del proyecto principal.
+- `legacy/giftcard.ak` — gift card del scaffold, fuera de `validators/` para que
+  Aiken no lo compile en el blueprint de Caudal.
 - `lib/stream_types.ak` — datum, recibo y helpers compartidos.
 - `lib/protocol_settings.ak` — lectura del Settings del protocolo.
 - `lib/helpers.ak` — helpers de tests.

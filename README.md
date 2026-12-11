@@ -37,7 +37,9 @@ el resto vuelve.
   (empresa) o “Para cobrar” (trabajador); la app muestra solo ese panel. El admin
   es exclusivo.
 - **Empresa:** abre una stream indicando dirección del trabajador, monto y
-  duración. Paga una comisión de plataforma del **0,75 %** al abrir.
+  duración. Paga una comisión de plataforma del **0,75 %** al abrir; en streams
+  de menos de 200 ADA la comisión se condona para no crear un output por debajo
+  del mínimo.
 - **Trabajador:** ve lo devengado y cobra cuando quiere; cada cobro deja el resto
   corriendo. Al terminar puede cobrar todo y cerrar sin depender de la empresa.
 - **Admin:** panel del protocolo y dashboard con empresas, trabajadores e
@@ -150,13 +152,19 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ## Estado actual y límites
 
-- Opera **solo en preprod**. No hay selector de red ni soporte mainnet.
+- Opera en **preprod por defecto**. Mainnet existe a nivel de configuración
+  (`PUBLIC_NETWORK=mainnet` + `PUBLIC_MAINNET_ENABLED=true`), pero está bloqueada
+  por defecto y no se considera lista para fondos reales hasta completar
+  [`docs/mainnet-checklist.md`](docs/mainnet-checklist.md).
 - La comisión de creación es **trustless**: la exige `stream_nft` al acuñar el
-  NFT de recibo (firma del sender + fee + monto coherente).
-- La dirección actual del script es `addr_test1wzz52v7m…` (hash `854533db…`),
-  con NFT policy `3e9417c5…`. Incluye seed único y `ClaimFinal`. Las streams de
-  direcciones anteriores (`addr_test1wz3xk76…`, `addr_test1wzkp0…` y
-  `addr_test1wq7g…`) no aparecen en la app.
+  NFT de recibo (firma del sender + fee + monto coherente). El mint rechaza
+  tokens ajenos en el output para que no queden fondos atrapados.
+- La dirección actual del script es `addr_test1wzpjkduv…` (hash `832b378c…`),
+  con NFT policy `6a3fc04e…`, derivada del blueprint actual. Incluye seed único
+  y `ClaimFinal`; si el contrato cambió y no se redesplegó, hay que desplegar
+  `stream` y `stream_nft` antes de crear streams. Las streams de direcciones
+  anteriores (`addr_test1wz3xk76…`, `addr_test1wzkp0…` y `addr_test1wq7g…`) no
+  aparecen en la app.
 - Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
   script; hay que recrear las streams.
 - El dashboard admin deriva empresas y trabajadores de las streams **activas**;

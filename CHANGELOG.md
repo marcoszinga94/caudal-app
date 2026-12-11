@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-11 — Correcciones de la auditoría completa
+
+### Protocolo
+
+- `stream_nft` rechaza outputs con políticas ajenas: una apertura con un token
+  extra ya no puede dejar los fondos atrapados. Nuevo test
+  `fail_mint_with_extra_token` (38 checks Aiken).
+- El cambio de código altera la policy del NFT y el hash del script. Los nuevos
+  valores derivados son policy `6a3fc04e…` y script `832b378c…` /
+  `addr_test1wzpjkduv…`; **hay que redesplegar** el contrato en Preprod y
+  actualizar el entorno antes de crear streams nuevas.
+
+### App y datos
+
+- `update`/`delete` del vault filtran también por `user_id`, además de RLS.
+- La dirección de pago del trabajador y los links a Cardanoscan usan la red
+  configurada (`preprod`/`mainnet`) en vez de estar hardcodeados a preprod.
+- El gift card del scaffold sale de `validators/` (queda en `on-chain/legacy/`)
+  y ya no se compila en el blueprint.
+- `/app` carga el panel pesado con `React.lazy`: el chunk de entrada baja a
+  ~0,7 KB gzip y el panel se descarga en paralelo tras el primer render.
+- Se eliminó `rolesFor`, código muerto en producción.
+
+### Documentación
+
+- La comisión 0,75 % documenta la condonación en streams de menos de 200 ADA
+  (README, landing, guía, glosario y ADR).
+- Se corrigieron las referencias a `localStorage` para cuentas de prueba, los
+  comandos de Settings que no existen en este repo, las cifras de cobertura y
+  las afirmaciones sobre mainnet y la pausa desde el CLI.
+
 ## 2026-12-11 — Post-audit hardening
 
 ### Protocolo

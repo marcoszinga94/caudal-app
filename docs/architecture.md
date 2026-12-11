@@ -193,9 +193,8 @@ devengado.
 
 - `fetchPaused()` lee el flag del datum de Settings.
 - El panel admin muestra `activo`, `pausado` o `desconocida`.
-- La pausa se cambia desde el CLI de Settings del scaffold
-  (`Brigada_Hackathon_DevX/off-chain`).
-  (`just -f off-chain/Justfile pause` / `unpause`), no desde la app.
+- La pausa se cambia desde el panel admin: la wallet autorizada propone y, tras
+  la ventana de seguridad, aplica el cambio on-chain.
 - La pausa se consulta al acuñar (`Mint`): con pausa activa no se abren streams
   nuevas.
 - Los cobros (`Claim`/`ClaimFinal`) y las cancelaciones **no** consultan la
@@ -285,8 +284,8 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **No hay backend propio** ni base de datos de negocio. Todo el estado
   relevante es on-chain y público.
 - **Claves:** la app nunca pide ni guarda la frase de una wallet real. Las
-  cuentas de prueba son para preprod; viven en `sessionStorage` por defecto y
-  solo se recuerdan en `localStorage` con opt-in. En la nube van cifradas.
+  cuentas de prueba son para preprod; viven solo en `sessionStorage` y se borran
+  al cerrar la pestaña. En la nube van cifradas.
 - **Vault:** Argon2id (3 iteraciones, 64 MiB, 1 lane, clave de 32 bytes) +
   AES-256-GCM; salt de 16 bytes por vault, IV de 12 bytes por registro. La
   passphrase nunca sale del navegador. RLS por `auth.uid() = user_id`.
@@ -308,8 +307,9 @@ ID y la dirección del stream, así que exige recrear las streams.
   queda bloqueada por defecto y las direcciones de otra red se rechazan.
 - **Admin:** `PUBLIC_ADMIN_ADDRESSES` es configuración pública; el panel muestra
   datos on-chain que ya son públicos.
-- **Mainnet:** la red está fijada en preprod y la wallet debe reportar
-  `networkId = 0`; una wallet mainnet se rechaza al conectar.
+- **Mainnet:** bloqueada por defecto. Con `PUBLIC_MAINNET_ENABLED=true` la app
+  usa `networkId = 1` y solo acepta wallets de mainnet; sin el flag, una wallet
+  mainnet se rechaza.
 - La auditoría interna y el orden de remediación están en
   [`security-audit.md`](security-audit.md) y [`roadmap.md`](roadmap.md).
 
@@ -317,8 +317,8 @@ ID y la dirección del stream, así que exige recrear las streams.
 
 - La comisión se movió de “0,30 % por cobro con mínimo de 1,5 ADA” a “0,75 % al
   crear”, y ahora la exige la policy del NFT de recibo.
-- El script actual es `854533db…` / `addr_test1wzz52v7m…`, con NFT policy
-  `3e9417c5…`. La versión anterior (`a26b7b40…` / `addr_test1wz3xk76…`) no tenía
+- El script actual es `832b378c…` / `addr_test1wzpjkduv…`, con NFT policy
+  `6a3fc04e…`. La versión anterior (`a26b7b40…` / `addr_test1wz3xk76…`) no tenía
   seed ni `ClaimFinal`; las streams de esa dirección no se muestran. La versión
   previa a esa (`ac17b162…` / `addr_test1wzkp0…`) tenía la comisión app-enforced
   y no usaba NFT.

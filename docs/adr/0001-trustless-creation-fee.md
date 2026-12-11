@@ -69,8 +69,9 @@ Costos:
 - La app debe acuñar el token, incluirlo en el output del stream, preservarlo
   en el cobro y quemarlo en la cancelación.
 - Cambia el script hash y la dirección; las streams viejas no migran.
-- Hay que manejar tokens extra enviados al script (griefing): el validador
-  exige `>= 1`, preserva la cantidad en el cobro y quema todo al cancelar.
+- Hay que manejar tokens extra (griefing): el `Mint` rechaza outputs con
+  políticas ajenas, el cobro solo admite ADA + el NFT y la cancelación quema el
+  NFT.
 
 ### B. Fee porcentual por cobro (`fee_bps = 75`)
 
@@ -178,8 +179,8 @@ esperado, el monto no coincide o falta la firma, falla.
 
 ### 4.5 Cobro
 
-El output de continuación incluye todos los tokens del stream (normalmente 1).
-El validador exige que el input y la continuación tengan la misma cantidad de
+El output de continuación lleva ADA + el NFT de recibo, nada más. El validador
+exige que el input y la continuación tengan la misma cantidad de
 `nft_policy.receipt`; no permite cambiarla.
 
 ### 4.6 Cancelación
@@ -193,12 +194,20 @@ Así el token no se puede reutilizar para abrir otra stream sin pagar de nuevo.
 
 ### 4.7 Griefing con tokens extra
 
-Cualquiera puede enviar tokens al script. Reglas:
+El `Mint` exige que el output de la stream solo contenga ADA y el NFT de recibo
+(`policies(output) ⊆ {ada, nft_policy}`). Así una apertura con un token ajeno
+falla en vez de crear un UTxO que el validador de stream no podría gastar.
 
-- `Claim`: se preserva la cantidad exacta del input en la continuación.
-- `Cancel`: se queman todos los tokens de la policy/name del input; no quedan
-  en outputs.
-- No se exige `== 1` (evita bloquear la stream con un token extra).
+Reglas:
+
+- `Mint`: rechaza políticas ajenas; la stream nace con ADA + 1 NFT.
+- `Claim`: el input debe tener solo ADA + el NFT, y la continuación preserva la
+  cantidad exacta en un único output.
+- `Cancel` / `ClaimFinal`: se quema el NFT y ningún output conserva ese
+  receipt.
+- Tokens enviados directamente a la dirección del script sin pasar por el
+  `Mint` no tienen el NFT y quedan inmovilizados, pero no afectan a ninguna
+  stream existente ni a fondos del protocolo.
 
 ### 4.8 App
 
@@ -228,7 +237,8 @@ Cualquiera puede enviar tokens al script. Reglas:
 - Rechazo sin fee, sin firma, con `total != value`, `withdrawn != 0`,
   `start >= end`.
 - Rechazo si el token name no coincide con el receipt.
-- Claim preserva el token; cancel lo quema; cancel con token extra quema todo.
+- Rechazo de outputs con políticas ajenas en el `Mint`.
+- Claim preserva el token; cancel lo quema y no deja recibos en outputs.
 - Burn sin stream / burn de otra policy falla.
 
 ### App
@@ -246,14 +256,14 @@ Cualquiera puede enviar tokens al script. Reglas:
 
 ## 6. Riesgos
 
-| Riesgo                                      | Mitigación                                             |
-| ------------------------------------------- | ------------------------------------------------------ |
-| Token name/hash distinto entre Aiken y Mesh | Test vector compartido; comparar en tests.             |
-| Outputs con tokens extra                    | `>= 1`, preservar cantidad, quemar todo al cancelar.   |
-| Policy ID/distancia circular                | La policy no recibe la dirección del stream.           |
-| Cambio de fee/tesorería                     | Cambia policy ID y stream hash; migración documentada. |
-| Costo de min-UTxO del output con NFT        | Mantener el mínimo de 10 ADA; test de build.           |
-| Migración de streams viejas                 | Recrear demo; documentar la dirección anterior.        |
+| Riesgo                                      | Mitigación                                                |
+| ------------------------------------------- | --------------------------------------------------------- |
+| Token name/hash distinto entre Aiken y Mesh | Test vector compartido; comparar en tests.                |
+| Outputs con tokens extra                    | `Mint` exige ADA + NFT; `Claim` rechaza políticas ajenas. |
+| Policy ID/distancia circular                | La policy no recibe la dirección del stream.              |
+| Cambio de fee/tesorería                     | Cambia policy ID y stream hash; migración documentada.    |
+| Costo de min-UTxO del output con NFT        | Mantener el mínimo de 10 ADA; test de build.              |
+| Migración de streams viejas                 | Recrear demo; documentar la dirección anterior.           |
 
 ## 7. Decisión
 
