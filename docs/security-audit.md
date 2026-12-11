@@ -1,4 +1,9 @@
-# Auditoría de seguridad
+# Revisión de seguridad interna
+
+> Esta es una **revisión interna estática** del código y la configuración. No es
+> una auditoría externa formal: no incluye pentest, fuzzing, pruebas dinámicas
+> contra Preprod ni pruebas de RLS contra un Supabase real. Los límites se
+> detallan en la sección 9.
 
 ## 1. Resumen ejecutivo
 

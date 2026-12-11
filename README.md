@@ -142,7 +142,7 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
   deploy y troubleshooting.
 - [`docs/testing.md`](docs/testing.md) — estrategia de tests, cobertura y CI.
 - [`docs/glossary.md`](docs/glossary.md) — glosario de términos.
-- [`docs/security-audit.md`](docs/security-audit.md) — auditoría de seguridad.
+- [`docs/security-audit.md`](docs/security-audit.md) — revisión de seguridad interna (no auditoría externa).
 - [`docs/roadmap.md`](docs/roadmap.md) — lo que falta, con los fixes de
   seguridad ordenados por urgencia y sin fechas.
 
