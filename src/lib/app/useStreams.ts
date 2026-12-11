@@ -54,6 +54,8 @@ export type StreamStore = {
   errorDetail: string | null;
   progress: string | null;
   paused: boolean | null;
+  /** Última lectura exitosa de la cadena, en ms. */
+  updatedAt: number | null;
   scriptAddress: string | null;
   nftPolicyId: string | null;
   missing: string[];
@@ -116,6 +118,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [paused, setPaused] = useState<boolean | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [pendingCreate, setPendingCreate] = useState<PendingCreate | null>(null);
   const watcher = useRef<AbortController | null>(null);
 
@@ -136,6 +139,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     setStreams([]);
     setLoaded(false);
     setPaused(null);
+    setUpdatedAt(null);
     setError(null);
     setErrorDetail(null);
     setProgress(null);
@@ -202,6 +206,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
         })),
       );
       setPaused(pausedState);
+      setUpdatedAt(Date.now());
     } catch (err) {
       setFailure(err);
     } finally {
@@ -493,6 +498,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     errorDetail,
     progress,
     paused,
+    updatedAt,
     scriptAddress,
     nftPolicyId,
     missing,

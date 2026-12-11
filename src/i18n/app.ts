@@ -11,6 +11,7 @@ export interface AppCopy {
     detecting: string;
     missingConfig: (fields: string) => string;
     technicalDetail: string;
+    retry: string;
   };
   dashboard: {
     availableNow: string;
@@ -21,6 +22,7 @@ export interface AppCopy {
     pausePaused: string;
     pauseActive: string;
     privacy: string;
+    testBadge: string;
   };
   worker: {
     title: string;
@@ -189,6 +191,8 @@ export interface AppCopy {
     minPayout: (minimum: string, missing: string) => string;
     finalTopUp: (extra: string) => string;
     pausedNote: string;
+    explorer: string;
+    updated: (time: string) => string;
   };
   emptyState: {
     title: string;
@@ -295,6 +299,7 @@ const en: AppCopy = {
     detecting: "Detecting permissions…",
     missingConfig: (fields) => `Preprod configuration is missing: ${fields}. Complete it in`,
     technicalDetail: "Technical detail",
+    retry: "Retry",
   },
   dashboard: {
     availableNow: "Available now",
@@ -306,6 +311,7 @@ const en: AppCopy = {
     pauseActive: "protocol active",
     privacy:
       "Amounts, dates and addresses are public on Cardano. Caudal does not provide payroll privacy.",
+    testBadge: "Preprod · tADA test funds · no real value",
   },
   worker: {
     title: "Your claim",
@@ -490,6 +496,8 @@ const en: AppCopy = {
     finalTopUp: (extra) =>
       `Your wallet covers ${extra} ADA to meet the minimum and gets it back in the same payment.`,
     pausedNote: "Protocol paused: new streams cannot be opened, but claims keep working.",
+    explorer: "View transaction on Cardanoscan",
+    updated: (time) => `Updated ${time}`,
   },
   emptyState: {
     title: "Nothing here yet",
@@ -601,6 +609,7 @@ const es: AppCopy = {
     missingConfig: (fields) =>
       `Falta configuración para operar en Preprod: ${fields}. Complétela en`,
     technicalDetail: "Detalle técnico",
+    retry: "Reintentar",
   },
   dashboard: {
     availableNow: "Disponible ahora",
@@ -612,6 +621,7 @@ const es: AppCopy = {
     pauseActive: "protocolo activo",
     privacy:
       "Los montos, fechas y direcciones son públicos en Cardano. Caudal no ofrece privacidad de nómina.",
+    testBadge: "Preprod · tADA de prueba · sin valor real",
   },
   worker: {
     title: "Su cobro",
@@ -799,6 +809,8 @@ const es: AppCopy = {
       `Tu wallet cubre ${extra} ADA para llegar al mínimo y los recupera en el mismo pago.`,
     pausedNote:
       "Protocolo pausado: no se abren streams nuevas, pero los cobros siguen funcionando.",
+    explorer: "Ver transacción en Cardanoscan",
+    updated: (time) => `Actualizado ${time}`,
   },
   emptyState: {
     title: "Sin datos por ahora",

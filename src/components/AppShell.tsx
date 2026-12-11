@@ -169,6 +169,13 @@ function LanguageSwitch(props: { locale: Locale; alternateHref: string }) {
             hrefLang={code}
             lang={code}
             aria-label={t.switch.to}
+            onClick={() => {
+              try {
+                window.localStorage.setItem("caudal:locale", code);
+              } catch {
+                // Storage bloqueado: la preferencia vale solo para esta navegación.
+              }
+            }}
           >
             {code.toUpperCase()}
           </a>
@@ -436,6 +443,14 @@ function Shell(props: { alternateHref: string }) {
               </pre>
             </details>
           ) : null}
+          <button
+            type="button"
+            className={ghostButton + " mt-3"}
+            onClick={() => void store.refresh()}
+            disabled={store.loading}
+          >
+            {t.header.retry}
+          </button>
         </div>
       ) : null}
 
@@ -471,6 +486,9 @@ function Shell(props: { alternateHref: string }) {
               <p className="text-xs text-faint">{t.dashboard.availableNow}</p>
               <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
                 {formatAda(totals.available, locale)} ADA
+              </p>
+              <p className="mt-1 inline-flex rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[10px] font-semibold text-warn">
+                {t.dashboard.testBadge}
               </p>
             </div>
             <div className="neon-frame rounded-2xl p-4">
@@ -554,6 +572,7 @@ function Shell(props: { alternateHref: string }) {
                     paused={store.paused === true}
                     pending={store.pending === stream.id}
                     progress={store.pending === stream.id ? store.progress : null}
+                    updatedAt={store.updatedAt}
                     onClaim={() => void store.claim(stream)}
                     onCancel={() => void store.cancel(stream)}
                   />
@@ -1791,6 +1810,7 @@ function StreamCard(props: {
   paused: boolean;
   pending: boolean;
   progress: string | null;
+  updatedAt: number | null;
   onClaim: () => void;
   onCancel: () => void;
 }) {
@@ -1836,6 +1856,27 @@ function StreamCard(props: {
               : counterparty}
           </p>
           <p className="mt-0.5 truncate text-xs text-faint">UTxO {stream.id.slice(0, 16)}…</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
+            <a
+              href={`https://preprod.cardanoscan.io/transaction/${stream.id.split("#")[0]}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-accent underline underline-offset-4 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {t.streamCard.explorer}
+            </a>
+            {props.updatedAt ? (
+              <span>
+                ·{" "}
+                {t.streamCard.updated(
+                  new Date(props.updatedAt).toLocaleTimeString(locale, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                )}
+              </span>
+            ) : null}
+          </p>
         </div>
         <span
           className={

@@ -10,10 +10,17 @@ el resto vuelve.
 - **App:** `/app`
 - **Red:** Cardano **preprod** (la app no opera en mainnet)
 
-> **Para evaluadores:** la fuente canónica de los validadores Aiken y el CLI
-> off-chain vive en el proyecto **Brigada_Hackathon_DevX** (repo registrado del
-> hackathon). Este repositorio (`caudal-app`) es la copia desplegable y mantiene
-> un espejo de `on-chain/` para que el CI valide contrato y frontend juntos.
+> **Entrega oficial (app + contrato stream):**
+> <https://github.com/marcoszinga94/caudal-app>. Incluye el frontend desplegado,
+> los validadores Aiken del stream, el blueprint y los tests.
+>
+> **Scaffold cardano-init:** <https://github.com/isoale/Brigada_Hackathon_DevX>.
+> Demuestra el uso de cardano-init, ContractsLibrary y devnet. **No** contiene el
+> validador `stream` ni el frontend: esos viven en el repo de la app.
+>
+> El CI de `caudal-app` corre frontend y Aiken juntos. Ver
+> [`docs/verification.md`](docs/verification.md) para reproducir typecheck,
+> tests, build, E2E y `aiken check`.
 
 > **Privacidad:** los montos, fechas y direcciones de las streams son públicos
 > en Cardano. Caudal no ofrece privacidad de nómina; los alias locales no ocultan
@@ -155,23 +162,28 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 - Los alias del admin son locales a cada navegador.
 - Koios público tiene rate limits; el proxy y el cliente reintentan con backoff.
 
-## Repositorio principal
+## Repositorios
 
 ```text
-Brigada_Hackathon_DevX/
-├── on-chain/    # fuente canónica de los validadores Aiken
-├── off-chain/   # CLI de Settings y gift cards
-└── frontend/    # este proyecto (copia desplegable)
+caudal-app/                    # entrega oficial
+├── on-chain/                  # validador stream + tests Aiken
+├── blueprint/plutus.json      # CIP-57 que consume la app
+├── src/                       # frontend Astro + React
+└── docs/                      # arquitectura, operación y verificación
 
-caudal-app/
-├── on-chain/    # espejo de la fuente Aiken (opcional para compilar)
-├── blueprint/   # plutus.json que consume la app
-└── src/         # frontend
+Brigada_Hackathon_DevX/        # scaffold cardano-init
+├── on-chain/                  # giftcard de ejemplo (no incluye stream)
+├── off-chain/                 # CLI de Settings y gift cards
+└── devnet/                    # Yaci DevKit
 ```
 
-Para cambiar el contrato: compilar y testear en `on-chain/`, copiar
-`blueprint/plutus.json` a este repo y rebuild. Para cambiar la instancia de
-Settings: usar el CLI de `off-chain/` y actualizar las variables
+El contrato `stream` y el frontend están en **caudal-app**. El scaffold
+`Brigada_Hackathon_DevX` demuestra cardano-init, ContractsLibrary y devnet, pero
+no contiene el validador `stream`; no lo presentes como la fuente del contrato.
+
+Para cambiar el contrato: compilar y testear en `on-chain/` de este repo,
+copiar `blueprint/plutus.json` y rebuild. Para cambiar la instancia de Settings:
+usar el CLI de `off-chain/` del scaffold y actualizar las variables
 `PUBLIC_SETTINGS_*`. Ver [`docs/operations.md`](docs/operations.md).
 
 El CI de este repo corre **frontend + Aiken**: typecheck, tests, build, E2E y,

@@ -14,6 +14,7 @@ y [`/es/docs`](../src/pages/es/docs.astro).
 | [`testing.md`](testing.md)                                                 | Unitarios, componentes, Cardano, E2E, cobertura, CI y trampas.                    |
 | [`glossary.md`](glossary.md)                                               | Términos del protocolo y de Cardano.                                              |
 | [`security-audit.md`](security-audit.md)                                   | Auditoría de seguridad, hallazgos y controles.                                    |
+| [`verification.md`](verification.md)                                       | Resultados reproducibles de typecheck, tests, cobertura, build, E2E y Aiken.      |
 | [`adr/0001-trustless-creation-fee.md`](adr/0001-trustless-creation-fee.md) | Diseño de la comisión de creación trustless (S-03).                               |
 | [`roadmap.md`](roadmap.md)                                                 | Lo que falta, con los fixes de seguridad ordenados por urgencia y sin fechas.     |
 

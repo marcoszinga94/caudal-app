@@ -160,7 +160,7 @@ pausa, bloqueado, a cobrar ahora, cobrado y comisión de creación. Debajo, una
 fila fija con la comisión al abrir, la tesorería y la dirección del script con
 botón para copiar. **Actualizar** relee la cadena.
 
-La pausa se cambia desde el CLI del proyecto principal, no desde la app:
+La pausa se cambia desde el CLI de Settings del scaffold, no desde la app:
 
 ```bash
 just -f off-chain/Justfile pause

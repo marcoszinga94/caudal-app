@@ -23,7 +23,13 @@ const options = [
         {option.code.toUpperCase()}
       </span>
     ) : (
-      <a class="lang-switch-item" href={option.href} hreflang={option.code} lang={option.code}>
+      <a
+        class="lang-switch-item"
+        href={option.href}
+        hreflang={option.code}
+        lang={option.code}
+        onclick={`localStorage.setItem("caudal:locale", "${option.code}")`}
+      >
         {option.code.toUpperCase()}
       </a>
     ),

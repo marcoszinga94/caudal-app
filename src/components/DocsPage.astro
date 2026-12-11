@@ -17,12 +17,21 @@ const hrefs: Record<DocsLinkKey, string> = {
   app: appHref,
   home: localizePath("/", locale),
   repo: "https://github.com/marcoszinga94/caudal-app",
+  monorepo: "https://github.com/isoale/Brigada_Hackathon_DevX",
+  verification: "https://github.com/marcoszinga94/caudal-app/blob/main/docs/verification.md",
   faucet: "https://docs.cardano.org/cardano-testnets/tools/faucet",
   lace: "https://www.lace.io",
   eternl: "https://eternl.io",
 };
 
-const externalKeys: DocsLinkKey[] = ["repo", "faucet", "lace", "eternl"];
+const externalKeys: DocsLinkKey[] = [
+  "repo",
+  "monorepo",
+  "verification",
+  "faucet",
+  "lace",
+  "eternl",
+];
 ---
 
 <SiteNav

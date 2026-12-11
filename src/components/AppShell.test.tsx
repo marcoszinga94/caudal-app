@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
     errorDetail: null as string | null,
     progress: null as string | null,
     paused: false,
+    updatedAt: null as number | null,
     scriptAddress: "addr_test1wscript",
     nftPolicyId: "policytest",
     missing: [] as string[],
@@ -180,6 +181,7 @@ beforeEach(() => {
   mocks.store.errorDetail = null;
   mocks.store.progress = null;
   mocks.store.paused = false;
+  mocks.store.updatedAt = null;
   mocks.session = null;
   mocks.accounts = [];
   mocks.cloud.configured = false;

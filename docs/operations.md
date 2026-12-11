@@ -243,12 +243,13 @@ derive la dirección sin leer archivos en runtime.
 Actualizar:
 
 ```bash
-# en Brigada_Hackathon_DevX
-just -f on-chain/Justfile build        # compila y copia a blueprint/
+# en caudal-app/on-chain
 aiken check
+aiken build
 
 # en caudal-app
-cp ../Brigada_Hackathon_DevX/blueprint/plutus.json blueprint/plutus.json
+cp on-chain/plutus.json blueprint/plutus.json
+npm run bundle-blueprint
 npm run build
 ```
 
@@ -281,7 +282,7 @@ es el proxy de Koios y, opcionalmente, Supabase.
 
 ## 8. Instancia de Settings
 
-La instancia de Settings se despliega desde el proyecto principal:
+La instancia de Settings se despliega desde el scaffold (CLI de `off-chain/`):
 
 ```bash
 cd Brigada_Hackathon_DevX

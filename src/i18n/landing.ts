@@ -52,6 +52,7 @@ export interface LandingCopy {
     badge: string;
     completed: string;
     available: string;
+    testBadge: string;
     total: (formattedTotal: string, remainingDays: number) => string;
     withdrawn: string;
     withdrawnValue: string;
@@ -172,6 +173,7 @@ const en: LandingCopy = {
     badge: "accruing",
     completed: "completed",
     available: "Available now",
+    testBadge: "Preprod · tADA test funds · no real value",
     total: (formattedTotal, remainingDays) =>
       `of ${formattedTotal} ADA · ends in ${remainingDays} days`,
     withdrawn: "Claimed",
@@ -293,6 +295,7 @@ const es: LandingCopy = {
     badge: "devengando",
     completed: "completado",
     available: "Disponible ahora",
+    testBadge: "Preprod · tADA de prueba · sin valor real",
     total: (formattedTotal, remainingDays) =>
       `de ${formattedTotal} ADA · termina en ${remainingDays} días`,
     withdrawn: "Cobrado",

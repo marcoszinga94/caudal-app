@@ -2,22 +2,22 @@
 
 ## 1. Ubicación
 
-El contrato vive en el proyecto principal, no en este repo:
+El contrato `stream` vive en **este repo**:
 
 ```text
-Brigada_Hackathon_DevX/
+caudal-app/
 ├── on-chain/lib/stream_types.ak       # datum, receipt y helpers compartidos
 ├── on-chain/validators/stream.ak      # validador de stream
 ├── on-chain/validators/stream_nft.ak  # policy de creación (NFT de recibo)
 ├── on-chain/lib/protocol_settings.ak  # lectura de Settings
-├── on-chain/plutus.json               # blueprint compilado
-└── off-chain/src/settings.ts          # deploy/propose/apply de Settings
+├── on-chain/plutus.json               # blueprint compilado (no versionado)
+└── blueprint/plutus.json              # blueprint que consume la app
 ```
 
-Este repo incluye un **espejo** de la fuente en `on-chain/` y una copia del
-blueprint en `blueprint/plutus.json`; el `prebuild` la embebe en
-`src/lib/cardano/blueprint.generated.ts`. La fuente canónica sigue siendo
-`Brigada_Hackathon_DevX/on-chain`.
+El scaffold `Brigada_Hackathon_DevX` contiene el demo de **gift card**, el CLI de
+Settings (`off-chain/`) y el devnet. No contiene el validador `stream` ni el
+frontend. El `prebuild` embebe `blueprint/plutus.json` en
+`src/lib/cardano/blueprint.generated.ts`.
 
 - Plutus: **V3**
 - Compilador: Aiken `v1.1.24`
@@ -325,7 +325,7 @@ Lo que **no** garantiza:
 ## 15. Tests del contrato
 
 ```bash
-cd Brigada_Hackathon_DevX/on-chain
+cd caudal-app/on-chain
 aiken check
 ```
 
@@ -344,12 +344,11 @@ además testea que la app arme las transacciones que el contrato espera (ver
 ## 16. Actualizar el contrato
 
 1. Cambiar el Aiken en `on-chain/`.
-2. `just -f on-chain/Justfile build` (compila y copia `plutus.json`).
-3. `aiken check`.
-4. Copiar `blueprint/plutus.json` a `caudal-app/blueprint/plutus.json`.
-5. `npm run bundle-blueprint` y rebuild del frontend.
-6. Actualizar fixtures/tests con el policy ID, hash y dirección nuevos.
-7. Recrear las streams del demo.
+2. `cd on-chain && aiken check && aiken build`.
+3. `cp on-chain/plutus.json blueprint/plutus.json`.
+4. `npm run bundle-blueprint` y rebuild del frontend.
+5. Actualizar fixtures/tests con el policy ID, hash y dirección nuevos.
+6. Recrear las streams del demo.
 
 Si cambia `PUBLIC_CREATE_FEE_BPS` o `PUBLIC_TREASURY_ADDRESS`, cambia la policy
 ID y la dirección del stream. No es un cambio “solo de app”.

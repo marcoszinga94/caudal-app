@@ -193,7 +193,8 @@ devengado.
 
 - `fetchPaused()` lee el flag del datum de Settings.
 - El panel admin muestra `activo`, `pausado` o `desconocida`.
-- La pausa se cambia desde el CLI del proyecto principal
+- La pausa se cambia desde el CLI de Settings del scaffold
+  (`Brigada_Hackathon_DevX/off-chain`).
   (`just -f off-chain/Justfile pause` / `unpause`), no desde la app.
 - La pausa se consulta al acuñar (`Mint`): con pausa activa no se abren streams
   nuevas.

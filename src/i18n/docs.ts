@@ -1,6 +1,7 @@
 import type { Locale } from "./index";
 
-export type DocsLinkKey = "app" | "home" | "repo" | "faucet" | "lace" | "eternl";
+export type DocsLinkKey =
+  "app" | "home" | "repo" | "monorepo" | "verification" | "faucet" | "lace" | "eternl";
 
 export type DocsBlock =
   | { kind: "p"; text: string }
@@ -38,7 +39,7 @@ const en: DocsCopy = {
     title: "Everything you need to understand and try Caudal",
     body: "A guide for judges, clients and anyone who wants to run the demo: how the protocol works, what each role can do, which guarantees the contract enforces and where the limits are.",
     badge: "Preprod demo",
-    updated: "Updated December 2026",
+    updated: "Updated December 2026 · post-audit",
   },
   toc: { label: "On this page", mobile: "Open index" },
   nav: { docs: "Docs" },
@@ -372,12 +373,12 @@ const en: DocsCopy = {
           kind: "list",
           items: [
             "Demo and MVP on Cardano Preprod; mainnet is not active.",
-            "The public demo may point to an earlier deployment than the latest local changes.",
+            "This build includes the audit fixes: the pause stops new streams only, ClaimFinal closes without the company and receipt NFTs are unique.",
             "Shared aliases require running the Supabase migration; the button hides itself when the table is not available.",
             "Aliases are local to each browser and are not synced between admins.",
             "CSV exports are generated in the browser from the loaded state.",
             "With many streams or accounts the dashboard can grow and require scrolling.",
-            "The final stretch of a stream can be below the minimum claim amount.",
+            "If the final remainder is below the minimum output, “Claim and close” uses the employee's wallet to cover it and recovers it in the same payment.",
           ],
         },
         {
@@ -470,9 +471,19 @@ const en: DocsCopy = {
               hrefKey: "home",
             },
             {
-              label: "Source code",
-              body: "Application, contract and documentation in the public repository.",
+              label: "App and stream contract",
+              body: "The deployed frontend, the stream validators, the blueprint and the tests.",
               hrefKey: "repo",
+            },
+            {
+              label: "cardano-init scaffold",
+              body: "ContractsLibrary, devnet and the original monorepo scaffold. The stream validator lives in the app repo.",
+              hrefKey: "monorepo",
+            },
+            {
+              label: "Reproducible verification",
+              body: "Typecheck, unit tests, build, E2E and Aiken results with the exact commands.",
+              hrefKey: "verification",
             },
             {
               label: "Preprod faucet",
@@ -512,7 +523,7 @@ const es: DocsCopy = {
     title: "Todo lo necesario para entender y probar Caudal",
     body: "Una guía para jueces, clientes y cualquier persona que quiera correr el demo: cómo funciona el protocolo, qué puede hacer cada rol, qué garantiza el contrato y dónde están los límites.",
     badge: "Demo en Preprod",
-    updated: "Actualizado en diciembre de 2026",
+    updated: "Actualizado en diciembre de 2026 · post-auditoría",
   },
   toc: { label: "En esta página", mobile: "Abrir índice" },
   nav: { docs: "Docs" },
@@ -846,12 +857,12 @@ const es: DocsCopy = {
           kind: "list",
           items: [
             "Demo y MVP sobre Cardano Preprod; mainnet no está activo.",
-            "El demo público puede apuntar a un deploy anterior a los últimos cambios locales.",
+            "Esta versión incluye los fixes de la auditoría: la pausa solo frena aperturas, ClaimFinal cierra sin depender de la empresa y los NFT de recibo son únicos.",
             "Los alias compartidos requieren correr la migración de Supabase; el botón se oculta si la tabla no está disponible.",
             "Los alias son locales a cada navegador y no se sincronizan entre admins.",
             "Los CSV se generan en el navegador a partir del estado cargado.",
             "Con muchas streams o cuentas el dashboard puede crecer y pedir scroll.",
-            "El último tramo de un stream puede quedar por debajo del mínimo de cobro.",
+            "Si el remanente final no llega al mínimo de salida, “Cobrar y cerrar” usa la wallet del trabajador para cubrirlo y lo recupera en el mismo pago.",
           ],
         },
         {
@@ -944,9 +955,19 @@ const es: DocsCopy = {
               hrefKey: "home",
             },
             {
-              label: "Código fuente",
-              body: "Aplicación, contrato y documentación en el repositorio público.",
+              label: "App y contrato stream",
+              body: "El frontend desplegado, los validadores de stream, el blueprint y los tests.",
               hrefKey: "repo",
+            },
+            {
+              label: "Scaffold cardano-init",
+              body: "ContractsLibrary, devnet y el scaffold original del monorepo. El validador de stream vive en el repo de la app.",
+              hrefKey: "monorepo",
+            },
+            {
+              label: "Verificación reproducible",
+              body: "Typecheck, tests unitarios, build, E2E y Aiken con los comandos exactos.",
+              hrefKey: "verification",
             },
             {
               label: "Faucet de Preprod",
