@@ -89,7 +89,7 @@ proveedor comprometido y atacante de red.
 | S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
 | S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
-| S-04 | **Alta/Media** | CI | Token persistido, permisos amplios y acciones sin pin. |
+| S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
 | S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
@@ -227,17 +227,21 @@ tesorería.
 
 ### S-04 — CI sin permisos mínimos ni credenciales no persistidas
 
-**Descripción.** El workflow no declara `permissions`, usa acciones por tag y
-`actions/checkout` persiste el token en `.git/config` por defecto. `npm ci`
-ejecuta install scripts de dependencias. No hay auditoría de dependencias ni
-regla de revisión.
+**Estado: mitigado.** El workflow declara `permissions: contents: read`,
+`persist-credentials: false`, acciones pinneadas por SHA, `npm ci
+--ignore-scripts`, `npm run audit` con allowlist y Dependabot semanal.
 
-**Evidencia.**
+**Descripción original.** El workflow no declaraba `permissions`, usaba acciones
+por tag y `actions/checkout` persistía el token en `.git/config` por defecto.
+`npm ci` ejecutaba install scripts de dependencias. No había auditoría de
+dependencias ni regla de revisión.
+
+**Evidencia original.**
 
 - `.github/workflows/ci.yml:13-25`: `checkout@v4`, `setup-node@v4`, `npm ci`,
   build y E2E; sin `permissions`, sin `persist-credentials: false`, sin pin por
   SHA, sin `npm audit`.
-- No hay Dependabot/Renovate ni CODEOWNERS.
+- No había Dependabot/Renovate ni CODEOWNERS.
 
 **Impacto.** Una dependencia comprometida o un PR de misma rama podría usar el
 token para modificar el repo; una acción comprometida podría ejecutar código en
@@ -257,7 +261,7 @@ PRs.
 - Dependabot/Renovate + branch protection + revisión obligatoria.
 
 **Aceptación.** Workflow con permisos mínimos, sin credenciales persistidas,
-acciones pinneadas y gate de auditoría.
+acciones pinneadas y gate de auditoría. **Cumplido.**
 
 ---
 
