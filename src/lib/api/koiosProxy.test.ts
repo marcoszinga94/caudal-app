@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { createKoiosHandlers } from "./koiosProxy";
+import { createKoiosHandlers, koiosBaseUrlForNetwork } from "./koiosProxy";
 
 const request = (path: string, init: RequestInit = {}): Request =>
   new Request(`https://caudal.test/api/koios/${path}`, {
@@ -15,6 +15,15 @@ const ok = (body = "[]") =>
   });
 
 describe("proxy de Koios", () => {
+  it("elige el upstream según la red", () => {
+    expect(koiosBaseUrlForNetwork("preprod")).toBe(
+      "https://preprod.koios.rest/api/v1",
+    );
+    expect(koiosBaseUrlForNetwork("mainnet")).toBe(
+      "https://api.koios.rest/api/v1",
+    );
+  });
+
   it("reenvía GET con query y descarta el catch-all de Vercel", async () => {
     const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       ok('[{"tip":1}]'),

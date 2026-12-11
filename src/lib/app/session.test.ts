@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WORKER_ADDRESS, WORKER_PKH } from "../../test/fixtures";
 import {
@@ -15,6 +15,11 @@ import {
 
 const MNEMONIC =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
 
 const session = (roles: Role[] = ["empresa"], pkh = WORKER_PKH): Session => ({
   wallet: {} as never,
@@ -93,5 +98,16 @@ describe("cuentas locales", () => {
     expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Persistente");
     expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
     expect(listLocalAccounts()[0].label).toBe("Persistente");
+  });
+
+  it("bloquea las cuentas de prueba en mainnet", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_NETWORK", "mainnet");
+    vi.stubEnv("PUBLIC_MAINNET_ENABLED", "true");
+    const mod = await import("./session");
+
+    await expect(
+      mod.connectLocalAccount({ id: "x", label: "x", words: MNEMONIC }),
+    ).rejects.toThrow("localAccountsMainnet");
   });
 });

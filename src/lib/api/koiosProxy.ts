@@ -15,7 +15,16 @@ export const KOIOS_ENDPOINTS = new Set([
   "submittx",
 ]);
 
-const DEFAULT_BASE_URL = "https://preprod.koios.rest/api/v1";
+export type KoiosNetwork = "preprod" | "mainnet";
+
+/** Upstream de Koios según la red; el proxy no habla cross-origin con el cliente. */
+export function koiosBaseUrlForNetwork(network: KoiosNetwork): string {
+  return network === "mainnet"
+    ? "https://api.koios.rest/api/v1"
+    : "https://preprod.koios.rest/api/v1";
+}
+
+const DEFAULT_BASE_URL = koiosBaseUrlForNetwork("preprod");
 const DEFAULT_LIMIT = 120;
 const DEFAULT_WINDOW_MS = 60_000;
 const DEFAULT_BURST_LIMIT = 40;
