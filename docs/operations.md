@@ -48,6 +48,8 @@ no alcanza: hay que redeployar.
 | Variable | Obligatoria | Default | Descripción |
 |---|---|---|---|
 | `PUBLIC_PROVIDER` | No | `koios` | Solo `koios` en el cliente. Blockfrost/Demeter requieren proxy server-side. |
+| `PUBLIC_NETWORK` | No | `preprod` | `preprod` o `mainnet`. Mainnet exige el flag de abajo. |
+| `PUBLIC_MAINNET_ENABLED` | No | `false` | Habilita mainnet; sin `true`, la app se queda en preprod. |
 | `PUBLIC_KOIOS_URL` | No | `/api/koios` | URL absoluta o path del proxy. |
 | `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
@@ -106,6 +108,18 @@ El estado de esos límites es por instancia; el WAF es el límite de perímetro.
 Vercel entrega el catch-all `[...path]` también como query `...path=tip`; el
 proxy descarta ese parámetro antes de reenviar para que PostgREST no lo
 interprete como tree path.
+
+### Mainnet
+
+La app queda en preprod por defecto. Para mainnet, seguir
+[`mainnet-checklist.md`](mainnet-checklist.md): cargar `PUBLIC_NETWORK=mainnet`,
+`PUBLIC_MAINNET_ENABLED=true`, Settings/tesorería de mainnet y redeploy. En dev
+local, el proxy de Vite usa `KOIOS_TARGET` (default preprod):
+
+```bash
+KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
+```
+
 
 Las lecturas usan `fetchWithRetry` (3 intentos, backoff exponencial + jitter y
 `Retry-After`); la actividad consulta hasta 4 txs en paralelo. El proxy cachea
@@ -305,6 +319,8 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
   inline (S-06).
 - El WAF aplica 120/min por IP sobre `/api/koios/`; el burst y los envíos se
   limitan en la función (S-02).
+- Mainnet está bloqueada por defecto; las direcciones de otra red y las cuentas
+  locales de prueba se rechazan.
 - No usar frases de mainnet en las cuentas de prueba.
 - Las cuentas locales viven en `sessionStorage` por defecto; si se recuerdan,
   en `localStorage` en texto plano. Las de la nube, cifradas.

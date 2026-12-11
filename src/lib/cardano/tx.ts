@@ -48,7 +48,7 @@ const EX_UNITS = { mem: 500_000, steps: 200_000_000 };
 
 // El validador usa el lower bound de la validez como "ahora" y exige que el
 // datum de continuación coincida al lovelace. El bound se expresa en slots
-// (preprod: 1 s), así que anclamos el tiempo al inicio del slot y usamos ese
+// (preprod/mainnet: 1 s), así que anclamos el tiempo al inicio del slot y usamos ese
 // mismo instante para calcular lo devengado.
 const VALIDITY_WINDOW_MS = 15 * 60_000;
 
@@ -375,7 +375,7 @@ async function requireSettingsUtxo(): Promise<UTxO> {
   const { fetchSettingsUtxo } = await import("./chain");
   const utxo = await fetchSettingsUtxo();
   if (!utxo) {
-    throw new UserFacingError("settingsMissing");
+    throw new UserFacingError("settingsMissing", { network: NETWORK });
   }
   return utxo;
 }

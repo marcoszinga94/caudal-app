@@ -50,14 +50,14 @@ Archivo: `vitest.config.ts`.
 | `src/lib/app/model.test.ts` | Devengado, disponible, fee, formato ADA, duración, totales. |
 | `src/lib/app/errors.test.ts` | Traducción de errores de red, ledger, wallet, Supabase, etc. |
 | `src/lib/app/vault-crypto.test.ts` | Argon2id + AES-GCM: round-trip, salt/IV, passphrase incorrecta. |
-| `src/lib/app/session.test.ts` | Roles, cuentas locales, migración, mnemonic corto. |
+| `src/lib/app/session.test.ts` | Roles, cuentas locales, migración, mnemonic corto, bloqueo en mainnet. |
 | `src/lib/app/session.derive.test.ts` | Derivación de wallet desde mnemonic (node). |
 | `src/lib/app/recipients.test.ts` | Prioridad dirección guardada → on-chain → enterprise. |
 | `src/lib/app/admin.test.ts` | Agrupación de empresas/trabajadores, resumen, alias. |
 | `src/lib/app/useStreams.test.tsx` | Carga, create/claim/cancel, errores, entrega ambigua. |
 | `src/lib/app/useProtocolActivity.test.tsx` | Carga perezosa, paginación, refresh, error. |
 | `src/lib/app/cloud.test.tsx` | Vault: unlock, add/edit/remove/import, sesión, RLS. |
-| `src/lib/cardano/config.test.ts` | Provider, fee, settings, tesorería, `missingConfig`. |
+| `src/lib/cardano/config.test.ts` | Provider, fee, settings, tesorería, red/mainnet, `missingConfig`. |
 | `src/lib/cardano/chain.test.ts` | Decode de datum, devengado, fee, lovelace. |
 | `src/lib/cardano/chain.fetchers.test.ts` | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`. |
 | `src/lib/cardano/scripts.test.ts` | Derivación de la policy del NFT, del validador, hash y dirección. |
@@ -65,7 +65,7 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/tx.flow.test.ts` | Wrappers, Settings, colateral automático, errores. |
 | `src/lib/cardano/activity.test.ts` | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
 | `src/lib/api/rateLimit.test.ts` | Ventana fija: límite, reinicio, claves y poda. |
-| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, retry/cache, 413 y 502. |
+| `src/lib/api/koiosProxy.test.ts` | Allowlist, GET/POST, rate limit, retry/cache, upstream por red, 413 y 502. |
 | `src/lib/http/retry.test.ts` | Backoff, `Retry-After`, 5xx, errores de red y no-reintento de 4xx. |
 | `src/lib/http/concurrency.test.ts` | Orden, límite de concurrencia, vacío y límites inválidos. |
 | `src/components/AppShell.test.tsx` | Login, roles, cuentas locales, banners, acciones. |
@@ -156,10 +156,10 @@ npm run test:e2e
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Statements | 91,6 % | 60 % |
-| Branches | 78,6 % | 50 % |
-| Functions | 96,4 % | 60 % |
-| Lines | 95,4 % | 60 % |
+| Statements | 91,5 % | 60 % |
+| Branches | 79,2 % | 50 % |
+| Functions | 95,6 % | 60 % |
+| Lines | 95,1 % | 60 % |
 
 - `src/lib/app`: ~89,8 % statements; `cloud`, `useStreams`, `admin` y
   `useProtocolActivity` por encima del 85 %.

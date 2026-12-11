@@ -1,6 +1,6 @@
-import { deserializeAddress } from "@meshsdk/core";
+import { deserializeAddress, SLOT_CONFIG_NETWORK } from "@meshsdk/core";
 
-// Configuración de la app contra preprod. Todo entra por variables PUBLIC_*
+// Configuración de la app para preprod/mainnet. Todo entra por variables PUBLIC_*
 // (ver .env.example). Si falta algo, la app muestra el estado "sin configurar"
 // en lugar de romper.
 
@@ -15,7 +15,17 @@ const number = (key: string, fallback: number): number => {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 };
 
-export const NETWORK = "preprod" as const;
+export type Network = "preprod" | "mainnet";
+
+const requestedNetwork = text("PUBLIC_NETWORK", "preprod").toLowerCase();
+const mainnetEnabled = text("PUBLIC_MAINNET_ENABLED", "false").toLowerCase() === "true";
+const validNetwork = requestedNetwork === "preprod" || requestedNetwork === "mainnet";
+
+// Mainnet queda bloqueada por defecto: hay que pedirla explícitamente.
+export const NETWORK: Network =
+  requestedNetwork === "mainnet" && mainnetEnabled ? "mainnet" : "preprod";
+export const NETWORK_ID: 0 | 1 = NETWORK === "mainnet" ? 1 : 0;
+export const SLOT_CONFIG = SLOT_CONFIG_NETWORK[NETWORK];
 
 // 1.000 bps = 10 %. Un valor mayor es casi seguro un error de configuración.
 export const MAX_CREATE_FEE_BPS = 1_000;
@@ -30,6 +40,8 @@ const providerKind = PROVIDERS.includes(rawProvider as ProviderKind)
 
 export const config = {
   network: NETWORK,
+  networkId: NETWORK_ID,
+  slotConfig: SLOT_CONFIG,
   provider: providerKind,
   koiosUrl: text("PUBLIC_KOIOS_URL", "/api/koios"),
   settingsPolicyId: text("PUBLIC_SETTINGS_POLICY_ID"),
@@ -43,6 +55,13 @@ export const config = {
     .map((value) => value.trim())
     .filter((value) => value.length > 0),
 };
+
+/** Red de una dirección de pago/script por su prefijo bech32. */
+function addressNetwork(address: string): Network | null {
+  if (address.startsWith("addr1")) return "mainnet";
+  if (address.startsWith("addr_test1")) return "preprod";
+  return null;
+}
 
 /** El treasury como key hash, o "" si la dirección no es válida. */
 export function treasuryPkh(): string {
@@ -62,6 +81,12 @@ export function missingConfig(): string[] {
   if (config.provider !== "koios") {
     missing.push("PUBLIC_PROVIDER (solo koios en el cliente)");
   }
+  if (!validNetwork) {
+    missing.push("PUBLIC_NETWORK (preprod|mainnet)");
+  }
+  if (requestedNetwork === "mainnet" && !mainnetEnabled) {
+    missing.push("PUBLIC_MAINNET_ENABLED (mainnet bloqueada por defecto)");
+  }
   if (config.createFeeBps > MAX_CREATE_FEE_BPS) {
     missing.push(`PUBLIC_CREATE_FEE_BPS (máximo ${MAX_CREATE_FEE_BPS} bps)`);
   }
@@ -70,6 +95,11 @@ export function missingConfig(): string[] {
     missing.push("PUBLIC_TREASURY_ADDRESS");
   } else if (!treasuryPkh()) {
     missing.push("PUBLIC_TREASURY_ADDRESS (dirección inválida)");
+  } else if (addressNetwork(config.treasuryAddress) !== config.network) {
+    missing.push(`PUBLIC_TREASURY_ADDRESS (no es ${config.network})`);
+  }
+  if (config.settingsAddress && addressNetwork(config.settingsAddress) !== config.network) {
+    missing.push(`PUBLIC_SETTINGS_ADDRESS (no es ${config.network})`);
   }
   return missing;
 }

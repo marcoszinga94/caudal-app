@@ -285,6 +285,9 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **CSP:** Astro genera hashes SHA-256 en un `<meta>`; `script-src` y
   `style-src` no usan `'unsafe-inline'`. No hay atributos `style` inline: los
   anchos dinámicos se aplican por CSSOM.
+- **Red:** `PUBLIC_NETWORK` (preprod default/mainnet) y `PUBLIC_MAINNET_ENABLED`;
+  `networkId`, slot config y upstream del proxy se derivan de la red. Mainnet
+  queda bloqueada por defecto y las direcciones de otra red se rechazan.
 - **Admin:** `PUBLIC_ADMIN_ADDRESSES` es configuración pública; el panel muestra
   datos on-chain que ya son públicos.
 - **Mainnet:** la red está fijada en preprod y la wallet debe reportar

@@ -4,6 +4,10 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
+// Solo dev/preview local. En Vercel el proxy elige el upstream por env.
+const koiosTarget =
+  process.env.KOIOS_TARGET ?? "https://preprod.koios.rest/api/v1";
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [react()],
@@ -49,7 +53,7 @@ export default defineConfig({
     server: {
       proxy: {
         "/api/koios": {
-          target: "https://preprod.koios.rest/api/v1",
+          target: koiosTarget,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/koios/, ""),
         },
@@ -58,7 +62,7 @@ export default defineConfig({
     preview: {
       proxy: {
         "/api/koios": {
-          target: "https://preprod.koios.rest/api/v1",
+          target: koiosTarget,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/koios/, ""),
         },

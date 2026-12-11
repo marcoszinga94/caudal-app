@@ -203,11 +203,13 @@ guardar un log propio.
 
 ### Mainnet readiness
 
-**Problema:** la red está fijada en preprod (`NETWORK`, `networkId = 0`,
-direcciones y provider).
+**Estado: Parcial (groundwork).** `PUBLIC_NETWORK`/`PUBLIC_MAINNET_ENABLED`,
+`networkId`/slot config, guardas de direcciones y cuentas locales, proxy
+mainnet/preprod y checklist en [`mainnet-checklist.md`](mainnet-checklist.md).
+**Falta** desplegar Settings/params en mainnet y probar una stream real.
 
-**Resultado esperado:** selector/red configurable, guardas de mainnet, provider
-y Settings por red, y un checklist de deploy.
+**Problema original:** la red estaba fijada en preprod (`NETWORK`,
+`networkId = 0`, direcciones y provider).
 
 **Depende de:** parámetros y Settings desplegados en mainnet.
 

@@ -111,6 +111,10 @@ vi.mock("../lib/app/cloud", () => ({
 
 vi.mock("@meshsdk/core", () => ({
   deserializeAddress: () => ({ pubKeyHash: "a".repeat(56) }),
+  SLOT_CONFIG_NETWORK: {
+    preprod: { zeroTime: 0, zeroSlot: 0, slotLength: 1000 },
+    mainnet: { zeroTime: 0, zeroSlot: 0, slotLength: 1000 },
+  },
 }));
 
 import AppShell from "./AppShell";

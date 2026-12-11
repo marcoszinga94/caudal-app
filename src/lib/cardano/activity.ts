@@ -1,6 +1,5 @@
 import {
   deserializeAddress,
-  SLOT_CONFIG_NETWORK,
   slotToBeginUnixTime,
   type UTxO,
 } from "@meshsdk/core";
@@ -128,7 +127,7 @@ export async function fetchProtocolActivity(
     try {
       const utxos = await provider.fetchUTxOs(tx.hash);
       const slot = Number(tx.slot ?? 0);
-      const time = slot > 0 ? slotToBeginUnixTime(slot, SLOT_CONFIG_NETWORK.preprod) : 0;
+      const time = slot > 0 ? slotToBeginUnixTime(slot, config.slotConfig) : 0;
       const scriptOut = utxos.find((utxo) => utxo.output.address === scriptAddress);
       const datum = scriptOut?.output.plutusData;
 

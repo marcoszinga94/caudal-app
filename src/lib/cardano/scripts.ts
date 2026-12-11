@@ -41,7 +41,7 @@ export type StreamScript = {
   code: string;
   /** Script hash (payment credential de la dirección). */
   hash: string;
-  /** Dirección del script en preprod. */
+  /** Dirección del script en la red configurada. */
   address: string;
   /** Policy ID del NFT de recibo que exige el validador. */
   nftPolicyId: string;
@@ -49,7 +49,7 @@ export type StreamScript = {
   nftCode: string;
 };
 
-/** Los parámetros con los que se despliega el validador en preprod. */
+/** Los parámetros con los que se despliega el validador en la red configurada. */
 export function paramsFromEnv(): StreamParams {
   return {
     settingsPolicyId: config.settingsPolicyId,

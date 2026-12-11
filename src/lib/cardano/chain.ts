@@ -11,7 +11,7 @@ import {
 import { config } from "./config";
 import { streamReceipt } from "./receipt";
 
-// Lectura de la cadena en preprod. Un solo provider por pestaña: Mesh cachea
+// Lectura de la cadena en la red configurada. Un solo provider por pestaña: Mesh cachea
 // parámetros de protocolo y cost models dentro de la instancia.
 
 export type ChainProvider = IFetcher & ISubmitter;

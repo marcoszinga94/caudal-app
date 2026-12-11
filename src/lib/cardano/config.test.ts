@@ -1,3 +1,4 @@
+import { SLOT_CONFIG_NETWORK } from "@meshsdk/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TREASURY_PKH } from "../../test/fixtures";
@@ -73,5 +74,54 @@ describe("config", () => {
     vi.stubEnv("PUBLIC_ADMIN_ADDRESSES", "addr_test1a, addr_test1b ,");
     const mod = await import("./config");
     expect(mod.config.adminAddresses).toEqual(["addr_test1a", "addr_test1b"]);
+  });
+
+  it("queda en preprod por defecto", () => {
+    expect(config.network).toBe("preprod");
+    expect(config.networkId).toBe(0);
+    expect(config.slotConfig).toEqual(SLOT_CONFIG_NETWORK.preprod);
+  });
+
+  it("bloquea mainnet sin el flag explícito", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_NETWORK", "mainnet");
+    const mod = await import("./config");
+    expect(mod.config.network).toBe("preprod");
+    expect(mod.missingConfig()).toContain(
+      "PUBLIC_MAINNET_ENABLED (mainnet bloqueada por defecto)",
+    );
+  });
+
+  it("rechaza una red desconocida", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_NETWORK", "preview");
+    const mod = await import("./config");
+    expect(mod.missingConfig()).toContain("PUBLIC_NETWORK (preprod|mainnet)");
+  });
+
+  it("activa mainnet con el flag y una tesorería de mainnet", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_NETWORK", "mainnet");
+    vi.stubEnv("PUBLIC_MAINNET_ENABLED", "true");
+    vi.stubEnv("PUBLIC_SETTINGS_ADDRESS", "");
+    vi.stubEnv(
+      "PUBLIC_TREASURY_ADDRESS",
+      "addr1v8gyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca2qpgwx8s",
+    );
+    const mod = await import("./config");
+    expect(mod.config.network).toBe("mainnet");
+    expect(mod.config.networkId).toBe(1);
+    expect(mod.config.slotConfig).toEqual(SLOT_CONFIG_NETWORK.mainnet);
+    expect(mod.missingConfig()).toEqual([]);
+  });
+
+  it("rechaza una tesorería de otra red", async () => {
+    vi.resetModules();
+    vi.stubEnv(
+      "PUBLIC_TREASURY_ADDRESS",
+      "addr1v8gyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca2qpgwx8s",
+    );
+    const mod = await import("./config");
+    expect(mod.missingConfig()).toContain("PUBLIC_TREASURY_ADDRESS (no es preprod)");
   });
 });

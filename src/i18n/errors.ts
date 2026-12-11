@@ -36,6 +36,9 @@ const en = {
   walletMissing: "We could not find the wallet. Open Lace or Eternl on Preprod and reload the page.",
   accountNoAddress: "The account does not expose a payment address.",
   walletMainnet: "The wallet is on mainnet. Switch it to Preprod and try again.",
+  walletWrongNetwork:
+    "The wallet is on another network. Switch it to {network} and try again.",
+  localAccountsMainnet: "Test accounts are only available on Preprod.",
   seedTooShort: "The seed phrase must have at least 12 words.",
   seedInvalid: "The seed phrase for that account is not valid.",
   vaultPassphraseShort: "The vault password must be at least {min} characters.",
@@ -55,7 +58,7 @@ const en = {
     "The wallet needs at least ~8 tADA to separate collateral from the fee. Send tADA and try again.",
   walletNotReady: "We could not prepare the wallet yet. Wait a few seconds and try again.",
   settingsMissing:
-    "I could not find the Settings UTxO on Preprod. Run `just -f off-chain/Justfile settings-init` first.",
+    "I could not find the Settings UTxO on {network}. Run `just -f off-chain/Justfile settings-init` first.",
   blueprintMissing:
     "No embedded blueprint. Build on-chain (just build-on-chain) and restart the frontend.",
   unknown: "We could not complete the operation. Try again in a few seconds.",
@@ -96,6 +99,9 @@ const es: Record<ErrorKey, string> = {
     "No se encontró la wallet. Abra Lace o Eternl en Preprod y recargue la página.",
   accountNoAddress: "La cuenta no expone una dirección de pago.",
   walletMainnet: "La wallet está en mainnet. Cámbiela a Preprod e intente de nuevo.",
+  walletWrongNetwork:
+    "La wallet está en otra red. Cámbiela a {network} e intente de nuevo.",
+  localAccountsMainnet: "Las cuentas de prueba solo están disponibles en Preprod.",
   seedTooShort: "La frase semilla debe tener al menos 12 palabras.",
   seedInvalid: "La frase semilla de esa cuenta no es válida.",
   vaultPassphraseShort: "La contraseña del vault debe tener al menos {min} caracteres.",
@@ -116,7 +122,7 @@ const es: Record<ErrorKey, string> = {
     "La wallet necesita al menos ~8 tADA para separar el colateral de la comisión. Envíe tADA e intente de nuevo.",
   walletNotReady: "No pudimos preparar la wallet todavía. Espere unos segundos e intente de nuevo.",
   settingsMissing:
-    "No se encontró el UTxO de Settings en Preprod. Ejecute `just -f off-chain/Justfile settings-init` primero.",
+    "No se encontró el UTxO de Settings en {network}. Ejecute `just -f off-chain/Justfile settings-init` primero.",
   blueprintMissing:
     "No hay blueprint embebido. Compile on-chain (just build-on-chain) y reinicie el frontend.",
   unknown: "No pudimos completar la operación. Intente de nuevo en unos segundos.",

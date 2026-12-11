@@ -14,7 +14,7 @@ import { UserFacingError } from "./errors";
 //
 // Además de CIP-30 se pueden cargar cuentas de prueba por frase semilla para
 // alternar roles rápido. Quedan en `localStorage` de este navegador, en texto
-// plano, y están pensadas exclusivamente para preprod.
+// plano, pensadas exclusivamente para preprod y bloqueadas en mainnet.
 
 export type Role = "admin" | "empresa" | "trabajador";
 
@@ -72,8 +72,10 @@ function sessionFor(wallet: TxWallet, address: string): Session {
 export async function connectWallet(name: string): Promise<Session> {
   const wallet = await BrowserWallet.enable(name);
   const networkId = await wallet.getNetworkId();
-  if (networkId !== 0) {
-    throw new UserFacingError("walletMainnet");
+  if (networkId !== config.networkId) {
+    throw new UserFacingError("walletWrongNetwork", {
+      network: config.network === "mainnet" ? "Mainnet" : "Preprod",
+    });
   }
   const address = await wallet.getChangeAddress();
   return sessionFor(wallet, address);
@@ -205,8 +207,11 @@ export function removeLocalAccount(id: string): LocalAccount[] {
 }
 
 export async function connectLocalAccount(account: LocalAccount): Promise<Session> {
+  if (config.network === "mainnet") {
+    throw new UserFacingError("localAccountsMainnet");
+  }
   const wallet = new MeshWallet({
-    networkId: 0,
+    networkId: config.networkId,
     fetcher: getProvider(),
     submitter: getProvider(),
     key: { type: "mnemonic", words: account.words.split(" ") },
