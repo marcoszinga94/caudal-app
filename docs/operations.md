@@ -254,6 +254,9 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
   [`security-audit.md`](security-audit.md).
 - El proxy `/api/koios` debe limitarse a los endpoints de la app y tener rate
   limit (S-02).
+- Vercel y Netlify definen CSP, HSTS, `frame-ancestors`, `nosniff`,
+  `Referrer-Policy` y `Permissions-Policy`. La CSP usa `'unsafe-inline'`; falta
+  migrar a hashes/nonces (S-06).
 - No usar frases de mainnet en las cuentas de prueba.
 - Las cuentas locales quedan en texto plano en `localStorage`; las de la nube,
   cifradas.

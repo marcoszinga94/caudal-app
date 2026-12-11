@@ -16,7 +16,7 @@ dependencia principal. La auditoría completa está en
 | S-03 | Pendiente |
 | S-04 | **Hecho** |
 | S-05 | Pendiente |
-| S-06 | Pendiente |
+| S-06 | **Parcial** |
 | S-07 | Pendiente |
 | S-08 | Pendiente |
 | S-09 | Pendiente |
@@ -88,12 +88,12 @@ confirmación explícita; advertencia visible.
 
 ### 6. S-06 · CSP y headers de seguridad
 
-**Severidad:** Media · **Esfuerzo:** M · **Depende de:** hosting.
+**Severidad:** Media · **Esfuerzo:** M · **Estado:** Parcial.
 
-Definir CSP (`script-src 'self' 'wasm-unsafe-eval'` + hashes/nonces,
-`connect-src` para Supabase, `frame-ancestors 'none'`), HSTS,
-`X-Frame-Options`, `Permissions-Policy` y `Referrer-Policy`. Probar
-`hash-wasm`, iconos data-URI y el bundle de Astro.
+Se agregaron CSP base, HSTS, `frame-ancestors`, `X-Frame-Options`, `nosniff`,
+`Referrer-Policy` y `Permissions-Policy` en Vercel y Netlify. La CSP todavía usa
+`'unsafe-inline'` por los scripts inline de Astro/React. **Falta** migrar a
+hashes/nonces y probar la CSP en producción.
 
 **Aceptación:** headers presentes, sin violaciones de CSP en landing/app/admin,
 wallet y Supabase funcionando.

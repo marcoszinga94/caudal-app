@@ -91,7 +91,7 @@ proveedor comprometido y atacante de red.
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing. |
 | S-04 | **Alta/Media** | CI | Token persistido, permisos amplios y acciones sin pin. |
 | S-05 | **Alta/Media** | Seeds | Cuentas locales en texto plano y passphrase sin política. |
-| S-06 | **Media** | Web | Sin CSP ni headers de seguridad completos. |
+| S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
 | S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
 | S-09 | **Media** | Integridad | Streams/actividad no validadas; comisión estimada. |
@@ -297,13 +297,18 @@ confirmación explícita; advertencia visible.
 
 ---
 
-### S-06 — Sin CSP ni headers completos
+### S-06 — CSP y headers
 
-**Descripción.** No hay Content-Security-Policy, `frame-ancestors`,
-`Permissions-Policy` ni HSTS definidos por la app. Vercel solo agrega el header
-de cache del proxy; Netlify agrega `nosniff` y `Referrer-Policy`.
+**Estado: parcial.** Se agregaron CSP base, HSTS, `frame-ancestors`,
+`X-Frame-Options`, `nosniff`, `Referrer-Policy` y `Permissions-Policy` en Vercel
+y Netlify. La CSP usa `'unsafe-inline'` para los scripts inline de Astro/React;
+falta migrar a hashes/nonces.
 
-**Evidencia.**
+**Descripción original.** No había Content-Security-Policy, `frame-ancestors`,
+`Permissions-Policy` ni HSTS definidos por la app. Vercel solo agregaba el header
+de cache del proxy; Netlify `nosniff` y `Referrer-Policy`.
+
+**Evidencia original.**
 
 - `vercel.json:9-19`: solo `x-vercel-enable-rewrite-caching`.
 - `netlify.toml:15-19`: `X-Content-Type-Options` y `Referrer-Policy`.
@@ -327,7 +332,8 @@ Vercel/Netlify pueden agregar algunos headers por defecto, pero no una CSP.
 - Probar `hash-wasm`, iconos data-URI y el bundle de Astro antes de aplicar.
 
 **Aceptación.** Headers presentes, sin violaciones de CSP en landing/app/admin,
-y el flujo de wallet/Supabase funciona.
+y el flujo de wallet/Supabase funciona. **Parcial:** headers y CSP base; falta
+reemplazar `'unsafe-inline'` por hashes/nonces y probar la CSP en producción.
 
 ---
 
