@@ -90,7 +90,7 @@ Resumen:
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`) | Asset name **legible** del NFT; la app lo pasa a hex |
 | `PUBLIC_SETTINGS_ADDRESS` | Recomendada | Leer el flag de pausa |
 | `PUBLIC_TREASURY_ADDRESS` | Sí | Tesorería que cobra la comisión |
-| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en puntos básicos |
+| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en puntos básicos (0–1000) |
 | `PUBLIC_ADMIN_ADDRESSES` | No | Direcciones con rol admin, separadas por coma |
 | `PUBLIC_SUPABASE_URL` | No | Vault cifrado de cuentas |
 | `PUBLIC_SUPABASE_ANON_KEY` | No | Clave pública de Supabase |

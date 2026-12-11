@@ -17,6 +17,9 @@ const number = (key: string, fallback: number): number => {
 
 export const NETWORK = "preprod" as const;
 
+// 1.000 bps = 10 %. Un valor mayor es casi seguro un error de configuración.
+export const MAX_CREATE_FEE_BPS = 1_000;
+
 export type ProviderKind = "blockfrost" | "koios" | "demeter";
 
 const PROVIDERS: ProviderKind[] = ["blockfrost", "koios", "demeter"];
@@ -59,6 +62,9 @@ export function missingConfig(): string[] {
   // server-side para no exponer la key en el bundle.
   if (config.provider !== "koios") {
     missing.push("PUBLIC_PROVIDER (solo koios en el cliente)");
+  }
+  if (config.createFeeBps > MAX_CREATE_FEE_BPS) {
+    missing.push(`PUBLIC_CREATE_FEE_BPS (máximo ${MAX_CREATE_FEE_BPS} bps)`);
   }
   if (!config.settingsPolicyId) missing.push("PUBLIC_SETTINGS_POLICY_ID");
   if (!config.treasuryAddress) {

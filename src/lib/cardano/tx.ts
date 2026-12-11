@@ -17,7 +17,12 @@ import {
 import { config, NETWORK } from "./config";
 import { accruedAt, clearProviderCache, lovelaceOf, type ChainStream } from "./chain";
 import { getProvider } from "./chain";
-import { creationFeeLovelace, MIN_PAYOUT_LOVELACE } from "../app/model";
+import {
+  creationFeeLovelace,
+  MAX_STREAM_LOVELACE,
+  MIN_PAYOUT_LOVELACE,
+  MIN_STREAM_LOVELACE,
+} from "../app/model";
 import { UserFacingError } from "../app/errors";
 import { paramsFromEnv, streamScript, type StreamScript } from "./scripts";
 
@@ -154,6 +159,17 @@ export function createStreamParts(
   now = Date.now(),
   createFeeBps = config.createFeeBps,
 ): TxPart[] {
+  if (
+    !Number.isSafeInteger(input.totalLovelace) ||
+    input.totalLovelace < MIN_STREAM_LOVELACE ||
+    input.totalLovelace > MAX_STREAM_LOVELACE
+  ) {
+    throw new UserFacingError("El monto de la stream está fuera de rango.");
+  }
+  if (!Number.isInteger(input.days) || input.days < 1 || input.days > 365) {
+    throw new UserFacingError("La duración de la stream está fuera de rango.");
+  }
+
   const parts: TxPart[] = [
     output({
       address: script.address,

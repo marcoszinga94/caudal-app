@@ -66,6 +66,36 @@ describe("createStreamParts", () => {
     expect(Number(datum.fields[5].int)).toBe(0);
   });
 
+  it("rechaza montos o duraciones fuera de rango", () => {
+    expect(() =>
+      createStreamParts(
+        {
+          senderPkh: COMPANY_PKH,
+          recipientPkh: WORKER_PKH,
+          totalLovelace: 1,
+          days: 30,
+        },
+        SCRIPT,
+        FIXED_NOW,
+        75,
+      ),
+    ).toThrow("monto");
+
+    expect(() =>
+      createStreamParts(
+        {
+          senderPkh: COMPANY_PKH,
+          recipientPkh: WORKER_PKH,
+          totalLovelace: 100_000_000,
+          days: 0,
+        },
+        SCRIPT,
+        FIXED_NOW,
+        75,
+      ),
+    ).toThrow("duración");
+  });
+
   it("cobra la comisión de creación cuando supera el min-UTxO", () => {
     const parts = createStreamParts(
       {

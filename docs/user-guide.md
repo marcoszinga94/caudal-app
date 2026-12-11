@@ -66,7 +66,7 @@ abre la primera disponible. Si sos admin y no tenés streams, puede abrir como
 1. Elegí la solapa **Empresa**.
 2. Completá:
    - **Dirección del trabajador** (`addr_test1…`).
-   - **Monto total (ADA)**: mínimo 10 ADA.
+   - **Monto total (ADA)**: mínimo 10 ADA; máximo 1.000.000.000 ADA.
    - **Duración (días)**: 1 a 365.
 3. Revisá la **Comisión de apertura**: 0,75 % del monto, con un mínimo de 1,5
    ADA. Si el monto es chico, la app muestra “sin cargo”.

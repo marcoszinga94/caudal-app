@@ -137,6 +137,7 @@ beforeEach(() => {
     return mocks.accounts;
   });
   mocks.removeLocalAccount.mockReturnValue([]);
+  mocks.store.create.mockReset();
   mocks.store.claim.mockReset();
   mocks.store.cancel.mockReset();
 });
@@ -207,6 +208,25 @@ describe("AppShell", () => {
     expect(mocks.store.claim).toHaveBeenCalledTimes(1);
   });
 
+  it("rechaza un monto mayor al máximo", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+
+    render(<AppShell />);
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+    await screen.findByRole("heading", { name: "Abrir un stream" });
+
+    await user.type(screen.getByPlaceholderText("addr_test1…"), WORKER_ADDRESS);
+    const amount = screen.getByLabelText("Monto total (ADA)");
+    await user.clear(amount);
+    await user.type(amount, "2000000000");
+    await user.click(screen.getByRole("button", { name: "Abrir stream" }));
+
+    expect(await screen.findByText(/El monto máximo es/)).toBeInTheDocument();
+    expect(mocks.store.create).not.toHaveBeenCalled();
+  });
+
   it("como empresa permite cancelar el stream", async () => {
     const user = userEvent.setup();
     mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
@@ -221,6 +241,25 @@ describe("AppShell", () => {
     const cancel = await screen.findByRole("button", { name: "Cancelar" });
     await user.click(cancel);
     expect(mocks.store.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("como admin muestra solo el dashboard y no el panel de empresa", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["admin"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.streams = [
+      makeViewStream({ sender: COMPANY_PKH, start: now - 43_200_000, end: now + 43_200_000 }),
+    ];
+
+    render(<AppShell />);
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Administración" })).toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Disponible ahora")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Abrir stream" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Panel del protocolo" })).not.toBeInTheDocument();
   });
 
   it("muestra error, detalle técnico y progreso", async () => {

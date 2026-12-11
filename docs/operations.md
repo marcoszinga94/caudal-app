@@ -54,7 +54,7 @@ no alcanza: hay que redeployar.
 | `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
 | `PUBLIC_SETTINGS_ADDRESS` | Recomendada | — | Para leer la pausa. Sin esto, `paused = null`. |
 | `PUBLIC_TREASURY_ADDRESS` | Sí | — | Dirección que cobra la comisión. |
-| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps. |
+| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps (0–1000). |
 | `PUBLIC_ADMIN_ADDRESSES` | No | — | Direcciones admin separadas por coma. |
 | `PUBLIC_SUPABASE_URL` | No | — | Vault cifrado (opcional). |
 | `PUBLIC_SUPABASE_ANON_KEY` | No | — | Clave pública de Supabase. |

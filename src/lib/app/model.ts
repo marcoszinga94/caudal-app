@@ -6,6 +6,11 @@ import type { UTxO } from "@meshsdk/core";
 export const LOVELACE = 1_000_000;
 export const DAY_MS = 86_400_000;
 
+// Límites de una stream: 10 ADA mínimo y 1.000 millones de ADA máximo,
+// por debajo del límite de precisión de Number (2^53 lovelace).
+export const MIN_STREAM_LOVELACE = 10_000_000;
+export const MAX_STREAM_LOVELACE = 1_000_000_000_000_000;
+
 // Colchón sobre el min-UTxO (~0,97 ADA) para los outputs de pago: por debajo
 // de esto el ledger rechaza la salida y el cobro no se puede construir.
 export const MIN_PAYOUT_LOVELACE = 1_500_000;

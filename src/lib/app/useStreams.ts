@@ -10,7 +10,12 @@ import {
 } from "../cardano/chain";
 import { streamScript } from "../cardano/scripts";
 import { cancelStreamTx, claimStreamTx, createStreamTx } from "../cardano/tx";
-import { creationFeeLovelace, type ViewStream } from "./model";
+import {
+  creationFeeLovelace,
+  MAX_STREAM_LOVELACE,
+  MIN_STREAM_LOVELACE,
+  type ViewStream,
+} from "./model";
 import type { Session } from "./session";
 import { friendlyError, UserFacingError } from "./errors";
 import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients";
@@ -200,6 +205,16 @@ export function useStreams(session: Session | null): StreamStore {
       clearError();
       const before = snapshotIds();
       try {
+        if (
+          !Number.isSafeInteger(input.totalLovelace) ||
+          input.totalLovelace < MIN_STREAM_LOVELACE ||
+          input.totalLovelace > MAX_STREAM_LOVELACE
+        ) {
+          throw new UserFacingError("El monto de la stream está fuera de rango.");
+        }
+        if (!Number.isInteger(input.days) || input.days < 1 || input.days > 365) {
+          throw new UserFacingError("La duración de la stream está fuera de rango.");
+        }
         let recipientPkh: string;
         try {
           recipientPkh = deserializeAddress(input.recipientAddress).pubKeyHash ?? "";

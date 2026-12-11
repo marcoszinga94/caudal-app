@@ -166,6 +166,22 @@ describe("useStreams", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("rechaza un monto fuera de rango antes de construir", async () => {
+    const { result } = renderHook(() => useStreams(session));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    await act(async () => {
+      await result.current.create({
+        recipientAddress: WORKER_ADDRESS,
+        totalLovelace: 1,
+        days: 30,
+      });
+    });
+
+    expect(result.current.error).toBe("El monto de la stream está fuera de rango.");
+    expect(mocks.createStreamTx).not.toHaveBeenCalled();
+  });
+
   it("rechaza una dirección de trabajador inválida", async () => {
     const { result } = renderHook(() => useStreams(session));
     await waitFor(() => expect(result.current.loaded).toBe(true));

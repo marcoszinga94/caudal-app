@@ -20,7 +20,7 @@ dependencia principal. La auditoría completa está en
 | S-07 | Pendiente |
 | S-08 | Pendiente |
 | S-09 | Pendiente |
-| S-10 | Pendiente |
+| S-10 | **Hecho** |
 | S-11 | Pendiente |
 | S-12 | Pendiente |
 | S-13 | Pendiente |
@@ -136,14 +136,14 @@ con tesorería o está marcada como estimada.
 
 ### 10. S-10 · Límites de monto y fee
 
-**Severidad:** Media/Baja · **Esfuerzo:** S · **Depende de:** —
+**Severidad:** Media/Baja · **Esfuerzo:** S · **Estado:** Hecho.
 
-Parsear ADA como string/BigInt, imponer un máximo razonable y limitar
-`PUBLIC_CREATE_FEE_BPS` (por ejemplo 0–1000) con advertencia. Validar en el
-store, no solo en el formulario.
+El formulario, el store y `createStreamParts` validan monto seguro
+(10 ADA–1.000.000.000 ADA) y duración 1–365. `PUBLIC_CREATE_FEE_BPS` se rechaza
+si supera 1.000 bps (10 %).
 
 **Aceptación:** montos y fee fuera de rango se rechazan con mensaje claro; tests
-de precisión.
+de precisión. **Cumplido.**
 
 ### 11. S-11 · Blueprint bundling seguro
 

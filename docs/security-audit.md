@@ -26,8 +26,9 @@ directa de fondos:
 5. Las seeds de prueba locales siguen en texto plano; la passphrase ya tiene
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
-> Estado de remediación: S-01 y S-04 mitigados; S-02, S-05 y S-06 parciales.
-> El resto sigue pendiente; el orden está en [`roadmap.md`](roadmap.md).
+> Estado de remediación: S-01, S-04 y S-10 mitigados; S-02, S-05 y S-06
+> parciales. El resto sigue pendiente; el orden está en
+> [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -94,7 +95,7 @@ proveedor comprometido y atacante de red.
 | S-07 | **Media** | Supabase | Flujo implícito, redirects y labels en texto plano. |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
 | S-09 | **Media** | Integridad | Streams/actividad no validadas; comisión estimada. |
-| S-10 | **Media/Baja** | Inputs | Sin tope de monto/precisión ni tope de fee. |
+| S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
 | S-11 | **Baja** | Build | Blueprint embebido como JSON crudo. |
 | S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
 | S-13 | **Info** | Config | `koiosToken` inerte y `PUBLIC_FEE_BPS` deprecada. |
@@ -449,9 +450,13 @@ con la tesorería o está marcada como estimada.
 
 ### S-10 — Límites de monto/precisión y tope de fee
 
-**Descripción.** El formulario valida mínimo 10 ADA y días 1–365, pero no pone
-tope al monto. Usa `Number` y `toLovelace`; montos enormes pierden precisión.
-`PUBLIC_CREATE_FEE_BPS` no tiene tope.
+**Estado: mitigado.** El formulario, el store y `createStreamParts` validan
+monto seguro (10 ADA–1.000.000.000 ADA) y duración 1–365. `PUBLIC_CREATE_FEE_BPS`
+se rechaza si supera 1.000 bps (10 %).
+
+**Descripción original.** El formulario validaba mínimo 10 ADA y días 1–365,
+pero no ponía tope al monto. Usaba `Number` y `toLovelace`; montos enormes
+perdían precisión. `PUBLIC_CREATE_FEE_BPS` no tenía tope.
 
 **Evidencia.**
 
@@ -470,7 +475,7 @@ el store y no solo en el form, y limitar `PUBLIC_CREATE_FEE_BPS` (por ejemplo
 0–1000) con advertencia si está fuera de rango.
 
 **Aceptación.** Montos y fee fuera de rango se rechazan con un mensaje claro;
-tests de precisión.
+tests de precisión. **Cumplido.**
 
 ---
 

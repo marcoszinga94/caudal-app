@@ -4,6 +4,7 @@ import { FIXED_NOW, STREAM_END, STREAM_START, makeViewStream } from "../../test/
 import {
   accruedLovelace,
   claimableLovelace,
+  creationFeeLovelace,
   feeLovelace,
   formatAda,
   formatDuration,
@@ -44,6 +45,12 @@ describe("model", () => {
   it("calcula el fee en puntos básicos", () => {
     expect(feeLovelace(1_000_000_000, 30)).toBe(3_000_000);
     expect(feeLovelace(0, 30)).toBe(0);
+  });
+
+  it("condona la comisión de creación bajo el min-UTxO", () => {
+    expect(creationFeeLovelace(600_000_000, 75)).toBe(4_500_000);
+    expect(creationFeeLovelace(200_000_000, 75)).toBe(1_500_000);
+    expect(creationFeeLovelace(100_000_000, 75)).toBe(0);
   });
 
   it("convierte y formatea ADA", () => {

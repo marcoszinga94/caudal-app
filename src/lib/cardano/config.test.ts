@@ -34,6 +34,14 @@ describe("config", () => {
     expect(fallback.config.createFeeBps).toBe(75);
   });
 
+  it("rechaza un fee fuera de rango", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_CREATE_FEE_BPS", "10000");
+    const mod = await import("./config");
+    expect(mod.missingConfig()).toContain("PUBLIC_CREATE_FEE_BPS (máximo 1000 bps)");
+    expect(mod.isChainReady()).toBe(false);
+  });
+
   it("detecta la tesorería vacía", async () => {
     vi.resetModules();
     vi.stubEnv("PUBLIC_TREASURY_ADDRESS", "");

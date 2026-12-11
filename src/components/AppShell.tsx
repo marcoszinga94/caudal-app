@@ -7,7 +7,6 @@ import {
   BuildingsIcon,
   CloudArrowUpIcon,
   CloudIcon,
-  CopyIcon,
   EnvelopeSimpleIcon,
   KeyIcon,
   LockKeyIcon,
@@ -26,8 +25,11 @@ import {
   creationFeeLovelace,
   formatAda,
   formatDuration,
+  MAX_STREAM_LOVELACE,
   MIN_PAYOUT_LOVELACE,
+  MIN_STREAM_LOVELACE,
   progress,
+  toAda,
   toLovelace,
   type ViewStream,
 } from "../lib/app/model";
@@ -299,6 +301,16 @@ export default function AppShell() {
         </p>
       ) : null}
 
+      {role === "admin" ? (
+        <AdminDashboard
+          streams={store.streams}
+          now={now}
+          scriptAddress={store.scriptAddress}
+          paused={store.paused}
+          onRefresh={store.refresh}
+        />
+      ) : (
+        <>
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
           <p className="text-xs text-faint">Disponible ahora</p>
@@ -344,13 +356,6 @@ export default function AppShell() {
               disabled={store.missing.length > 0}
             />
           ) : null}
-          {role === "admin" ? (
-            <AdminPanel
-              scriptAddress={store.scriptAddress}
-              paused={store.paused}
-              onRefresh={store.refresh}
-            />
-          ) : null}
           {role === "trabajador" ? (
             <div className="neon-frame rounded-2xl p-6">
               <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
@@ -391,15 +396,8 @@ export default function AppShell() {
           )}
         </div>
       </div>
-
-      {role === "admin" ? (
-        <AdminDashboard
-          streams={store.streams}
-          scriptAddress={store.scriptAddress}
-          paused={store.paused}
-          onRefresh={store.refresh}
-        />
-      ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -907,7 +905,11 @@ function CreateForm(props: {
   const [error, setError] = useState<string | null>(null);
 
   const parsedAmount = Number(amount.replace(",", "."));
-  const totalLovelace = Number.isFinite(parsedAmount) ? toLovelace(parsedAmount) : 0;
+  const maxAda = toAda(MAX_STREAM_LOVELACE);
+  const totalLovelace =
+    Number.isFinite(parsedAmount) && parsedAmount > 0 && parsedAmount <= maxAda
+      ? toLovelace(parsedAmount)
+      : 0;
   const createFee = creationFeeLovelace(totalLovelace, config.createFeeBps);
 
   const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = async (event) => {
@@ -926,8 +928,13 @@ function CreateForm(props: {
       setError("Esa dirección no es válida. Copiala de la wallet del trabajador y que empiece con addr_test1.");
       return;
     }
-    if (!Number.isFinite(ada) || ada < 10) {
+    if (!Number.isFinite(ada) || ada < toAda(MIN_STREAM_LOVELACE)) {
       setError("El monto mínimo es 10 ADA.");
+      return;
+    }
+    const totalLovelace = toLovelace(ada);
+    if (!Number.isSafeInteger(totalLovelace) || totalLovelace > MAX_STREAM_LOVELACE) {
+      setError(`El monto máximo es ${formatAda(MAX_STREAM_LOVELACE)} ADA.`);
       return;
     }
     if (!Number.isFinite(duration) || duration < 1 || duration > 365) {
@@ -937,7 +944,7 @@ function CreateForm(props: {
     setError(null);
     await props.onCreate({
       recipientAddress: address,
-      totalLovelace: toLovelace(ada),
+      totalLovelace,
       days: duration,
     });
   };
@@ -975,6 +982,7 @@ function CreateForm(props: {
             ? `Comisión de apertura: ${formatAda(createFee)} ADA (${(config.createFeeBps / 100).toFixed(2).replace(".", ",")} %). Se paga además del monto.`
             : "Comisión de apertura: sin cargo para este monto."}
         </p>
+        <p className="text-xs text-faint">Máximo: {formatAda(MAX_STREAM_LOVELACE)} ADA.</p>
       </div>
       {error ? (
         <p className="mt-4 text-sm text-danger" role="alert">
@@ -997,75 +1005,6 @@ function CreateForm(props: {
         </p>
       ) : null}
     </form>
-  );
-}
-
-function AdminPanel(props: {
-  scriptAddress: string | null;
-  paused: boolean | null;
-  onRefresh: () => Promise<void>;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async (): Promise<void> => {
-    if (!props.scriptAddress) return;
-    await navigator.clipboard.writeText(props.scriptAddress);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  };
-
-  return (
-    <div className="neon-frame rounded-2xl p-6">
-      <h2 className="text-lg font-semibold text-ink">Panel del protocolo</h2>
-
-      <dl className="mt-4 space-y-3 text-sm">
-        <div>
-          <dt className="text-xs text-faint">Dirección del script</dt>
-          <dd className="mt-1 flex min-w-0 items-center gap-2">
-            <code className="min-w-0 truncate text-xs text-muted">
-              {props.scriptAddress ?? "se deriva al conectar la wallet"}
-            </code>
-            {props.scriptAddress ? (
-              <button type="button" onClick={() => void copy()} className={ghostButton + " px-2 py-1"} aria-label="Copiar dirección">
-                <CopyIcon size={14} aria-hidden="true" />
-                {copied ? "Copiada" : "Copiar"}
-              </button>
-            ) : null}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-faint">Comisión</dt>
-          <dd className="text-muted">
-            {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-faint">Tesorería</dt>
-          <dd className="truncate text-xs text-muted">{config.treasuryAddress || "sin configurar"}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-faint">Pausa</dt>
-          <dd className="mt-1 flex min-w-0 items-center gap-2">
-            <span
-              className={
-                "rounded-full border px-3 py-1 text-xs " +
-                (props.paused ? "border-warn/40 bg-warn/10 text-warn" : "border-money/30 bg-money/10 text-money")
-              }
-            >
-              {props.paused === null ? "desconocida" : props.paused ? "pausado" : "activo"}
-            </span>
-            <button type="button" className={ghostButton} onClick={() => void props.onRefresh()}>
-              Actualizar
-            </button>
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-4 text-xs text-faint text-pretty">
-        La pausa se cambia con <code>just -f off-chain/Justfile pause</code> o{" "}
-        <code>unpause</code>: es un propose y apply firmado por la key admin.
-      </p>
-    </div>
   );
 }
 

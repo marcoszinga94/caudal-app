@@ -4,6 +4,7 @@ import {
   BuildingsIcon,
   CheckIcon,
   ClockCounterClockwiseIcon,
+  CopyIcon,
   PencilSimpleIcon,
   UsersIcon,
   XIcon,
@@ -22,7 +23,7 @@ import {
   type CompanySummary,
   type WorkerSummary,
 } from "../lib/app/admin";
-import { creationFeeLovelace, formatAda, type ViewStream } from "../lib/app/model";
+import { claimableLovelace, creationFeeLovelace, formatAda, type ViewStream } from "../lib/app/model";
 import { useProtocolActivity } from "../lib/app/useProtocolActivity";
 import { config } from "../lib/cardano/config";
 import type { ProtocolEvent } from "../lib/cardano/activity";
@@ -55,6 +56,7 @@ type Editing = { pkh: string; value: string } | null;
 
 export default function AdminDashboard(props: {
   streams: ViewStream[];
+  now?: number;
   scriptAddress: string | null;
   paused: boolean | null;
   onRefresh: () => Promise<void>;
@@ -64,13 +66,19 @@ export default function AdminDashboard(props: {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setAliases(listAliases());
   }, []);
 
+  const now = props.now ?? Date.now();
   const companies = useMemo(() => summarizeCompanies(props.streams), [props.streams]);
   const protocol = useMemo(() => summarizeProtocol(props.streams), [props.streams]);
+  const claimable = useMemo(
+    () => props.streams.reduce((sum, stream) => sum + claimableLovelace(stream, now), 0),
+    [props.streams, now],
+  );
   const commission = useMemo(
     () =>
       props.streams.reduce(
@@ -89,6 +97,20 @@ export default function AdminDashboard(props: {
     setNotice("Alias guardado en este navegador.");
     window.setTimeout(() => setNotice(null), 2500);
   };
+
+  const copyScript = async (): Promise<void> => {
+    if (!props.scriptAddress) return;
+    try {
+      await navigator.clipboard.writeText(props.scriptAddress);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Sin permiso de portapapeles: la dirección queda seleccionable igual.
+    }
+  };
+
+  const pauseLabel =
+    props.paused === null ? "Desconocida" : props.paused ? "Pausado" : "Activo";
 
   const aliasControl = (pkh: string) =>
     editing?.pkh === pkh ? (
@@ -142,11 +164,13 @@ export default function AdminDashboard(props: {
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard label="Empresas" value={String(protocol.companies)} />
         <SummaryCard label="Trabajadores" value={String(protocol.workers)} />
         <SummaryCard label="Streams activas" value={String(protocol.active)} />
+        <SummaryCard label="Pausa" value={pauseLabel} tone={props.paused ? "warn" : "money"} />
         <SummaryCard label="Bloqueado" value={`${formatAda(protocol.total)} ADA`} />
+        <SummaryCard label="A cobrar ahora" value={`${formatAda(claimable)} ADA`} tone="money" />
         <SummaryCard label="Cobrado" value={`${formatAda(protocol.withdrawn)} ADA`} />
         <SummaryCard label="Comisión de creación" value={`${formatAda(commission)} ADA`} />
       </div>
@@ -293,20 +317,46 @@ export default function AdminDashboard(props: {
         ) : null}
       </div>
 
-      {props.scriptAddress ? (
-        <p className="mt-3 min-w-0 truncate text-xs text-faint">
-          Script: <code>{props.scriptAddress}</code>
-        </p>
-      ) : null}
+      <dl className="mt-4 grid gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-xs sm:grid-cols-3">
+        <div className="min-w-0">
+          <dt className="text-faint">Comisión al abrir</dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
+            {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} %
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-faint">Tesorería</dt>
+          <dd className="mt-0.5 truncate text-muted">{config.treasuryAddress || "sin configurar"}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-faint">Dirección del script</dt>
+          <dd className="mt-0.5 flex min-w-0 items-center gap-2">
+            <code className="min-w-0 truncate text-muted">{props.scriptAddress ?? "sin configurar"}</code>
+            {props.scriptAddress ? (
+              <button
+                type="button"
+                className={ghostButton}
+                onClick={() => void copyScript()}
+                aria-label="Copiar dirección del script"
+              >
+                <CopyIcon size={14} aria-hidden="true" />
+                {copied ? "Copiada" : "Copiar"}
+              </button>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 }
 
-function SummaryCard(props: { label: string; value: string }) {
+function SummaryCard(props: { label: string; value: string; tone?: "money" | "warn" }) {
+  const color =
+    props.tone === "money" ? "text-money" : props.tone === "warn" ? "text-warn" : "text-ink";
   return (
     <div className="neon-frame rounded-2xl p-3">
       <p className="text-xs text-faint">{props.label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{props.value}</p>
+      <p className={"mt-1 text-lg font-semibold tabular-nums " + color}>{props.value}</p>
     </div>
   );
 }
