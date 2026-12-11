@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 
 import { config, isChainReady, missingConfig } from "../cardano/config";
@@ -17,6 +17,20 @@ import type { Locale } from "../../i18n";
 import { appCopy } from "../../i18n/app";
 import { errorMessages } from "../../i18n/errors";
 import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients";
+
+const wait = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = window.setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
 
 export type StreamStore = {
   streams: ViewStream[];
@@ -90,6 +104,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [paused, setPaused] = useState<boolean | null>(null);
+  const watcher = useRef<AbortController | null>(null);
 
   const missing = missingConfig();
 
@@ -111,6 +126,11 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     setError(null);
     setErrorDetail(null);
     setProgress(null);
+  }, [session]);
+
+  useEffect(() => {
+    watcher.current?.abort();
+    return () => watcher.current?.abort();
   }, [session]);
 
   const clearError = useCallback((): void => {
@@ -191,6 +211,43 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     [scriptAddress, nftPolicyId],
   );
 
+  /**
+   * Koios puede tardar en indexar la tx. Refrescamos en segundo plano hasta
+   * que aparece el stream nuevo, sin obligar a recargar la página.
+   */
+  const watchForNewStream = useCallback(
+    (before: Set<string>): void => {
+      if (!scriptAddress) return;
+      watcher.current?.abort();
+      const controller = new AbortController();
+      watcher.current = controller;
+
+      const run = async (): Promise<void> => {
+        for (const ms of [2_000, 4_000, 8_000, 12_000, 16_000]) {
+          await wait(ms, controller.signal);
+          if (controller.signal.aborted) return;
+          // El provider cachea UTxOs: limpiar antes de cada intento.
+          clearProviderCache();
+          try {
+            const chainStreams = await fetchStreams(scriptAddress, nftPolicyId ?? undefined);
+            const current = chainStreams.map(
+              (stream) => `${stream.utxo.input.txHash}#${stream.utxo.input.outputIndex}`,
+            );
+            if (current.length !== before.size || current.some((id) => !before.has(id))) {
+              await refresh();
+              return;
+            }
+          } catch {
+            // La cadena puede tardar en indexar; seguimos intentando.
+          }
+        }
+      };
+
+      void run();
+    },
+    [scriptAddress, nftPolicyId, refresh],
+  );
+
   const handleSubmitError = useCallback(
     async (error: unknown, before: Set<string>): Promise<void> => {
       const text = message(error);
@@ -240,13 +297,22 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
         await built.submit();
         clearProviderCache();
         await refresh();
+        watchForNewStream(before);
       } catch (err) {
         await handleSubmitError(err, before);
       } finally {
         setPending(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError, clearError, copy.progress],
+    [
+      session,
+      refresh,
+      snapshotIds,
+      handleSubmitError,
+      clearError,
+      watchForNewStream,
+      copy.progress,
+    ],
   );
 
   const claim = useCallback<StreamStore["claim"]>(

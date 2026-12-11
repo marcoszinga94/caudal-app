@@ -323,4 +323,50 @@ describe("useStreams", () => {
       "We could not reach the network. Check your connection and try again.",
     );
   });
+
+  it("refresca en segundo plano cuando la cadena indexa el stream nuevo", async () => {
+    vi.useFakeTimers();
+    try {
+      const tx = built();
+      mocks.createStreamTx.mockResolvedValue(tx);
+      const old = chainStream();
+      const fresh = chainStream({
+        utxo: {
+          input: { txHash: "bb".repeat(32), outputIndex: 0 },
+          output: {
+            address: SCRIPT_ADDRESS,
+            amount: [{ unit: "lovelace", quantity: "50000000" }],
+            plutusData: "d87980",
+          },
+        },
+      });
+      mocks.fetchStreams.mockReset();
+      mocks.fetchStreams
+        .mockResolvedValueOnce([old])
+        .mockResolvedValueOnce([old])
+        .mockResolvedValue([old, fresh]);
+
+      const { result } = renderHook(() => useStreams(session));
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      expect(result.current.streams).toHaveLength(1);
+
+      await act(async () => {
+        await result.current.create({
+          recipientAddress: WORKER_ADDRESS,
+          totalLovelace: 100_000_000,
+          days: 30,
+        });
+      });
+      expect(result.current.streams).toHaveLength(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+      expect(result.current.streams).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
