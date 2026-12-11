@@ -466,8 +466,15 @@ export type CloudAliases = Record<string, string>;
 export async function cloudAliasStatus(): Promise<CloudAliasStatus> {
   if (!isCloudConfigured) return "disabled";
   try {
-    const { data } = await supabase().auth.getSession();
-    return data.session ? "ready" : "signedOut";
+    const sb = supabase();
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return "signedOut";
+    // Si la tabla no existe (migración pendiente), no ofrecemos compartir.
+    const { error } = await sb
+      .from("aliases")
+      .select("pkh", { head: true, count: "exact" })
+      .limit(1);
+    return error ? "disabled" : "ready";
   } catch {
     return "signedOut";
   }
