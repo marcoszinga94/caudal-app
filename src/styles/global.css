@@ -816,7 +816,7 @@ body::after {
   height: 28px;
   padding: 0 7px;
   border-radius: 9999px;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;

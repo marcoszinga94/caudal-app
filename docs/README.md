@@ -35,3 +35,5 @@ Documentación de la app de pagos por segundo sobre Cardano preprod.
 - La red es **preprod**; las direcciones empiezan con `addr_test1`.
 - “Fee” en el código es la comisión de plataforma; “stream” es el contrato de
   pago continuo.
+
+- [Email con Resend](email-resend.md)

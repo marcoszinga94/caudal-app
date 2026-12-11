@@ -122,6 +122,9 @@ KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
 
 ## Páginas de autenticación
 
+Para que los emails de recuperación/verificación lleguen de verdad, configurá
+Resend como SMTP: [`email-resend.md`](email-resend.md).
+
 - `/forgot-password` (y `/es/forgot-password`): pide el email y envía el link de
   recuperación.
 - `/reset-password` (y `/es/reset-password`): destino del link de Supabase;

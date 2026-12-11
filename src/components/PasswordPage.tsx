@@ -20,6 +20,7 @@ const COPY = {
     password: "New password",
     confirm: "Confirm new password",
     send: "Send reset link",
+    retryIn: (seconds: number) => `Retry in ${seconds}s`,
     save: "Save password",
     saving: "Saving…",
     sent: "If that email has an account, we sent a reset link. Check your inbox.",
@@ -47,6 +48,7 @@ const COPY = {
     password: "Contraseña nueva",
     confirm: "Confirmá la contraseña nueva",
     send: "Enviar link",
+    retryIn: (seconds: number) => `Reintentar en ${seconds}s`,
     save: "Guardar contraseña",
     saving: "Guardando…",
     sent: "Si ese email tiene cuenta, te enviamos un link. Revisá tu casilla.",
@@ -79,6 +81,7 @@ export default function PasswordPage(props: { mode: Mode; locale: Locale; altern
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
   const [localError, setLocalError] = useState<string | null>(null);
   const [checked, setChecked] = useState(props.mode !== "reset");
 
@@ -88,12 +91,20 @@ export default function PasswordPage(props: { mode: Mode; locale: Locale; altern
     return () => window.clearTimeout(timer);
   }, [props.mode]);
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1_000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
   const submitForgot: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
     setNotice(null);
     setLocalError(null);
     void cloud.resetPassword(email).then((ok) => {
-      if (ok) setNotice(copy.sent);
+      if (!ok) return;
+      setNotice(copy.sent);
+      setCooldown(60);
     });
   };
 
@@ -220,9 +231,9 @@ export default function PasswordPage(props: { mode: Mode; locale: Locale; altern
                 autoComplete="email"
               />
             </label>
-            <button type="submit" className={primaryButton} disabled={cloud.busy}>
+            <button type="submit" className={primaryButton} disabled={cloud.busy || cooldown > 0}>
               <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-              {cloud.busy ? copy.saving : copy.send}
+              {cloud.busy ? copy.saving : cooldown > 0 ? copy.retryIn(cooldown) : copy.send}
             </button>
           </form>
         ) : null}
