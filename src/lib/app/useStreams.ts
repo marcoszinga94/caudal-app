@@ -32,12 +32,24 @@ const wait = (ms: number, signal: AbortSignal): Promise<void> =>
     );
   });
 
+export type PendingCreatePhase = "signing" | "submitting" | "indexing";
+
+export type PendingCreate = {
+  recipient: string;
+  total: number;
+  start: number;
+  end: number;
+  phase: PendingCreatePhase;
+};
+
 export type StreamStore = {
   streams: ViewStream[];
   loading: boolean;
   /** Primer refresh terminado: recién ahí se conocen los permisos de la wallet. */
   loaded: boolean;
   pending: string | null;
+  /** Preview del stream que se está firmando/enviando/indexando. */
+  pendingCreate: PendingCreate | null;
   error: string | null;
   errorDetail: string | null;
   progress: string | null;
@@ -104,6 +116,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [paused, setPaused] = useState<boolean | null>(null);
+  const [pendingCreate, setPendingCreate] = useState<PendingCreate | null>(null);
   const watcher = useRef<AbortController | null>(null);
 
   const missing = missingConfig();
@@ -126,12 +139,24 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     setError(null);
     setErrorDetail(null);
     setProgress(null);
+    setPendingCreate(null);
   }, [session]);
 
   useEffect(() => {
     watcher.current?.abort();
     return () => watcher.current?.abort();
   }, [session]);
+
+  useEffect(() => {
+    if (!pendingCreate || !session) return;
+    const found = streams.some(
+      (stream) =>
+        stream.sender === session.pkh &&
+        stream.recipient === pendingCreate.recipient &&
+        stream.total === pendingCreate.total,
+    );
+    if (found) setPendingCreate(null);
+  }, [streams, pendingCreate, session]);
 
   const clearError = useCallback((): void => {
     setError(null);
@@ -234,6 +259,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
               (stream) => `${stream.utxo.input.txHash}#${stream.utxo.input.outputIndex}`,
             );
             if (current.length !== before.size || current.some((id) => !before.has(id))) {
+              setPendingCreate(null);
               await refresh();
               return;
             }
@@ -241,6 +267,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
             // La cadena puede tardar en indexar; seguimos intentando.
           }
         }
+        setPendingCreate(null);
       };
 
       void run();
@@ -287,6 +314,15 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
         if (!recipientPkh) throw new UserFacingError("recipientInvalid");
         rememberRecipientAddress(recipientPkh, input.recipientAddress.trim());
 
+        const startedAt = Date.now();
+        setPendingCreate({
+          recipient: recipientPkh,
+          total: input.totalLovelace,
+          start: startedAt,
+          end: startedAt + input.days * 86_400_000,
+          phase: "signing",
+        });
+
         const built = await createStreamTx(session.wallet, {
           senderPkh: session.pkh,
           recipientPkh,
@@ -294,11 +330,14 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
           days: input.days,
         });
         await built.sign();
+        setPendingCreate((prev) => (prev ? { ...prev, phase: "submitting" } : prev));
         await built.submit();
+        setPendingCreate((prev) => (prev ? { ...prev, phase: "indexing" } : prev));
         clearProviderCache();
         await refresh();
         watchForNewStream(before);
       } catch (err) {
+        setPendingCreate(null);
         await handleSubmitError(err, before);
       } finally {
         setPending(null);
@@ -413,6 +452,7 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     scriptAddress,
     nftPolicyId,
     missing,
+    pendingCreate,
     refresh,
     create,
     claim,

@@ -31,6 +31,13 @@ const mocks = vi.hoisted(() => ({
     loading: false,
     loaded: true,
     pending: null as string | null,
+    pendingCreate: null as null | {
+      recipient: string;
+      total: number;
+      start: number;
+      end: number;
+      phase: "signing" | "submitting" | "indexing";
+    },
     error: null as string | null,
     errorDetail: null as string | null,
     progress: null as string | null,
@@ -161,6 +168,7 @@ const now = Date.now();
 beforeEach(() => {
   mocks.store.streams = [];
   mocks.store.pending = null;
+  mocks.store.pendingCreate = null;
   mocks.store.error = null;
   mocks.store.errorDetail = null;
   mocks.store.progress = null;
@@ -318,6 +326,27 @@ describe("AppShell", () => {
     const cancel = await screen.findByRole("button", { name: "Cancelar" });
     await user.click(cancel);
     expect(mocks.store.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("muestra el preview del stream mientras se genera", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.pendingCreate = {
+      recipient: WORKER_PKH,
+      total: 100_000_000,
+      start: now,
+      end: now + 86_400_000,
+      phase: "indexing",
+    };
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    const preview = await screen.findByTestId("pending-stream");
+    expect(preview).toHaveTextContent("Generando contrato");
+    expect(preview).toHaveTextContent("Confirmando en la cadena");
+    expect(preview).toHaveTextContent("100");
   });
 
   it("como admin muestra solo el dashboard y no el panel de empresa", async () => {

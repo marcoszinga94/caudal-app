@@ -13,6 +13,7 @@ import {
 import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
+  CircleNotchIcon,
   CloudArrowUpIcon,
   CloudIcon,
   EnvelopeSimpleIcon,
@@ -61,7 +62,7 @@ import {
   type Session,
   type WalletOption,
 } from "../lib/app/session";
-import { streamTotals, useStreams } from "../lib/app/useStreams";
+import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
 import {
   MIN_ACCOUNT_PASSWORD,
@@ -482,12 +483,15 @@ function Shell(props: { alternateHref: string }) {
             </div>
 
             <div className="min-w-0 space-y-3">
-              {store.loading || role === null ? (
+              {role === "empresa" && store.pendingCreate ? (
+                <PendingStreamCard pending={store.pendingCreate} now={now} />
+              ) : null}
+              {(store.loading && !store.pendingCreate) || role === null ? (
                 <div className="space-y-3" aria-busy="true">
                   <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
                   <div className="neon-frame h-40 rounded-2xl motion-safe:animate-pulse" />
                 </div>
-              ) : visible.length === 0 ? (
+              ) : visible.length === 0 && !store.pendingCreate ? (
                 <EmptyState role={role} />
               ) : (
                 visible.map((stream) => (
@@ -1356,6 +1360,59 @@ function CreateForm(props: {
         <p className="mt-3 text-xs text-warn text-pretty">{t.create.disabledHint}</p>
       ) : null}
     </form>
+  );
+}
+
+function PendingStreamCard(props: { pending: PendingCreate; now: number }) {
+  const { locale, t } = useI18n();
+  const { pending } = props;
+  const phase =
+    pending.phase === "signing"
+      ? t.create.pendingSigning
+      : pending.phase === "submitting"
+        ? t.create.pendingSubmitting
+        : t.create.pendingIndexing;
+
+  return (
+    <article
+      className="neon-frame rounded-2xl border-dashed border-accent/30 p-4"
+      role="status"
+      aria-live="polite"
+      data-testid="pending-stream"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs text-faint">{t.create.pendingKicker}</p>
+          <p className="mt-0.5 text-sm font-semibold text-ink">{t.create.pendingTitle}</p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs text-accent">
+          <CircleNotchIcon size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+          {phase}
+        </span>
+      </header>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-faint">{t.create.pendingAmount}</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-ink">
+            {formatAda(pending.total, locale)} ADA
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs text-faint">{t.create.pendingRecipient}</p>
+          <p className="mt-1 truncate text-sm text-ink">{pending.recipient.slice(0, 10)}…</p>
+        </div>
+        <div>
+          <p className="text-xs text-faint">{t.create.pendingEnds}</p>
+          <p className="mt-1 text-sm text-ink">{formatDuration(pending.end - props.now)}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+        <div className="h-full w-1/3 rounded-full bg-accent motion-safe:animate-pulse" />
+      </div>
+      <p className="mt-3 text-xs text-faint text-pretty">{t.create.pendingHint}</p>
+    </article>
   );
 }
 

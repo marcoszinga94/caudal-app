@@ -125,6 +125,15 @@ export interface AppCopy {
     amountMinimum: string;
     amountMaximum: (amount: string) => string;
     durationRange: string;
+    pendingKicker: string;
+    pendingTitle: string;
+    pendingAmount: string;
+    pendingRecipient: string;
+    pendingEnds: string;
+    pendingSigning: string;
+    pendingSubmitting: string;
+    pendingIndexing: string;
+    pendingHint: string;
   };
   streamCard: {
     from: string;
@@ -374,6 +383,15 @@ const en: AppCopy = {
     amountMinimum: "The minimum amount is 10 ADA.",
     amountMaximum: (amount) => `The maximum amount is ${amount} ADA.`,
     durationRange: "The duration must be between 1 and 365 days.",
+    pendingKicker: "New stream",
+    pendingTitle: "Generating contract…",
+    pendingAmount: "Amount",
+    pendingRecipient: "Employee",
+    pendingEnds: "Ends in",
+    pendingSigning: "Sign in your wallet",
+    pendingSubmitting: "Submitting transaction…",
+    pendingIndexing: "Confirming on-chain…",
+    pendingHint: "This can take a few seconds. You do not need to reload the page.",
   },
   streamCard: {
     from: "From",
@@ -628,6 +646,15 @@ const es: AppCopy = {
     amountMinimum: "El monto mínimo es 10 ADA.",
     amountMaximum: (amount) => `El monto máximo es ${amount} ADA.`,
     durationRange: "La duración debe estar entre 1 y 365 días.",
+    pendingKicker: "Nuevo stream",
+    pendingTitle: "Generando contrato…",
+    pendingAmount: "Monto",
+    pendingRecipient: "Trabajador",
+    pendingEnds: "Termina en",
+    pendingSigning: "Firmá en la wallet",
+    pendingSubmitting: "Enviando transacción…",
+    pendingIndexing: "Confirmando en la cadena…",
+    pendingHint: "Puede tardar unos segundos. No hace falta recargar la página.",
   },
   streamCard: {
     from: "De",

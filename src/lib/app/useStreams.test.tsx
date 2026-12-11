@@ -171,6 +171,11 @@ describe("useStreams", () => {
     expect(tx.submit).toHaveBeenCalled();
     expect(mocks.clearProviderCache).toHaveBeenCalled();
     expect(result.current.pending).toBeNull();
+    expect(result.current.pendingCreate).toMatchObject({
+      recipient: WORKER_PKH,
+      total: 100_000_000,
+      phase: "indexing",
+    });
     expect(result.current.error).toBeNull();
   });
 
@@ -365,6 +370,7 @@ describe("useStreams", () => {
         await vi.advanceTimersByTimeAsync(2_000);
       });
       expect(result.current.streams).toHaveLength(2);
+      expect(result.current.pendingCreate).toBeNull();
     } finally {
       vi.useRealTimers();
     }
