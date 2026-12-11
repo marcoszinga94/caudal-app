@@ -11,6 +11,12 @@ set shell := ["bash", "-cu"]
 default:
     @just --list
 
+# Install the frontend dependencies only when needed. This keeps `just build`
+# and `just test` self-contained on a fresh clone; the off-chain component has
+# its own `_install` in off-chain/Justfile.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ] || [ package-lock.json -nt node_modules ]; then npm ci --no-fund --no-audit; fi
+
 # --- On-chain (Aiken) ---
 build-on-chain:
     @echo "▶ on-chain · building · Aiken"
@@ -34,11 +40,11 @@ typecheck-off-chain:
     @just -f off-chain/Justfile typecheck
 
 # --- Frontend (Astro + React) ---
-build-frontend:
+build-frontend: _install
     @echo "▶ frontend · building · Astro"
     @npm run build
 
-test-frontend:
+test-frontend: _install
     @echo "▶ frontend · typechecking · Astro"
     @npm run typecheck
     @echo "▶ frontend · testing · Vitest"
@@ -71,10 +77,10 @@ build: build-on-chain build-off-chain build-frontend
 test: build-on-chain test-on-chain test-off-chain test-frontend test-integration
     @echo "✓ All tests passed"
 
-frontend:
+frontend: _install
     @npm run dev
 
-smoke-preprod:
+smoke-preprod: _install
     @npm run smoke:preprod
 
 clean:
