@@ -151,8 +151,9 @@ npm run test:e2e
 - Timeout 20 minutos.
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
-- `e2e/a11y.spec.ts` corre axe A/AA en landing/app (desktop y mobile) y falla ante critical/serious.
+- `e2e/a11y.spec.ts` corre axe A/AA en landing/app/docs (desktop y mobile) y falla ante critical/serious.
 - `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en/en-es.
+- `e2e/docs.spec.ts` verifica `/docs` y `/es/docs`: render, TOC, cambio de idioma y ausencia de overflow 16:9.
 
 ## 7. Cobertura actual
 

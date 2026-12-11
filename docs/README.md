@@ -2,6 +2,9 @@
 
 Documentación de la app de pagos por segundo sobre Cardano preprod.
 
+La versión pública para jueces y clientes vive en la propia web: [`/docs`](../src/pages/docs.astro)
+y [`/es/docs`](../src/pages/es/docs.astro).
+
 | Documento                                                                  | Para qué                                                                          |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [`architecture.md`](architecture.md)                                       | Cómo está armado el sistema, módulos, roles, flujos, fee y seguridad.             |

@@ -8,6 +8,7 @@ export interface LandingCopy {
     how: string;
     security: string;
     faq: string;
+    docs: string;
     openApp: string;
     openAppShort: string;
     openMenu: string;
@@ -44,7 +45,7 @@ export interface LandingCopy {
     items: Array<{ question: string; answer: string }>;
   };
   cta: { title: string; body: string; button: string };
-  footer: { note: string };
+  footer: { note: string; docs: string };
   preview: {
     title: string;
     id: string;
@@ -71,6 +72,7 @@ const en: LandingCopy = {
     how: "How it works",
     security: "Security",
     faq: "FAQ",
+    docs: "Docs",
     openApp: "Open the app",
     openAppShort: "Open",
     openMenu: "Open menu",
@@ -158,7 +160,7 @@ const en: LandingCopy = {
     body: "The app runs on Cardano Preprod: real streams, signed by your wallet. The admin reads the protocol pause state and the company can cancel at any time.",
     button: "Open the app",
   },
-  footer: { note: "Cardano DevX Hackathon · Preprod" },
+  footer: { note: "Cardano DevX Hackathon · Preprod", docs: "Documentation" },
   preview: {
     title: "Monthly stream",
     id: "#2481 · employer 0x7c4",
@@ -186,6 +188,7 @@ const es: LandingCopy = {
     how: "Cómo funciona",
     security: "Seguridad",
     faq: "Preguntas",
+    docs: "Docs",
     openApp: "Abrir la aplicación",
     openAppShort: "Abrir",
     openMenu: "Abrir menú",
@@ -273,7 +276,7 @@ const es: LandingCopy = {
     body: "La aplicación opera en Cardano Preprod: streams reales, firmados con su wallet. El administrador consulta la pausa del protocolo y la empresa puede cancelar en cualquier momento.",
     button: "Abrir la aplicación",
   },
-  footer: { note: "Cardano DevX Hackathon · Preprod" },
+  footer: { note: "Cardano DevX Hackathon · Preprod", docs: "Documentación" },
   preview: {
     title: "Stream mensual",
     id: "#2481 · empresa 0x7c4",

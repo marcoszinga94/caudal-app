@@ -7,16 +7,23 @@ import LanguageSwitch from "./LanguageSwitch.astro";
 
 interface Props {
   locale: Locale;
+  /** Base para los anclas de la landing cuando la nav se usa en otra página. */
+  anchorsBase?: string;
+  /** Ruta actual para el switch de idioma. */
+  alternateHref?: string;
+  currentPage?: "home" | "docs";
 }
 
-const { locale } = Astro.props;
+const { locale, anchorsBase = "", alternateHref = "/", currentPage = "home" } = Astro.props;
 const copy = landingCopy[locale];
 const appHref = localizePath("/app", locale);
+const docsHref = localizePath("/docs", locale);
 
 const navLinks = [
-  { href: "#como", label: copy.nav.how },
-  { href: "#seguridad", label: copy.nav.security },
-  { href: "#preguntas", label: copy.nav.faq },
+  { href: `${anchorsBase}#como`, label: copy.nav.how },
+  { href: `${anchorsBase}#seguridad`, label: copy.nav.security },
+  { href: `${anchorsBase}#preguntas`, label: copy.nav.faq },
+  { href: docsHref, label: copy.nav.docs },
 ];
 ---
 
@@ -27,7 +34,7 @@ const navLinks = [
   >
     <a
       href={localizePath("/", locale)}
-      aria-current="page"
+      aria-current={currentPage === "home" ? "page" : undefined}
       class="flex items-center rounded-full px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <CaudalLogo markClassName="h-5 w-5" />
@@ -37,7 +44,13 @@ const navLinks = [
       {navLinks.map((link) => (
         <a
           href={link.href}
-          class="whitespace-nowrap rounded-full px-3 py-1 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-current={link.href === docsHref && currentPage === "docs" ? "page" : undefined}
+          class={
+            "whitespace-nowrap rounded-full px-3 py-1 text-sm transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
+            (link.href === docsHref && currentPage === "docs"
+              ? "bg-white/5 text-ink"
+              : "text-muted hover:bg-white/5 hover:text-ink")
+          }
         >
           {link.label}
         </a>
@@ -47,8 +60,8 @@ const navLinks = [
     <div class="flex items-center gap-2">
       <LanguageSwitch
         locale={locale}
-        hrefEs={localizePath("/", "es")}
-        hrefEn={localizePath("/", "en")}
+        hrefEs={localizePath(alternateHref, "es")}
+        hrefEn={localizePath(alternateHref, "en")}
         label={copy.nav.language}
       />
       <a
@@ -89,6 +102,7 @@ const navLinks = [
       <a
         href={link.href}
         data-index={index}
+        aria-current={link.href === docsHref && currentPage === "docs" ? "page" : undefined}
         class="rounded-2xl px-4 py-4 text-3xl font-semibold text-ink transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {link.label}
