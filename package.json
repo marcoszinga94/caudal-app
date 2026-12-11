@@ -21,8 +21,8 @@
     "test:e2e:ui": "playwright test --ui",
     "smoke:preprod": "node scripts/preprod-smoke.mjs",
     "astro": "astro",
-    "format": "prettier --write \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"off-chain/**/*.{ts,md,json}\" \"devnet/**/*.{mjs,md}\" \"spec/**/*.md\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,astro,css}\" \"e2e/**/*.ts\" \"off-chain/**/*.{ts,md,json}\" \"devnet/**/*.{mjs,md}\" \"spec/**/*.md\" \"public/*.js\" \"*.{mjs,json,md}\" \"docs/**/*.md\" \"README.md\"",
     "lint": "npm run typecheck && npm run format:check"
   },
   "dependencies": {

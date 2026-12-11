@@ -32,3 +32,15 @@ blob-report/
 # on-chain mirror build artifacts
 on-chain/build/
 on-chain/plutus.json
+
+# off-chain build artifacts and local deployment state
+off-chain/dist/
+off-chain/settings.json
+off-chain/src/blueprint.generated.ts
+
+# local devnet
+.yaci-devnet.log
+
+# Yaci DevKit logs/history
+logs/
+yaci-cli.history

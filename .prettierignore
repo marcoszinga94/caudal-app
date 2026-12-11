@@ -9,3 +9,5 @@ src/lib/cardano/blueprint.generated.ts
 on-chain/build
 on-chain/plutus.json
 public/*.png
+off-chain/src/blueprint.generated.ts
+off-chain/dist

@@ -1,0 +1,57 @@
+# Off-chain component (MeshJS + contracts-library, beta) — Caudal stream
+# Part of Caudal
+#
+# @meshsdk/core is pinned exactly in package.json, within the Mesh 2 peer
+# range of @contracts-library/meshjs, whose Settings parts src/settings.ts
+# builds with a Mesh TxBuilder. Keep the two packages aligned with the
+# versions used by the frontend.
+
+# Install dependencies only when needed — node_modules is missing, or
+# package.json changed since the last install. Repeat runs stay fast and quiet
+# when deps are already up to date.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Build the importable library into dist/ (JS + type declarations).
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+typecheck: _install
+    @npm run --silent typecheck
+
+# Status: bundled blueprint, env readiness and the current Settings value.
+dev: _install
+    npm run start
+
+# Launch the Settings instance (pause_protocol = false), owned by your wallet's
+# key, and save it to settings.json. Streams are bound to it. <delay> is the
+# minimum ms between proposing a change and applying it.
+settings-init delay="0": _install
+    npx tsx src/cli.ts settings-init {{delay}}
+
+# Pause the protocol: propose pause_protocol = true, then apply it.
+pause: _install
+    npx tsx src/cli.ts pause
+
+# Unpause the protocol: propose pause_protocol = false, then apply it.
+unpause: _install
+    npx tsx src/cli.ts unpause
+
+# Create a stream to <recipient> for <lovelace> during <days> days.
+create recipient lovelace days="30": _install
+    npx tsx src/cli.ts create {{recipient}} {{lovelace}} {{days}}
+
+# Claim the stream produced by the create transaction <txhash>.
+claim txhash: _install
+    npx tsx src/cli.ts claim {{txhash}}
+
+# Cancel the stream produced by <txhash>, paying the accrued amount to
+# <recipient> and returning the rest to the sender.
+cancel txhash recipient: _install
+    npx tsx src/cli.ts cancel {{txhash}} {{recipient}}
+
+clean:
+    @rm -rf node_modules dist settings.json

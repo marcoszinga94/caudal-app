@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-11 — Estructura cardano-init y E2E del stream
+
+- `Justfile` raíz con `build`, `test`, `frontend`, `devnet` y
+  `test-integration`; `just build` y `just test` corren desde la raíz.
+- Nuevo paquete `off-chain/` (MeshJS + contracts-library): `StreamContract`,
+  CLI de `settings-init`/`pause`/`create`/`claim`/`cancel`, tests offline y
+  E2E contra un devnet.
+- Nuevo `devnet/` con el ciclo de Yaci DevKit y el smoke del índice/blueprint.
+- E2E real del stream: crear, cobrar parcial, cancelar, cobro final y
+  pausa/despausa; corre con `just test` y exige el devnet con
+  `just test-integration-required`.
+- `spec/` con la especificación del protocolo `stream`.
+- README con estructura, comandos, deployment Preprod completo y equipo.
+- CI con job `off-chain`; `.env.example` con las variables del CLI/devnet.
+
 ## 2026-12-11 — Correcciones de la auditoría completa
 
 ### Protocolo

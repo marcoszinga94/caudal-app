@@ -62,9 +62,42 @@ el resto vuelve.
 | Tests          | Vitest 5 + Testing Library; Playwright 1.66                                          |
 | Deploy         | Vercel (también Netlify o cualquier host estático)                                   |
 
+## Estructura
+
+El repo sigue la estructura de `cardano-init`, con el frontend en la raíz:
+
+```text
+caudal-app/
+├── Justfile              # build, test, frontend, devnet
+├── on-chain/             # validadores Aiken + tests
+├── off-chain/            # bindings MeshJS + CLI del stream
+├── devnet/               # Yaci DevKit + E2E
+├── blueprint/            # CIP-57 que consumen la app y el off-chain
+├── spec/                 # especificación del protocolo
+├── src/                  # frontend Astro + React
+├── docs/                 # arquitectura, operación y verificación
+└── e2e/                  # Playwright
+```
+
+Comandos principales:
+
+```bash
+just build              # on-chain + off-chain + frontend
+just test               # Aiken + Vitest + devnet E2E (si Yaci está disponible)
+just frontend           # Astro dev en http://localhost:4321
+just devnet             # Yaci DevKit persistente
+just test-integration   # E2E del stream contra Yaci DevKit
+just test-e2e           # Playwright
+```
+
+`just test` incluye el E2E del stream en Yaci DevKit. Si Yaci no está
+instalado, el devnet se saltea para que el resto del suite siga verde; para
+exigirlo, usá `just test-integration-required` o `CARDANO_INIT_REQUIRE_DEVNET=1`.
+Instalación de Yaci: `npm install -g @bloxbean/yaci-devkit`.
+
 ## Quick start
 
-Requisitos: **Node.js >= 22.23.4** y npm.
+Requisitos: **Node.js >= 22.23.4**, npm y `just`.
 
 ```bash
 npm ci
@@ -84,11 +117,20 @@ npx astro dev stop
 Verificación completa:
 
 ```bash
+just build
+just test
+just test-e2e
+```
+
+O por componente:
+
+```bash
 npm run typecheck
 npm run test
 npm run test:coverage
 npm run test:e2e
 npm run build
+cd on-chain && aiken check
 ```
 
 ## Variables de entorno
@@ -117,20 +159,28 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ## Scripts
 
-| Comando                    | Qué hace                                                           |
-| -------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`              | Astro dev en `http://localhost:4321`                               |
-| `npm run build`            | Build estático en `dist/` (embebe el blueprint)                    |
-| `npm run preview`          | Sirve el build local                                               |
-| `npm run typecheck`        | `astro check`                                                      |
-| `npm run audit`            | Auditoría de dependencias con allowlist de advisories Node-only    |
-| `npm run test`             | Vitest, una pasada                                                 |
-| `npm run test:watch`       | Vitest en watch                                                    |
-| `npm run test:coverage`    | Vitest + cobertura V8                                              |
-| `npm run test:e2e`         | Playwright (desktop + mobile)                                      |
-| `npm run test:e2e:ui`      | Playwright UI                                                      |
-| `npm run smoke:preprod`    | Smoke de solo lectura contra Preprod (Koios, Settings, streams)    |
-| `npm run bundle-blueprint` | `blueprint/plutus.json` → `src/lib/cardano/blueprint.generated.ts` |
+| Comando                          | Qué hace                                                           |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                    | Astro dev en `http://localhost:4321`                               |
+| `npm run build`                  | Build estático en `dist/` (embebe el blueprint)                    |
+| `npm run preview`                | Sirve el build local                                               |
+| `npm run typecheck`              | `astro check`                                                      |
+| `npm run audit`                  | Auditoría de dependencias con allowlist de advisories Node-only    |
+| `npm run test`                   | Vitest, una pasada                                                 |
+| `npm run test:watch`             | Vitest en watch                                                    |
+| `npm run test:coverage`          | Vitest + cobertura V8                                              |
+| `npm run test:e2e`               | Playwright (desktop + mobile)                                      |
+| `npm run test:e2e:ui`            | Playwright UI                                                      |
+| `npm run smoke:preprod`          | Smoke de solo lectura contra Preprod (Koios, Settings, streams)    |
+| `npm run bundle-blueprint`       | `blueprint/plutus.json` → `src/lib/cardano/blueprint.generated.ts` |
+| `just build`                     | On-chain + off-chain + frontend                                    |
+| `just test`                      | Aiken + off-chain + frontend + devnet E2E                          |
+| `just frontend`                  | Astro dev en `http://localhost:4321`                               |
+| `just devnet`                    | Yaci DevKit persistente                                            |
+| `just test-integration`          | E2E del stream contra Yaci DevKit                                  |
+| `just test-integration-required` | Igual, pero falla si el devnet no corrió                           |
+| `just test-e2e`                  | Playwright (desktop + mobile)                                      |
+| `just clean`                     | Limpia artefactos de todos los componentes                         |
 
 `predev` y `prebuild` ejecutan `bundle-blueprint` automáticamente.
 
@@ -149,6 +199,30 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 - [`docs/security-audit.md`](docs/security-audit.md) — revisión de seguridad interna (no auditoría externa).
 - [`docs/roadmap.md`](docs/roadmap.md) — lo que falta, con los fixes de
   seguridad ordenados por urgencia y sin fechas.
+
+## Deployment Preprod
+
+| Item             | Valor                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| Script address   | `addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c`                                              |
+| Script hash      | `832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1`                                                     |
+| NFT policy       | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`                                                     |
+| Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
+| Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
+| Treasury address | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
+
+Las direcciones se derivan del blueprint y sus parámetros; no hay una
+transacción de “deploy” de los scripts. Para crear streams nuevas hay que usar
+la dirección actual. Las streams de direcciones anteriores
+(`addr_test1wz3xk76…`, `addr_test1wzkp0…` y `addr_test1wq7g…`) no aparecen en
+la app.
+
+## Equipo
+
+- **marcoszinga94** — app, contrato `stream`, tests y deploy.
+- **isoale** — scaffold `cardano-init`, ContractsLibrary y devnet.
+
+Completar con nombres completos y contacto para la entrega final.
 
 ## Estado actual y límites
 
@@ -176,33 +250,42 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ```text
 caudal-app/                    # entrega oficial
+├── Justfile                   # build, test, frontend, devnet
 ├── on-chain/                  # validador stream + tests Aiken
-├── blueprint/plutus.json      # CIP-57 que consume la app
+├── off-chain/                 # bindings MeshJS + CLI del stream
+├── devnet/                    # Yaci DevKit + E2E del stream
+├── blueprint/plutus.json      # CIP-57 que consumen app y off-chain
+├── spec/                      # especificación del protocolo
 ├── src/                       # frontend Astro + React
 └── docs/                      # arquitectura, operación y verificación
 
-Brigada_Hackathon_DevX/        # scaffold cardano-init
+Brigada_Hackathon_DevX/        # scaffold cardano-init original
 ├── on-chain/                  # giftcard de ejemplo (no incluye stream)
 ├── off-chain/                 # CLI de Settings y gift cards
 └── devnet/                    # Yaci DevKit
 ```
 
-El contrato `stream` y el frontend están en **caudal-app**. El scaffold
-`Brigada_Hackathon_DevX` demuestra cardano-init, ContractsLibrary y devnet, pero
-no contiene el validador `stream`; no lo presentes como la fuente del contrato.
+El contrato `stream`, el frontend y el off-chain están en **caudal-app**. El
+scaffold `Brigada_Hackathon_DevX` se conserva como referencia de `cardano-init`,
+ContractsLibrary y devnet; no es la fuente del contrato.
 
 Para cambiar el contrato: compilar y testear en `on-chain/` de este repo,
 copiar `blueprint/plutus.json` y rebuild. Para cambiar la instancia de Settings:
-usar el CLI de `off-chain/` del scaffold y actualizar las variables
+usar `just -f off-chain/Justfile settings-init` y actualizar las variables
 `PUBLIC_SETTINGS_*`. Ver [`docs/operations.md`](docs/operations.md).
 
-El CI de este repo corre **frontend + Aiken**: typecheck, tests, build, E2E y,
-en el job `on-chain`, `aiken check` + `aiken build` + verificación de que
-`blueprint/plutus.json` coincide con la fuente. Para reproducirlo localmente:
+El CI de este repo corre **frontend + off-chain + Aiken**: typecheck, tests,
+build y E2E; en el job `on-chain`, `aiken check` + `aiken build` + verificación
+de que `blueprint/plutus.json` coincide con la fuente. El E2E del stream contra
+Yaci DevKit se corre localmente con `just test` o, para exigirlo,
+`just test-integration-required`. Para reproducirlo localmente:
 
 ```bash
-npm ci
-npm test
-npm run test:e2e
-cd on-chain && aiken check
+just build
+just test
+just test-e2e
 ```
+
+`just test` incluye el E2E del stream contra Yaci DevKit; si Yaci no está
+instalado, ese paso se saltea. Para exigirlo:
+`just test-integration-required`.
