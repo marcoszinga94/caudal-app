@@ -52,6 +52,7 @@ export interface LandingCopy {
     title: string;
     id: string;
     badge: string;
+    completed: string;
     available: string;
     total: (formattedTotal: string, remainingDays: number) => string;
     withdrawn: string;
@@ -170,6 +171,7 @@ const en: LandingCopy = {
     title: "Monthly stream",
     id: "#2481 · employer 0x7c4",
     badge: "accruing",
+    completed: "completed",
     available: "Available now",
     total: (formattedTotal, remainingDays) =>
       `of ${formattedTotal} ADA · ends in ${remainingDays} days`,
@@ -289,6 +291,7 @@ const es: LandingCopy = {
     title: "Stream mensual",
     id: "#2481 · empresa 0x7c4",
     badge: "devengando",
+    completed: "completado",
     available: "Disponible ahora",
     total: (formattedTotal, remainingDays) =>
       `de ${formattedTotal} ADA · termina en ${remainingDays} días`,

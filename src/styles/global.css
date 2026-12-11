@@ -502,7 +502,7 @@ body::after {
     transform: translate3d(
       calc(var(--mx, 0) * var(--shift, 0px)),
       calc(var(--my, 0) * var(--shift, 0px)),
-      var(--z, 0px)
+      calc(var(--z, 0px) + var(--lift, 0px))
     );
   }
 }
@@ -565,3 +565,160 @@ body::after {
 
 /* Ancho inicial de la vista previa sin atributo style (11 de 30 días). */
 .preview-bar-initial { width: 36.7%; }
+
+/* ---------------------------------------------------------------------------
+   Hero cinematográfico: etapa sticky que se scrubbea con el scroll.
+   Solo se activa con JS, desktop y sin reduced motion.
+--------------------------------------------------------------------------- */
+
+.hero-stage {
+  --hero-progress: 0;
+}
+
+.hero-copy {
+  transform: translate3d(0, calc(var(--hero-progress, 0) * -80px), 0);
+  opacity: calc(1 - var(--hero-progress, 0) * 0.62);
+}
+
+.hero-card {
+  --lift: calc(var(--hero-progress, 0) * 34px);
+  transform:
+    perspective(1200px)
+    translate3d(0, calc(var(--hero-progress, 0) * -34px), 0)
+    rotateX(calc(var(--hero-progress, 0) * -3deg))
+    rotateY(calc(var(--hero-progress, 0) * 5deg))
+    scale(calc(1 + var(--hero-progress, 0) * 0.05));
+  transform-style: preserve-3d;
+}
+
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  html.has-js .hero-stage {
+    height: 175vh;
+  }
+
+  html.has-js .hero-stage-inner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* Entrada coreografiada del hero. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(18px);
+    animation: hero-enter 900ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation-delay: calc(var(--enter-delay, 0) * 90ms);
+  }
+
+  .hero-enter-card {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(26px) scale(0.975);
+    animation: hero-enter-card 1100ms cubic-bezier(0.32, 0.72, 0, 1) 160ms both;
+  }
+
+  [data-enter-delay="0"] { --enter-delay: 0; }
+  [data-enter-delay="1"] { --enter-delay: 1; }
+  [data-enter-delay="2"] { --enter-delay: 2; }
+  [data-enter-delay="3"] { --enter-delay: 3; }
+  [data-enter-delay="4"] { --enter-delay: 4; }
+}
+
+@keyframes hero-enter {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes hero-enter-card {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Línea de sección que se dibuja al entrar. */
+.rule-draw {
+  background: rgba(44, 44, 44, 0.6);
+}
+
+.rule-draw::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(94, 231, 255, 0.5) 20%,
+    rgba(155, 232, 184, 0.7) 50%,
+    rgba(94, 231, 255, 0.5) 80%,
+    transparent
+  );
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1400ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rule-draw.is-drawn::before {
+  transform: scaleX(1);
+}
+
+/* Paso activo: se enciende cuando cruza el centro del viewport. */
+.step-card.is-active {
+  --frame-bg: var(--color-surface-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 48px -18px rgba(94, 231, 255, 0.75);
+}
+
+/* El chip cambia cuando el stream llega al 100 % en la cinemática. */
+.preview-chip {
+  transition:
+    border-color 600ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 600ms cubic-bezier(0.32, 0.72, 0, 1),
+    color 600ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.preview-chip.is-complete {
+  border-color: rgba(94, 231, 255, 0.45);
+  background-color: rgba(94, 231, 255, 0.1);
+  color: var(--color-accent);
+}
+
+.preview-chip.is-complete .neon-dot {
+  background-color: var(--color-accent);
+  box-shadow:
+    0 0 0 3px rgba(94, 231, 255, 0.12),
+    0 0 12px rgba(94, 231, 255, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy,
+  .hero-card {
+    transform: none;
+    opacity: 1;
+  }
+
+  .hero-enter,
+  .hero-enter-card {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    animation: none;
+  }
+
+  .rule-draw::before {
+    transform: scaleX(1);
+    transition: none;
+  }
+}

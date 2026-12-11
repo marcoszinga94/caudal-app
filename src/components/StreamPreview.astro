@@ -43,12 +43,15 @@ const formattedTotal = total.toLocaleString(numberLocale, {
           <p class="text-xs text-faint">{copy.id}</p>
         </div>
         <span
-          class="neon-chip-active inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
+          class="preview-chip neon-chip-active inline-flex shrink-0 items-center gap-2 rounded-full border border-money/30 bg-money/10 px-3 py-1 text-xs text-money"
+          data-preview-badge
+          data-badge-default={copy.badge}
+          data-badge-complete={copy.completed}
         >
           <span
             class="neon-dot h-1.5 w-1.5 rounded-full bg-money motion-reduce:animate-none motion-safe:animate-pulse"
             aria-hidden="true"></span>
-          {copy.badge}
+          <span data-preview-badge-label>{copy.badge}</span>
         </span>
       </div>
 
@@ -147,6 +150,10 @@ const formattedTotal = total.toLocaleString(numberLocale, {
 
     const balance = card.querySelector<HTMLElement>("[data-preview-balance]");
     const bar = card.querySelector<HTMLElement>("[data-preview-bar]");
+    const badge = card.querySelector<HTMLElement>("[data-preview-badge]");
+    const badgeLabel = card.querySelector<HTMLElement>("[data-preview-badge-label]");
+    const initialAvailable = (total * startedDays) / days;
+    let cinematic = 0;
 
     const format = (value: number): string =>
       value.toLocaleString(numberLocale, {
@@ -154,12 +161,38 @@ const formattedTotal = total.toLocaleString(numberLocale, {
         maximumFractionDigits: 4,
       });
 
-    const render = (): void => {
-      const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
-      const available = Math.min(total, elapsedSeconds * rate);
+    const paint = (available: number): void => {
       if (balance) balance.textContent = format(available);
       if (bar) bar.style.width = `${(available / total) * 100}%`;
     };
+
+    const render = (): void => {
+      if (cinematic > 0) return;
+      const elapsedSeconds = Math.max(0, (Date.now() - startedAt) / 1000);
+      paint(Math.min(total, elapsedSeconds * rate));
+    };
+
+    const renderCinematic = (progress: number): void => {
+      paint(initialAvailable + (total - initialAvailable) * progress);
+      const complete = progress >= 0.995;
+      badge?.classList.toggle("is-complete", complete);
+      if (badgeLabel) {
+        badgeLabel.textContent = complete
+          ? (badge?.dataset.badgeComplete ?? "")
+          : (badge?.dataset.badgeDefault ?? "");
+      }
+    };
+
+    window.addEventListener("caudal:hero-progress", (event) => {
+      const detail = (event as CustomEvent<number>).detail;
+      cinematic = typeof detail === "number" ? Math.min(1, Math.max(0, detail)) : 0;
+      if (cinematic > 0) renderCinematic(cinematic);
+      else {
+        badge?.classList.remove("is-complete");
+        if (badgeLabel) badgeLabel.textContent = badge?.dataset.badgeDefault ?? "";
+        render();
+      }
+    });
 
     render();
 

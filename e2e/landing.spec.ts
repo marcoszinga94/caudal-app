@@ -104,7 +104,7 @@ test.describe("landing", () => {
       .toContain("rotate");
   });
 
-  test("la barra de progreso crece y el hero hace parallax al scrollear", async ({ page }) => {
+  test("la barra de progreso crece al scrollear", async ({ page }) => {
     await page.goto("/");
     const bar = page.locator("[data-scroll-progress]");
     await expect(bar).toBeAttached();
@@ -119,20 +119,59 @@ test.describe("landing", () => {
     await expect
       .poll(() => bar.evaluate((element) => getComputedStyle(element).transform))
       .not.toBe(before);
+  });
+
+  test("el hero se fija y el stream se completa al scrollear", async ({ page }) => {
+    await page.goto("/");
+
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      test.skip();
+      return;
+    }
+
+    const balance = page.locator("[data-preview-balance]");
+    const initial = await balance.textContent();
+    const stage = page.locator("[data-hero-stage]");
+
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = "auto";
+      const target = document.querySelector<HTMLElement>("[data-hero-stage]");
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top + target.offsetHeight - window.innerHeight + 4);
+    });
 
     await expect
       .poll(() =>
-        page
-          .locator("[data-hero-copy]")
-          .evaluate((element) => (element as HTMLElement).style.transform),
+        stage.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--hero-progress").trim(),
+        ),
       )
-      .toContain("translate3d");
+      .toBe("1.0000");
+
+    await expect.poll(() => balance.textContent()).not.toBe(initial);
+    await expect(page.locator("[data-preview-badge-label]")).toHaveText("completed");
+  });
+
+  test("los pasos se iluminan al cruzar el centro", async ({ page }) => {
+    await page.goto("/");
+
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = "auto";
+      const card = document.querySelector<HTMLElement>("[data-step-card]");
+      if (!card) return;
+      const top = card.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top - window.innerHeight / 2);
+    });
+
+    await expect.poll(() => page.locator(".step-card.is-active").count()).toBeGreaterThan(0);
+    await expect(page.locator("[data-rule-draw]")).toHaveClass(/is-drawn/);
   });
 
   test.describe("con reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
-    test("el hero no aplica parallax", async ({ page }) => {
+    test("el hero no se fija ni se completa", async ({ page }) => {
       await page.goto("/");
       await page.evaluate(() => {
         document.documentElement.style.scrollBehavior = "auto";
@@ -140,11 +179,19 @@ test.describe("landing", () => {
       });
       await page.waitForTimeout(200);
 
-      const transform = await page
-        .locator("[data-hero-copy]")
-        .evaluate((element) => (element as HTMLElement).style.transform);
+      const state = await page.evaluate(() => {
+        const stage = document.querySelector<HTMLElement>("[data-hero-stage]");
+        const inner = document.querySelector<HTMLElement>("[data-hero-stage-inner]");
+        return {
+          progress: stage
+            ? getComputedStyle(stage).getPropertyValue("--hero-progress").trim()
+            : null,
+          position: inner ? getComputedStyle(inner).position : null,
+        };
+      });
 
-      expect(transform).toBe("");
+      expect(state.progress === "0" || state.progress === "0.0000").toBe(true);
+      expect(state.position).not.toBe("sticky");
     });
   });
 
