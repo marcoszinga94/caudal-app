@@ -1,4 +1,4 @@
-import { FixedWindowLimiter } from "./rateLimit";
+import { FixedWindowLimiter } from "./rateLimit.js";
 
 /** Endpoints de Koios que la app puede usar a través del proxy. */
 export const KOIOS_ENDPOINTS = new Set([
