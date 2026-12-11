@@ -6,8 +6,8 @@ cobra cuando quiere. Si la empresa cancela, el trabajador recibe lo trabajado y
 el resto vuelve.
 
 - **Demo:** <https://caudalapp.vercel.app>
-- **Landing:** `/`
-- **App:** `/app`
+- **Landing:** `/` (español) y `/en` (inglés)
+- **App:** `/app` (español) y `/en/app` (inglés)
 - **Red:** Cardano **preprod** (la app no opera en mainnet)
 - **Cambios post-auditoría:** [`CHANGELOG.md`](CHANGELOG.md)
 
@@ -127,6 +127,7 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 | `npm run test:coverage`    | Vitest + cobertura V8                                              |
 | `npm run test:e2e`         | Playwright (desktop + mobile)                                      |
 | `npm run test:e2e:ui`      | Playwright UI                                                      |
+| `npm run smoke:preprod`    | Smoke de solo lectura contra Preprod (Koios, Settings, streams)    |
 | `npm run bundle-blueprint` | `blueprint/plutus.json` → `src/lib/cardano/blueprint.generated.ts` |
 
 `predev` y `prebuild` ejecutan `bundle-blueprint` automáticamente.

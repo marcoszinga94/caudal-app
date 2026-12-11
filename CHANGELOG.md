@@ -29,7 +29,12 @@
 
 ### Interfaz
 
-- Primera visita en español; el selector guarda la preferencia.
+- Español en `/` e inglés en `/en`; el selector de idioma conserva la ruta.
 - Etiqueta **Preprod · tADA de prueba · sin valor real** junto al saldo.
 - Link a Cardanoscan y hora de última lectura en la tarjeta del stream.
 - Reintento explícito en el banner de error y contraste secundario mejorado.
+
+### Testing
+
+- `npm run smoke:preprod`: smoke de solo lectura contra Preprod (Koios, Settings,
+  script, streams y recibos NFT). No firma ni envía transacciones.

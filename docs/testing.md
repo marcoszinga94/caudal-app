@@ -22,7 +22,12 @@ npm run test:watch      # watch
 npm run test:coverage   # cobertura V8
 npm run test:e2e        # Playwright desktop + mobile
 npm run test:e2e:ui     # UI de Playwright
+npm run smoke:preprod   # smoke de solo lectura contra Preprod
 ```
+
+`smoke:preprod` no firma ni envía transacciones: verifica Koios, Settings,
+script derivado, datums y recibos NFT. Requiere `.env` con los `PUBLIC_*` y no
+se ejecuta en CI.
 
 ## 3. Configuración de Vitest
 
@@ -164,8 +169,8 @@ git diff --exit-code -- on-chain/plutus.json blueprint/plutus.json
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
 - `e2e/a11y.spec.ts` corre axe A/AA en landing/app/docs (desktop y mobile) y falla ante critical/serious.
-- `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en/en-es.
-- `e2e/docs.spec.ts` verifica `/docs` y `/es/docs`: render, TOC, cambio de idioma y ausencia de overflow 16:9.
+- `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en es/en.
+- `e2e/docs.spec.ts` verifica `/docs` y `/en/docs`: render, TOC, cambio de idioma y ausencia de overflow 16:9.
 
 ## 7. Cobertura actual
 

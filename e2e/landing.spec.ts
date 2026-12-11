@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("landing", () => {
   test("sirve inglés cuando la preferencia es inglés", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -10,19 +10,17 @@ test.describe("landing", () => {
     );
     const cta = page.getByRole("link", { name: "Open the app" }).first();
     await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute("href", "/app");
+    await expect(cta).toHaveAttribute("href", "/en/app");
 
     const switcher = page.locator('[data-language-switch] a[hreflang="es"]');
     await expect(switcher).toBeVisible();
-    await expect(switcher).toHaveAttribute("href", "/es");
+    await expect(switcher).toHaveAttribute("href", "/");
   });
 
-  test("sin preferencia redirige a español", async ({ page }) => {
-    await page.goto("/es");
-    await page.evaluate(() => localStorage.removeItem("caudal:locale"));
+  test("la raíz sirve español", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page).toHaveURL(/\/es\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "El sueldo se libera segundo a segundo",
@@ -30,7 +28,7 @@ test.describe("landing", () => {
   });
 
   test("la versión en español mantiene el contenido formal", async ({ page }) => {
-    await page.goto("/es");
+    await page.goto("/");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -40,11 +38,11 @@ test.describe("landing", () => {
 
     const switcher = page.locator('[data-language-switch] a[hreflang="en"]');
     await expect(switcher).toBeVisible();
-    await expect(switcher).toHaveAttribute("href", "/");
+    await expect(switcher).toHaveAttribute("href", "/en");
   });
 
   test("navega a las secciones desde el menú de escritorio", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
     const viewport = page.viewportSize();
 
     if ((viewport?.width ?? 0) < 640) {
@@ -60,7 +58,7 @@ test.describe("landing", () => {
   });
 
   test("el menú móvil se abre y se cierra", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
 
     if ((page.viewportSize()?.width ?? 0) >= 640) {
       test.skip();
@@ -81,7 +79,7 @@ test.describe("landing", () => {
   });
 
   test("las preguntas frecuentes despliegan la respuesta", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
     const faq = page
       .locator("details")
       .filter({ hasText: "Can the same amount be claimed twice?" });
@@ -96,7 +94,7 @@ test.describe("landing", () => {
   });
 
   test("el hero monta el campo de partículas y la card reacciona al puntero", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
     await expect(page.locator("[data-flow-canvas]")).toBeAttached();
 
     if ((page.viewportSize()?.width ?? 0) < 640) {
@@ -118,7 +116,7 @@ test.describe("landing", () => {
   });
 
   test("la barra de progreso crece al scrollear", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
     const bar = page.locator("[data-scroll-progress]");
     await expect(bar).toBeAttached();
 
@@ -135,7 +133,7 @@ test.describe("landing", () => {
   });
 
   test("el monto sube al scrollear sin frenar la página", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
 
     if ((page.viewportSize()?.width ?? 0) < 1024) {
       test.skip();
@@ -167,7 +165,7 @@ test.describe("landing", () => {
   });
 
   test("los pasos se iluminan al cruzar el centro", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/en");
 
     await page.evaluate(() => {
       document.documentElement.style.scrollBehavior = "auto";
@@ -185,7 +183,7 @@ test.describe("landing", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("el hero no se fija ni se completa", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/en");
       await page.evaluate(() => {
         document.documentElement.style.scrollBehavior = "auto";
         window.scrollTo(0, 600);
@@ -209,7 +207,7 @@ test.describe("landing", () => {
   });
 
   test("no desborda horizontalmente", async ({ page }) => {
-    for (const path of ["/", "/es"]) {
+    for (const path of ["/", "/en"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
 

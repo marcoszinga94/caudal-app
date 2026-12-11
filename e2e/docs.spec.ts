@@ -2,16 +2,16 @@ import { expect, test } from "@playwright/test";
 
 const cases = [
   {
-    path: "/docs",
+    path: "/en/docs",
     heading: "Everything you need to understand and try Caudal",
     mobileToc: "Open index",
-    alternateHref: "/es/docs",
+    alternateHref: "/docs",
   },
   {
-    path: "/es/docs",
+    path: "/docs",
     heading: "Todo lo necesario para entender y probar Caudal",
     mobileToc: "Abrir índice",
-    alternateHref: "/docs",
+    alternateHref: "/en/docs",
   },
 ] as const;
 
@@ -32,10 +32,10 @@ test("la documentación pública renderiza y navega en ambos idiomas", async ({ 
 });
 
 test("la nav de la landing enlaza a la documentación", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.locator('a[href="/en/docs"]').first()).toHaveCount(1);
   await page.goto("/");
   await expect(page.locator('a[href="/docs"]').first()).toHaveCount(1);
-  await page.goto("/es");
-  await expect(page.locator('a[href="/es/docs"]').first()).toHaveCount(1);
 });
 
 test("la documentación no desborda en 16:9", async ({ page }) => {

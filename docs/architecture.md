@@ -43,7 +43,7 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/components/AppShell.tsx`            | Login, roles, formularios, tarjetas, panel admin.                    |
 | `src/components/AdminDashboard.tsx`      | Empresas, trabajadores, actividad y alias.                           |
 | `src/components/PasswordPage.tsx`        | Recuperar, definir y cambiar contraseña.                             |
-| `src/pages/*-password.astro`             | Rutas en/es de las páginas de contraseña.                            |
+| `src/pages/*-password.astro`             | Rutas en español/inglés de las páginas de contraseña.                |
 | `src/lib/app/session.ts`                 | CIP-30, cuentas locales, roles.                                      |
 | `src/lib/app/useStreams.ts`              | Store de streams y operaciones.                                      |
 | `src/lib/app/model.ts`                   | Lovelace, ADA, devengado, fee, formato.                              |

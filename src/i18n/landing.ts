@@ -154,7 +154,7 @@ const en: LandingCopy = {
       {
         question: "Is this already running on Cardano?",
         answer:
-          "Yes: the /app app runs against Preprod. The validators are compiled into the repository blueprint and the Settings instance is deployed once per network.",
+          "Yes: the app runs against Preprod. The validators are compiled into the repository blueprint and the Settings instance is deployed once per network.",
       },
       {
         question: "Is payroll private?",
@@ -277,7 +277,7 @@ const es: LandingCopy = {
       {
         question: "¿Esto ya está en funcionamiento en Cardano?",
         answer:
-          "Sí: la aplicación de /app opera contra Preprod. Los validadores están compilados en el blueprint del repositorio y la instancia de Settings se despliega una vez por red.",
+          "Sí: la aplicación opera contra Preprod. Los validadores están compilados en el blueprint del repositorio y la instancia de Settings se despliega una vez por red.",
       },
       {
         question: "¿La nómina es privada?",

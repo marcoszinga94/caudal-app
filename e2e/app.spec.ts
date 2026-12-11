@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("la app muestra el login con la wallet instalada", async ({ page }) => {
-  await page.goto("/app");
+  await page.goto("/en/app");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Sign in with your wallet" })).toBeVisible();
@@ -20,15 +20,15 @@ test("la app muestra el login con la wallet instalada", async ({ page }) => {
 });
 
 test("la app en español mantiene el registro formal", async ({ page }) => {
-  await page.goto("/es/app");
+  await page.goto("/app");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.getByRole("heading", { name: "Ingrese con su wallet" })).toBeVisible();
-  await expect(page.locator('a[aria-label="Cambiar a inglés"]')).toHaveAttribute("href", "/app");
+  await expect(page.locator('a[aria-label="Cambiar a inglés"]')).toHaveAttribute("href", "/en/app");
 });
 
 test("conecta la wallet y muestra los permisos derivados", async ({ page }) => {
-  await page.goto("/app");
+  await page.goto("/en/app");
 
   await page.getByRole("button", { name: "lace", exact: true }).click();
 
@@ -39,7 +39,7 @@ test("conecta la wallet y muestra los permisos derivados", async ({ page }) => {
 });
 
 test("agrega una cuenta de prueba al navegador", async ({ page }) => {
-  await page.goto("/app");
+  await page.goto("/en/app");
 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByPlaceholder("Admin, Company, Employee").fill("Admin local");
@@ -53,7 +53,7 @@ test("agrega una cuenta de prueba al navegador", async ({ page }) => {
 
 test("entra con una cuenta de prueba sin wallet externa", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/app");
+  await page.goto("/en/app");
 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByPlaceholder("Admin, Company, Employee").fill("Trabajador local");

@@ -93,12 +93,12 @@ describe("friendlyError", () => {
 
   it.each(cases)("traduce %s", (raw, expected) => {
     silence();
-    expect(friendlyError(new Error(raw))).toBe(expected);
+    expect(friendlyError(new Error(raw), "en")).toBe(expected);
   });
 
   it("respeta los errores que ya son para el usuario", () => {
     const error = new UserFacingError("nothingAccrued");
-    expect(friendlyError(error)).toBe("Nothing has accrued to claim yet.");
+    expect(friendlyError(error, "en")).toBe("Nothing has accrued to claim yet.");
     expect(friendlyError(error, "es")).toBe("Todavía no hay nada devengado para cobrar.");
   });
 
@@ -111,7 +111,7 @@ describe("friendlyError", () => {
 
   it("usa un mensaje genérico para lo desconocido", () => {
     silence();
-    expect(friendlyError(new Error("boom"))).toBe(
+    expect(friendlyError(new Error("boom"), "en")).toBe(
       "We could not complete the operation. Try again in a few seconds.",
     );
   });

@@ -9,9 +9,9 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 29 archivos, 255 tests
-npm run test:coverage      # 87,54 % statements · 75,48 % branches
-                           # 92,70 % functions · 90,92 % lines
+npm test                   # 29 archivos, 256 tests
+npm run test:coverage      # 87,61 % statements · 75,60 % branches
+                           # 92,77 % functions · 90,97 % lines
 npm run build              # 14 páginas
 npm run audit              # 0 high/critical · 4 low
 npx playwright test        # 48 passed, 4 skipped (desktop + mobile)
@@ -27,14 +27,38 @@ frontend y on-chain en jobs separados:
 - **On-chain:** `aiken check`, `aiken build` y `git diff` contra
   `blueprint/plutus.json`.
 
+## Preprod smoke (solo lectura)
+
+```bash
+npm run smoke:preprod
+```
+
+No firma ni envía transacciones. Lee Koios y verifica:
+
+- que `tip` responde;
+- que el script y la policy derivados del blueprint son los esperados;
+- que el UTxO de Settings existe y su `pause_protocol` se decodifica;
+- que cada stream del script decodifica y su NFT de recibo coincide;
+- que `address_txs` responde.
+
+Resultado local del 11/12/2026:
+
+```text
+script  addr_test1wzz52v7m…  policy  3e9417c5…
+tip OK · settings OK (paused=false) · 1 stream · 1 recibo OK · activity OK
+```
+
+Este smoke no reemplaza una prueba de escritura: para crear/cobrar/cancelar
+contra Preprod hace falta una wallet de prueba con tADA y firma real.
+
 ## Cobertura
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,54% | 60%    |
-| Branches   | 75,48% | 50%    |
-| Functions  | 92,70% | 60%    |
-| Lines      | 90,92% | 60%    |
+| Statements | 87,61% | 60%    |
+| Branches   | 75,60% | 50%    |
+| Functions  | 92,77% | 60%    |
+| Lines      | 90,97% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 

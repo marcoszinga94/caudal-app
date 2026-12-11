@@ -106,7 +106,7 @@ const en: DocsCopy = {
           items: [
             {
               title: "Sign in",
-              body: "Open /app with Lace or Eternl on Preprod, or add a test account from a seed phrase in the browser. The wallet is the identity: there is no user or password.",
+              body: "Open the app with Lace or Eternl on Preprod, or add a test account from a seed phrase in the browser. The wallet is the identity: there is no user or password.",
             },
             {
               title: "Open a stream as the company",
@@ -596,7 +596,7 @@ const es: DocsCopy = {
           items: [
             {
               title: "Ingresar",
-              body: "Abra /app con Lace o Eternl en Preprod, o agregue una cuenta de prueba desde una frase semilla en el navegador. La wallet es la identidad: no hay usuario ni contraseña.",
+              body: "Abra la app con Lace o Eternl en Preprod, o agregue una cuenta de prueba desde una frase semilla en el navegador. La wallet es la identidad: no hay usuario ni contraseña.",
             },
             {
               title: "Abrir un stream como empresa",

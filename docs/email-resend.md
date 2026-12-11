@@ -38,7 +38,7 @@ En Supabase → Authentication → URL Configuration:
 - Redirect URLs exactas:
   - `https://caudalapp.vercel.app/app`
   - `https://caudalapp.vercel.app/reset-password`
-  - `https://caudalapp.vercel.app/es/reset-password`
+  - `https://caudalapp.vercel.app/en/reset-password`
   - `http://localhost:4321/app`
   - `http://localhost:4321/reset-password`
 
@@ -59,7 +59,7 @@ En Authentication → **Rate Limits**:
 1. `/forgot-password` → ingresar el email → enviar.
 2. Revisar Resend → Emails y Supabase → Auth Logs.
 3. Abrir el link en el mismo navegador; debe ir a `/reset-password` (o
-   `/es/reset-password`).
+   `/en/reset-password`).
 4. Definir la contraseña nueva y volver a `/app`.
 
 ## 6. Troubleshooting

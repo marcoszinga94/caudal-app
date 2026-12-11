@@ -30,7 +30,7 @@ beforeEach(() => {
 describe("PasswordPage", () => {
   it("envía el link y activa el cooldown de 60 segundos", async () => {
     const user = userEvent.setup();
-    render(<PasswordPage mode="forgot" locale="en" alternateHref="/es/forgot-password" />);
+    render(<PasswordPage mode="forgot" locale="en" alternateHref="/en/forgot-password" />);
 
     await user.type(screen.getByLabelText("Email"), "vos@ejemplo.com");
     await user.click(screen.getByRole("button", { name: "Send reset link" }));

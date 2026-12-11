@@ -36,7 +36,7 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
     <link rel="canonical" href={absolute(pathname)} />
     <link rel="alternate" hreflang="en" href={absolute(enPath)} />
     <link rel="alternate" hreflang="es" href={absolute(esPath)} />
-    <link rel="alternate" hreflang="x-default" href={absolute(enPath)} />
+    <link rel="alternate" hreflang="x-default" href={absolute(esPath)} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -46,22 +46,6 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
     {noindex ? <meta name="robots" content="noindex" /> : null}
     <script is:inline src="/has-js.js"></script>
     <script is:inline src="/pwa.js"></script>
-    <script is:inline>
-      // Español primero para navegadores en español; el selector fija la
-      // preferencia en localStorage. Nunca fuerza inglés sobre /es.
-      (() => {
-        try {
-          const path = location.pathname;
-          const isEs = path === "/es" || path.startsWith("/es/");
-          const pref = localStorage.getItem("caudal:locale");
-          if (!isEs && pref !== "en") {
-            location.replace("/es" + path + location.search + location.hash);
-          }
-        } catch {
-          // Sin storage: se queda en la ruta actual.
-        }
-      })();
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">

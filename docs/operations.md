@@ -125,11 +125,11 @@ KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
 Para que los emails de recuperación/verificación lleguen de verdad, configurá
 Resend como SMTP: [`email-resend.md`](email-resend.md).
 
-- `/forgot-password` (y `/es/forgot-password`): pide el email y envía el link de
+- `/forgot-password` (y `/en/forgot-password`): pide el email y envía el link de
   recuperación.
-- `/reset-password` (y `/es/reset-password`): destino del link de Supabase;
+- `/reset-password` (y `/en/reset-password`): destino del link de Supabase;
   permite definir la contraseña nueva.
-- `/change-password` (y `/es/change-password`): cambio de contraseña con sesión
+- `/change-password` (y `/en/change-password`): cambio de contraseña con sesión
   iniciada.
 - `404.astro` y `es/404.astro`: páginas de error con navegación de vuelta.
 - Las páginas de auth llevan `noindex` y no se cachean en el service worker.
@@ -212,7 +212,7 @@ compartido o el WAF del hosting.
 3. En Authentication → URL Configuration, agregar **solo** orígenes exactos:
    - Site URL: `https://<tu-app>`
    - Redirect URLs: `https://<tu-app>/app`, `https://<tu-app>/reset-password`,
-     `https://<tu-app>/es/reset-password`, `http://localhost:4321/app` y
+     `https://<tu-app>/en/reset-password`, `http://localhost:4321/app` y
      `http://localhost:4321/reset-password`.
    - Evitar wildcards de preview. El cliente usa PKCE; el link debe abrirse en
      el mismo navegador. Las páginas `/forgot-password` y `/change-password`

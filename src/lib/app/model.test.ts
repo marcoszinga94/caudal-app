@@ -56,17 +56,17 @@ describe("model", () => {
   it("convierte y formatea ADA", () => {
     expect(toLovelace(1.5)).toBe(1_500_000);
     expect(toAda(1_500_000)).toBe(1.5);
-    expect(formatAda(1_500_000)).toBe("1.50");
+    expect(formatAda(1_500_000, "en")).toBe("1.50");
     expect(formatAda(1_500_000, "es")).toBe("1,50");
-    expect(formatAda(1_000_000_000)).toBe("1,000.00");
+    expect(formatAda(1_000_000_000, "en")).toBe("1,000.00");
   });
 
   it("formatea duraciones legibles", () => {
-    expect(formatDuration(0)).toBe("0h 0m");
-    expect(formatDuration(90 * 60_000)).toBe("1h 30m");
-    expect(formatDuration(26 * 3_600_000)).toBe("1d 2h");
+    expect(formatDuration(0, "en")).toBe("0h 0m");
+    expect(formatDuration(90 * 60_000, "en")).toBe("1h 30m");
+    expect(formatDuration(26 * 3_600_000, "en")).toBe("1d 2h");
     expect(formatDuration(26 * 3_600_000, "es")).toBe("1 d 2 h");
-    expect(formatDuration(-1)).toBe("0h 0m");
+    expect(formatDuration(-1, "en")).toBe("0h 0m");
   });
 
   it("suma totales y comisiones de creación de los streams visibles", () => {

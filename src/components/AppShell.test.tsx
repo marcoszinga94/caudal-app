@@ -267,7 +267,7 @@ describe("AppShell", () => {
 
     expect(screen.getByRole("link", { name: "Definir contraseña" })).toHaveAttribute(
       "href",
-      "/es/change-password",
+      "/change-password",
     );
   });
 

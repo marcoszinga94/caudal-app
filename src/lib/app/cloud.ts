@@ -142,7 +142,7 @@ export function useCloudVault(locale: Locale = "en") {
         const { data, error: authError } = await supabase().auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}/app` },
+          options: { emailRedirectTo: `${window.location.origin}${localizePath("/app", locale)}` },
         });
         if (authError) throw authError;
         return data.session ? "signedIn" : "confirmEmail";
@@ -205,7 +205,7 @@ export function useCloudVault(locale: Locale = "en") {
       try {
         const { error: authError } = await supabase().auth.signInWithOtp({
           email: email.trim(),
-          options: { emailRedirectTo: `${window.location.origin}/app` },
+          options: { emailRedirectTo: `${window.location.origin}${localizePath("/app", locale)}` },
         });
         if (authError) throw authError;
         return true;
