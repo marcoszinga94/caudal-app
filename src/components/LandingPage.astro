@@ -4,6 +4,7 @@ import FlowField from "./FlowField.astro";
 import ScrollProgress from "./ScrollProgress.astro";
 import SiteNav from "./SiteNav.astro";
 import StreamPreview from "./StreamPreview.astro";
+import CaudalLogo from "./CaudalLogo";
 import type { Locale } from "../i18n";
 import { localizePath } from "../i18n";
 import { landingCopy } from "../i18n/landing";
@@ -227,9 +228,8 @@ const words = copy.tagline.split(" ");
 <footer class="mx-auto max-w-6xl px-6 pb-16">
   <div class="neon-rule mb-8" aria-hidden="true"></div>
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-2">
-      <span class="neon-dot h-2 w-2 rounded-full bg-money" aria-hidden="true"></span>
-      <span class="text-sm font-semibold text-ink">Caudal</span>
+    <div class="flex items-center">
+      <CaudalLogo markClassName="h-5 w-5" />
     </div>
     <p class="text-xs text-faint">{copy.footer.note}</p>
   </div>

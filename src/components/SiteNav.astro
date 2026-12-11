@@ -2,6 +2,7 @@
 import type { Locale } from "../i18n";
 import { localizePath } from "../i18n";
 import { landingCopy } from "../i18n/landing";
+import CaudalLogo from "./CaudalLogo";
 
 interface Props {
   locale: Locale;
@@ -28,10 +29,9 @@ const navLinks = [
     <a
       href={localizePath("/", locale)}
       aria-current="page"
-      class="flex items-center gap-2 rounded-full px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      class="flex items-center rounded-full px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
-      <span class="neon-dot h-2 w-2 rounded-full bg-money" aria-hidden="true"></span>
-      <span class="text-sm font-semibold text-ink">Caudal</span>
+      <CaudalLogo markClassName="h-5 w-5" />
     </a>
 
     <div class="hidden items-center gap-1 sm:flex">

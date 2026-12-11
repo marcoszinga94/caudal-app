@@ -23,6 +23,7 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react";
 
+import CaudalLogo from "./CaudalLogo";
 import { config, isChainReady } from "../lib/cardano/config";
 import {
   claimableLovelace,
@@ -259,15 +260,11 @@ function Shell(props: { alternateHref: string }) {
     <div className="mx-auto w-full max-w-6xl px-6 py-6 sm:py-8">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span
-            className="neon-dot h-2 w-2 shrink-0 rounded-full bg-money"
-            aria-hidden="true"
-          />
           <a
             href={localizePath("/", locale)}
-            className="text-sm font-semibold text-ink hover:underline"
+            className="inline-flex items-center rounded-full transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Caudal
+            <CaudalLogo markClassName="h-6 w-6" />
           </a>
           <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80 sm:inline">
             preprod
@@ -774,7 +771,8 @@ function Login(props: {
           href={localizePath("/", locale)}
           className="inline-flex min-h-11 items-center gap-2 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          ← Caudal
+          <span aria-hidden="true">←</span>
+          <CaudalLogo markClassName="h-4 w-4" />
         </a>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
