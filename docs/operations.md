@@ -266,8 +266,8 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
   `Referrer-Policy` y `Permissions-Policy`. La CSP usa `'unsafe-inline'`; falta
   migrar a hashes/nonces (S-06).
 - No usar frases de mainnet en las cuentas de prueba.
-- Las cuentas locales quedan en texto plano en `localStorage`; las de la nube,
-  cifradas.
+- Las cuentas locales viven en `sessionStorage` por defecto; si se recuerdan,
+  en `localStorage` en texto plano. Las de la nube, cifradas.
 - `PUBLIC_ADMIN_ADDRESSES` y las direcciones on-chain son públicas.
 - El vault depende de Supabase Auth + RLS; sin RLS correcta, no usarlo.
 - La comisión de creación es trustless: la exige `stream_nft`; el script actual no la puede omitir.

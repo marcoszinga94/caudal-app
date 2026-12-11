@@ -15,7 +15,7 @@ dependencia principal. La auditoría completa está en
 | S-02 | **Parcial** |
 | S-03 | **Hecho** |
 | S-04 | **Hecho** |
-| S-05 | **Parcial** |
+| S-05 | **Hecho** |
 | S-06 | **Parcial** |
 | S-07 | **Parcial** |
 | S-08 | Pendiente |
@@ -78,15 +78,14 @@ acciones pinneadas y gate de auditoría.
 
 ### 5. S-05 · Proteger seeds y passphrases
 
-**Severidad:** Alta/Media · **Esfuerzo:** M · **Estado:** Parcial.
+**Severidad:** Alta/Media · **Esfuerzo:** M · **Estado:** Hecho.
 
-Se exige 12+ caracteres al crear un vault y el formulario de cuentas exige
-confirmar que es una cuenta de prueba antes de guardar. **Falta** cifrar las
-cuentas locales o mantenerlas solo en memoria, y sumar un medidor de fuerza más
-completo.
+Se exige 12+ caracteres al crear un vault; el formulario exige confirmar que es
+una cuenta de prueba. Las cuentas locales viven en **sessionStorage** por
+defecto; recordarlas en `localStorage` es un opt-in explícito con advertencia.
 
 **Aceptación:** passphrase débil rechazada; cuentas locales cifradas o efímeras;
-confirmación explícita; advertencia visible.
+confirmación explícita; advertencia visible. **Cumplido.**
 
 ### 6. S-06 · CSP y headers de seguridad
 

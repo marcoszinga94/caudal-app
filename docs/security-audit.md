@@ -27,8 +27,8 @@ directa de fondos:
    mínimo al crear el vault y confirmación de cuenta de prueba (S-05 parcial).
 
 > Estado de remediación: S-01, S-03, S-04, S-10, S-11, S-12 y S-13 mitigados;
-> S-02, S-05, S-06, S-07 y S-09 parciales. S-08 sigue pendiente. El orden está
-> en [`roadmap.md`](roadmap.md).
+> S-02, S-06, S-07 y S-09 parciales. S-08 sigue pendiente. El orden está en
+> [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -90,7 +90,7 @@ proveedor comprometido y atacante de red.
 | S-02 | **Alta** | Red | Proxy Koios con allowlist; falta rate limit (parcial). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (mitigado). |
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
-| S-05 | **Alta/Media** | Seeds | Passphrase con mínimo y confirmación; cuentas locales en texto plano (parcial). |
+| S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
 | S-06 | **Media** | Web | Headers y CSP base; falta endurecer `script-src` (parcial). |
 | S-07 | **Media** | Supabase | PKCE activo; labels en texto plano (parcial). |
 | S-08 | **Media** | Dependencias | 14 advisories; sin gate de auditoría ni Dependabot. |
@@ -272,10 +272,11 @@ acciones pinneadas y gate de auditoría. **Cumplido.**
 
 ### S-05 — Seeds de prueba y passphrase
 
-**Estado: parcial.** Al crear un vault nuevo se exigen 12 caracteres; el
+**Estado: mitigado.** Al crear un vault nuevo se exigen 12 caracteres; el
 formulario de cuentas (local y nube) exige confirmar que es una cuenta de prueba
-antes de guardar. Las cuentas locales siguen en texto plano; falta cifrarlas o
-hacerlas efímeras.
+antes de guardar. Las cuentas locales viven en **sessionStorage** por defecto y
+desaparecen al cerrar la pestaña; el usuario puede pedir explícitamente
+recordarlas en `localStorage` (texto plano, con advertencia).
 
 **Descripción original.** Las cuentas locales se guardaban en `localStorage` en
 texto plano. El vault de Supabase cifra bien, pero no exigía una passphrase
@@ -308,8 +309,8 @@ usuario sigue la advertencia.
 - Evaluar passkey/2FA para el vault.
 
 **Aceptación.** Passphrase débil rechazada; cuentas locales cifradas o efímeras;
-confirmación explícita; advertencia visible. **Parcial:** mínimo y confirmación
-hechos; cifrado/efímero de cuentas locales pendiente.
+confirmación explícita; advertencia visible. **Cumplido:** efímeras por defecto,
+opt-in a localStorage con advertencia.
 
 ---
 

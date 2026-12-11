@@ -128,7 +128,7 @@ beforeEach(() => {
   mocks.connectWallet.mockReset();
   mocks.connectLocalAccount.mockReset();
   mocks.listLocalAccounts.mockReturnValue([]);
-  mocks.saveLocalAccount.mockImplementation((label: string, words: string) => {
+  mocks.saveLocalAccount.mockImplementation((label: string, words: string, _remember?: boolean) => {
     const account = { id: "a1", label, words };
     mocks.accounts = [account];
     return mocks.accounts;
@@ -171,6 +171,7 @@ describe("AppShell", () => {
     expect(mocks.saveLocalAccount).toHaveBeenCalledWith(
       "Admin test",
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      false,
     );
   });
 

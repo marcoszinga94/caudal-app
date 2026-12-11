@@ -68,12 +68,30 @@ describe("cuentas locales", () => {
     );
   });
 
-  it("migra las cuentas que estaban en sessionStorage", () => {
-    const legacy: LocalAccount = { id: "legacy", label: "Vieja", words: MNEMONIC };
-    window.sessionStorage.setItem("caudal:test-accounts", JSON.stringify([legacy]));
+  it("lee las cuentas efímeras de la pestaña", () => {
+    const ephemeral: LocalAccount = { id: "ephemeral", label: "Vieja", words: MNEMONIC };
+    window.sessionStorage.setItem("caudal:test-accounts", JSON.stringify([ephemeral]));
 
-    expect(listLocalAccounts()).toEqual([legacy]);
+    expect(listLocalAccounts()).toEqual([ephemeral]);
+    expect(window.localStorage.getItem("caudal:test-accounts")).toBeNull();
+  });
+
+  it("solo persiste en localStorage si se pide explícitamente", () => {
+    saveLocalAccount("Persistente", MNEMONIC, true);
+    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Persistente");
     expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
-    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Vieja");
+
+    saveLocalAccount("Efímera", MNEMONIC);
+    expect(window.sessionStorage.getItem("caudal:test-accounts")).toContain("Efímera");
+    expect(listLocalAccounts()).toHaveLength(2);
+  });
+
+  it("mueve una cuenta entre session y local al editarla", () => {
+    const [account] = saveLocalAccount("Efímera", MNEMONIC);
+    updateLocalAccount(account.id, "Persistente", MNEMONIC, true);
+
+    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Persistente");
+    expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
+    expect(listLocalAccounts()[0].label).toBe("Persistente");
   });
 });

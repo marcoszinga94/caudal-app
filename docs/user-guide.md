@@ -27,7 +27,9 @@ salí y volvé a conectar.
 
 - **Agregar** → nombre + frase semilla de 12 o 24 palabras. Hay que confirmar
   explícitamente que es una cuenta de prueba.
-- Se guardan en `localStorage` **en texto plano**.
+- Por defecto se guardan en **sessionStorage** de la pestaña: desaparecen al
+  cerrarla. Si marcás “Recordar en este navegador”, pasan a `localStorage` en
+  texto plano.
 - Sirven para alternar admin/empresa/trabajador sin pasar por el popup.
 - **Usalas solo en preprod. Nunca una frase de mainnet ni una wallet con fondos
   reales.**

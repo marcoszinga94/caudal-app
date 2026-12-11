@@ -151,13 +151,13 @@ export default function AppShell() {
     }
   };
 
-  const addAccount = (label: string, words: string): void => {
-    setAccounts(saveLocalAccount(label, words));
+  const addAccount = (label: string, words: string, remember: boolean): void => {
+    setAccounts(saveLocalAccount(label, words, remember));
     setLoginError(null);
   };
 
-  const editAccount = (id: string, label: string, words: string): void => {
-    setAccounts(updateLocalAccount(id, label, words));
+  const editAccount = (id: string, label: string, words: string, remember: boolean): void => {
+    setAccounts(updateLocalAccount(id, label, words, remember));
     setLoginError(null);
   };
 
@@ -413,8 +413,8 @@ function Login(props: {
   error: string | null;
   onConnect: (name: string) => Promise<void>;
   onConnectLocal: (account: LocalAccount) => Promise<void>;
-  onSaveLocal: (label: string, words: string) => void;
-  onUpdateLocal: (id: string, label: string, words: string) => void;
+  onSaveLocal: (label: string, words: string, remember: boolean) => void;
+  onUpdateLocal: (id: string, label: string, words: string, remember: boolean) => void;
   onRemoveLocal: (id: string) => void;
   onImportLocal: () => Promise<void>;
 }) {
@@ -425,6 +425,7 @@ function Login(props: {
   const [words, setWords] = useState("");
   const [accountError, setAccountError] = useState<string | null>(null);
   const [testOnly, setTestOnly] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [email, setEmail] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
@@ -435,6 +436,7 @@ function Login(props: {
     setWords("");
     setAccountError(null);
     setTestOnly(false);
+    setRemember(false);
   };
 
   const startAdd = (scope: "local" | "cloud"): void => {
@@ -443,6 +445,7 @@ function Login(props: {
     setWords("");
     setAccountError(null);
     setTestOnly(false);
+    setRemember(false);
   };
 
   const startEdit = (scope: "local" | "cloud", account: LocalAccount): void => {
@@ -451,6 +454,7 @@ function Login(props: {
     setWords(account.words);
     setAccountError(null);
     setTestOnly(false);
+    setRemember(false);
   };
 
   const saveAccount = async (): Promise<void> => {
@@ -462,8 +466,8 @@ function Login(props: {
     setAccountError(null);
     try {
       if (editing.scope === "local") {
-        if (editing.id) props.onUpdateLocal(editing.id, label, words);
-        else props.onSaveLocal(label, words);
+        if (editing.id) props.onUpdateLocal(editing.id, label, words, remember);
+        else props.onSaveLocal(label, words, remember);
         resetForm();
         return;
       }
@@ -531,6 +535,15 @@ function Login(props: {
           className="mt-0.5 h-4 w-4 shrink-0 accent-money"
         />
         <span>Confirmo que es una cuenta de prueba de Preprod y no una wallet real.</span>
+      </label>
+      <label className="flex items-start gap-2 text-xs text-faint">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(event) => setRemember(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+        />
+        <span>Recordar en este navegador (queda en localStorage, sin cifrar).</span>
       </label>
       {accountError ? (
         <p className="text-sm text-danger" role="alert">
