@@ -14,7 +14,7 @@ npm run test:coverage      # 87,54 % statements · 75,48 % branches
                            # 92,70 % functions · 90,92 % lines
 npm run build              # 14 páginas
 npm run audit              # 0 high/critical · 4 low
-npx playwright test        # 46 passed, 4 skipped (desktop + mobile)
+npx playwright test        # 48 passed, 4 skipped (desktop + mobile)
 cd on-chain && aiken check # 44 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
 ```

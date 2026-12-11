@@ -54,8 +54,7 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
           const path = location.pathname;
           const isEs = path === "/es" || path.startsWith("/es/");
           const pref = localStorage.getItem("caudal:locale");
-          const lang = (navigator.language || "").toLowerCase();
-          if (!isEs && (pref === "es" || (!pref && lang.startsWith("es")))) {
+          if (!isEs && pref !== "en") {
             location.replace("/es" + path + location.search + location.hash);
           }
         } catch {

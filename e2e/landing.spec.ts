@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("landing", () => {
-  test("sirve inglés por defecto y enlaza a la versión en español", async ({ page }) => {
+  test("sirve inglés cuando la preferencia es inglés", async ({ page }) => {
     await page.goto("/");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -15,6 +15,18 @@ test.describe("landing", () => {
     const switcher = page.locator('[data-language-switch] a[hreflang="es"]');
     await expect(switcher).toBeVisible();
     await expect(switcher).toHaveAttribute("href", "/es");
+  });
+
+  test("sin preferencia redirige a español", async ({ page }) => {
+    await page.goto("/es");
+    await page.evaluate(() => localStorage.removeItem("caudal:locale"));
+    await page.goto("/");
+
+    await expect(page).toHaveURL(/\/es\/?$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "El sueldo se libera segundo a segundo",
+    );
   });
 
   test("la versión en español mantiene el contenido formal", async ({ page }) => {
