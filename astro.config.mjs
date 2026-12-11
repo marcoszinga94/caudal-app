@@ -14,8 +14,8 @@ export default defineConfig({
   site: "https://caudalapp.vercel.app",
 
   i18n: {
-    defaultLocale: "en",
-    locales: ["en", "es"],
+    defaultLocale: "es",
+    locales: ["es", "en"],
     routing: { prefixDefaultLocale: false },
   },
 

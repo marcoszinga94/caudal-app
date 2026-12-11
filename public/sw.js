@@ -1,7 +1,11 @@
 // Service worker mínimo: shell offline y cache de assets estáticos.
 // No cachea /api/ (Koios) ni requests cross-origin (Supabase).
-const CACHE = "caudal-v1";
+const CACHE = "caudal-v2";
 const PRECACHE = [
+  "/",
+  "/en",
+  "/app",
+  "/en/app",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icon-192.png",
@@ -55,10 +59,13 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => {
+          const english = url.pathname === "/en" || url.pathname.startsWith("/en/");
+          const root = english ? "/en" : "/";
+          const app = english ? "/en/app" : "/app";
           const cached =
             (await caches.match(request)) ||
-            (await caches.match("/")) ||
-            (await caches.match("/app"));
+            (await caches.match(root)) ||
+            (await caches.match(app));
           return (
             cached ||
             new Response("Sin conexión", {
