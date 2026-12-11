@@ -211,8 +211,9 @@ compartido o el WAF del hosting.
 2. Ejecutar [`supabase/schema.sql`](../supabase/schema.sql) en el SQL Editor.
 3. En Authentication → URL Configuration, agregar **solo** orígenes exactos:
    - Site URL: `https://<tu-app>`
-   - Redirect URLs: `https://<tu-app>/app`, `https://<tu-app>/reset-password`,
-     `https://<tu-app>/en/reset-password`, `http://localhost:4321/app` y
+   - Redirect URLs: `https://<tu-app>/app`, `https://<tu-app>/en/app`,
+     `https://<tu-app>/reset-password`, `https://<tu-app>/en/reset-password`,
+     `http://localhost:4321/app`, `http://localhost:4321/en/app` y
      `http://localhost:4321/reset-password`.
    - Evitar wildcards de preview. El cliente usa PKCE; el link debe abrirse en
      el mismo navegador. Las páginas `/forgot-password` y `/change-password`
