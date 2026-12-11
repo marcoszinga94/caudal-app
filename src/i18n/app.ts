@@ -107,6 +107,16 @@ export interface AppCopy {
     editAria: (label: string) => string;
     deleteAria: (label: string) => string;
   };
+  purpose: {
+    title: string;
+    body: string;
+    pay: string;
+    payHint: string;
+    collect: string;
+    collectHint: string;
+    cancel: string;
+    change: string;
+  };
   create: {
     title: string;
     body: string;
@@ -387,6 +397,16 @@ const en: AppCopy = {
     cancel: "Cancel",
     editAria: (label) => `Edit ${label}`,
     deleteAria: (label) => `Delete ${label}`,
+  },
+  purpose: {
+    title: "How will you use this account?",
+    body: "Choose once per wallet. Caudal will show only the panel for that use.",
+    pay: "To pay",
+    payHint: "Open streams and pay your team.",
+    collect: "To collect",
+    collectHint: "Receive and claim your payments.",
+    cancel: "Back",
+    change: "Change use",
   },
   create: {
     title: "Open a stream",
@@ -676,6 +696,16 @@ const es: AppCopy = {
     cancel: "Cancelar",
     editAria: (label) => `Editar ${label}`,
     deleteAria: (label) => `Borrar ${label}`,
+  },
+  purpose: {
+    title: "¿Para qué vas a usar esta cuenta?",
+    body: "Elegí una vez por wallet. Caudal muestra solo el panel de ese uso.",
+    pay: "Para pagar",
+    payHint: "Abrí streams y pagá a tu equipo.",
+    collect: "Para cobrar",
+    collectHint: "Recibí y cobrá tus pagos.",
+    cancel: "Volver",
+    change: "Cambiar uso",
   },
   create: {
     title: "Abrir un stream",

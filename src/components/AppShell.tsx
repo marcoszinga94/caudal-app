@@ -55,7 +55,6 @@ import {
   preferredRole,
   rememberRole,
   removeLocalAccount,
-  rolesFor,
   saveLocalAccount,
   shortAddress,
   updateLocalAccount,
@@ -190,6 +189,7 @@ function Shell(props: { alternateHref: string }) {
   const { locale, t } = useI18n();
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [pendingRole, setPendingRole] = useState<Session | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -211,44 +211,7 @@ function Shell(props: { alternateHref: string }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const recipients = useMemo(
-    () => store.streams.map((stream) => stream.recipient),
-    [store.streams],
-  );
-  const roles = useMemo(
-    () => (session ? rolesFor(session, recipients) : []),
-    [session, recipients],
-  );
-  // El admin es exclusivo. Para el resto, Empresa y Trabajador son vistas
-  // seleccionables: sin streams en la cadena no hay forma de saber cuál es cuál.
-  const isAdmin = roles.includes("admin");
-  const availableRoles = useMemo<Role[]>(
-    () => (isAdmin ? ["admin"] : ["empresa", "trabajador"]),
-    [isAdmin],
-  );
-  const roleKey = availableRoles.join(",");
-
-  // El rol no se adivina: hasta que la cadena responde no se muestra ningún
-  // panel. Si la wallet es destinataria de una stream arranca en Trabajador;
-  // si no, respeta la última solapa elegida (o Empresa por defecto).
-  useEffect(() => {
-    if (!session) {
-      setRole(null);
-      return;
-    }
-    if (!store.loaded) return;
-    const available = roleKey.split(",").filter(Boolean) as Role[];
-    if (role && available.includes(role)) return;
-    const remembered = preferredRole(session.pkh);
-    const next: Role = isAdmin
-      ? "admin"
-      : roles.includes("trabajador")
-        ? "trabajador"
-        : remembered && available.includes(remembered)
-          ? remembered
-          : "empresa";
-    setRole(next);
-  }, [session, store.loaded, roleKey, roles, isAdmin, role]);
+  const isAdmin = session?.roles.includes("admin") ?? false;
 
   const visible = useMemo(() => {
     if (!session || !role) return [];
@@ -261,13 +224,38 @@ function Shell(props: { alternateHref: string }) {
 
   const totals = useMemo(() => streamTotals(visible, now), [visible, now]);
 
+  // El uso de la cuenta se elige una vez y se recuerda por wallet. El admin es
+  // la única excepción: su rol sale de la configuración.
+  const enter = (next: Session): void => {
+    if (next.roles.includes("admin")) {
+      setSession(next);
+      setRole("admin");
+      return;
+    }
+    const purpose = preferredRole(next.pkh);
+    if (purpose) {
+      setSession(next);
+      setRole(purpose);
+      return;
+    }
+    setSession(null);
+    setRole(null);
+    setPendingRole(next);
+  };
+
+  const choosePurpose = (purpose: "empresa" | "trabajador"): void => {
+    if (!pendingRole) return;
+    rememberRole(pendingRole.pkh, purpose);
+    setSession(pendingRole);
+    setRole(purpose);
+    setPendingRole(null);
+  };
+
   const signIn = async (name: string): Promise<void> => {
     setConnecting(name);
     setLoginError(null);
     try {
-      const next = await connectWallet(name);
-      setSession(next);
-      setRole(null);
+      enter(await connectWallet(name));
     } catch (error) {
       setLoginError(friendlyError(error));
     } finally {
@@ -279,9 +267,7 @@ function Shell(props: { alternateHref: string }) {
     setConnecting(account.id);
     setLoginError(null);
     try {
-      const next = await connectLocalAccount(account);
-      setSession(next);
-      setRole(null);
+      enter(await connectLocalAccount(account));
     } catch (error) {
       setLoginError(friendlyError(error));
     } finally {
@@ -292,11 +278,6 @@ function Shell(props: { alternateHref: string }) {
   const addAccount = (label: string, words: string, remember: boolean): void => {
     setAccounts(saveLocalAccount(label, words, remember));
     setLoginError(null);
-  };
-
-  const chooseRole = (next: Role): void => {
-    setRole(next);
-    if (session) rememberRole(session.pkh, next);
   };
 
   const editAccount = (id: string, label: string, words: string, remember: boolean): void => {
@@ -323,6 +304,17 @@ function Shell(props: { alternateHref: string }) {
     local.forEach((account) => removeLocalAccount(account.id));
     setAccounts(listLocalAccounts());
   };
+
+  if (pendingRole) {
+    return (
+      <PurposePrompt
+        session={pendingRole}
+        onChoose={choosePurpose}
+        onCancel={() => setPendingRole(null)}
+        alternateHref={props.alternateHref}
+      />
+    );
+  }
 
   if (!session) {
     return (
@@ -372,7 +364,11 @@ function Shell(props: { alternateHref: string }) {
           <button
             type="button"
             className={ghostButton}
-            onClick={() => setSession(null)}
+            onClick={() => {
+              setSession(null);
+              setRole(null);
+              setPendingRole(null);
+            }}
             aria-label={t.header.signOut}
           >
             <SignOutIcon size={16} aria-hidden="true" />
@@ -385,33 +381,31 @@ function Shell(props: { alternateHref: string }) {
         className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
         aria-label={t.header.rolesNav}
       >
-        {!store.loaded ? (
+        {!role ? (
           <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm text-faint">
             {t.header.detecting}
           </span>
         ) : (
-          availableRoles.map((item) => {
-            const Icon =
-              item === "admin" ? ShieldCheckIcon : item === "empresa" ? BuildingsIcon : UserIcon;
-            const active = role === item;
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => chooseRole(item)}
-                aria-current={active ? "page" : undefined}
-                className={
-                  "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent " +
-                  (active
-                    ? "neon-chip-active border-money/40 bg-money/10 text-money"
-                    : "border-line bg-surface text-muted hover:bg-surface-2")
-                }
-              >
-                <Icon size={16} aria-hidden="true" />
-                {t.roles[item]}
+          <>
+            <span
+              aria-current="page"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-money/40 bg-money/10 px-3 py-2 text-sm font-semibold text-money"
+            >
+              {role === "admin" ? (
+                <ShieldCheckIcon size={16} aria-hidden="true" />
+              ) : role === "empresa" ? (
+                <BuildingsIcon size={16} aria-hidden="true" />
+              ) : (
+                <UserIcon size={16} aria-hidden="true" />
+              )}
+              {t.roles[role]}
+            </span>
+            {isAdmin ? null : (
+              <button type="button" className={ghostButton} onClick={() => setPendingRole(session)}>
+                {t.purpose.change}
               </button>
-            );
-          })
+            )}
+          </>
         )}
         <span className="ml-auto hidden self-center text-xs text-faint sm:inline">
           {t.header.permissions}
@@ -570,6 +564,73 @@ function Shell(props: { alternateHref: string }) {
 }
 
 // ------------------------------- LOGIN ----------------------------------------
+
+// El uso de una wallet se pregunta una sola vez. Después la app muestra
+// únicamente el panel elegido.
+function PurposePrompt(props: {
+  session: Session;
+  onChoose: (role: "empresa" | "trabajador") => void;
+  onCancel: () => void;
+  alternateHref: string;
+}) {
+  const { locale, t } = useI18n();
+  const purposeButton =
+    "neon-frame flex min-h-28 w-full flex-col items-start gap-1 rounded-2xl p-4 text-left transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-6 py-10 sm:py-12">
+      <div className="flex items-center justify-between gap-3">
+        <a
+          href={localizePath("/", locale)}
+          className="inline-flex min-h-11 items-center gap-2 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span aria-hidden="true">←</span>
+          <CaudalLogo markClassName="h-4 w-4" />
+        </a>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
+            preprod
+          </span>
+          <LanguageSwitch locale={locale} alternateHref={props.alternateHref} />
+        </div>
+      </div>
+
+      <section className="neon-frame neon-frame-2 mt-8 rounded-3xl p-6 sm:p-8">
+        <div className="flex items-center gap-2 text-xs text-faint">
+          <WalletIcon size={14} aria-hidden="true" />
+          {shortAddress(props.session.address)}
+        </div>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          {t.purpose.title}
+        </h1>
+        <p className="mt-2 text-sm text-muted text-pretty">{t.purpose.body}</p>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <button type="button" className={purposeButton} onClick={() => props.onChoose("empresa")}>
+            <BuildingsIcon size={22} className="text-money" aria-hidden="true" />
+            <span className="text-base font-semibold text-ink">{t.purpose.pay}</span>
+            <span className="text-xs font-normal text-muted text-pretty">{t.purpose.payHint}</span>
+          </button>
+          <button
+            type="button"
+            className={purposeButton}
+            onClick={() => props.onChoose("trabajador")}
+          >
+            <UserIcon size={22} className="text-money" aria-hidden="true" />
+            <span className="text-base font-semibold text-ink">{t.purpose.collect}</span>
+            <span className="text-xs font-normal text-muted text-pretty">
+              {t.purpose.collectHint}
+            </span>
+          </button>
+        </div>
+
+        <button type="button" className={ghostButton + " mt-4"} onClick={props.onCancel}>
+          {t.purpose.cancel}
+        </button>
+      </section>
+    </div>
+  );
+}
 
 function Login(props: {
   wallets: WalletOption[];

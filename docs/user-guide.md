@@ -30,7 +30,9 @@ salí y volvé a conectar.
 - Por defecto se guardan en **sessionStorage** de la pestaña: desaparecen al
   cerrarla. Si marcás “Recordar en este navegador”, pasan a `localStorage` en
   texto plano.
-- Sirven para alternar admin/empresa/trabajador sin pasar por el popup.
+- Sirven para probar admin/empresa/trabajador sin pasar por el popup de la
+  wallet. La primera vez que entrás con una cuenta no admin, la app pregunta si
+  es para pagar o para cobrar.
 - **Usalas solo en preprod. Nunca una frase de mainnet ni una wallet con fondos
   reales.**
 - Se pueden editar y borrar con los íconos de lápiz y papelera.
@@ -60,26 +62,25 @@ las cuentas no se pueden recuperar.
 
 ## 3. Roles
 
-La app deriva los permisos de la wallet y de la cadena:
+El uso de la cuenta se elige una vez, al usarla por primera vez:
 
-| Rol            | Quién lo ve                                      | Qué puede hacer                          |
-| -------------- | ------------------------------------------------ | ---------------------------------------- |
-| **Empresa**    | Cualquier wallet                                 | Abrir streams y cancelarlas              |
-| **Trabajador** | Cualquier wallet; arranca acá si es destinataria | Ver y cobrar lo devengado                |
-| **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES`               | Ver el protocolo completo y el dashboard |
+| Rol            | Quién lo ve                        | Qué puede hacer                          |
+| -------------- | ---------------------------------- | ---------------------------------------- |
+| **Empresa**    | Wallet que eligió “Para pagar”     | Abrir streams y cancelarlas              |
+| **Trabajador** | Wallet que eligió “Para cobrar”    | Ver y cobrar lo devengado                |
+| **Admin**      | Wallet en `PUBLIC_ADMIN_ADDRESSES` | Ver el protocolo completo y el dashboard |
 
-En wallets que no son admin se muestran las solapas **Empresa** y
-**Trabajador**. La app abre **Trabajador** si la wallet es destinataria de una
-stream; si no, respeta la última solapa que elegiste (o **Empresa** por
-defecto). Si la cadena todavía no tiene streams, la detección automática no
-puede saber el rol: elegí la solapa que corresponda y la app la recuerda.
+La primera vez que usás una wallet que no es admin, la app pregunta para qué la
+vas a usar: **Para pagar** (empresa) o **Para cobrar** (trabajador). La elección
+se guarda por wallet y la app muestra **solo** el panel de ese uso. Con
+**Cambiar uso** podés cambiarla cuando quieras.
 
-Si la wallet es admin, **solo** aparece **Admin**: no se muestra el perfil de
-empresa ni el de trabajador.
+Si la wallet es admin, **solo** aparece **Admin**: no se pregunta nada y no se
+muestra el perfil de empresa ni el de trabajador.
 
 ## 4. Empresa: abrir una stream
 
-1. Elegí la solapa **Empresa**.
+1. Elegí **Para pagar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
 2. Completá:
    - **Dirección del trabajador** (`addr_test1…`).
    - **Monto total (ADA)**: mínimo 10 ADA; máximo 1.000.000.000 ADA.
@@ -117,7 +118,7 @@ En la tarjeta de la stream, **Cancelar**:
 
 ## 5. Trabajador: cobrar
 
-1. Elegí la solapa **Trabajador**.
+1. Elegí **Para cobrar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
 2. La tarjeta muestra **Disponible** (lo devengado menos lo ya cobrado) y
    **Cobrar X ADA**.
 3. El botón se habilita cuando hay al menos **1,5 ADA** disponibles y el

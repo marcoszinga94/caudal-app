@@ -73,26 +73,25 @@ No hay registro ni backend de identidad. La sesión sale de la wallet:
 
 | Rol          | Regla                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `empresa`    | Cualquier wallet. Abrir streams es permissionless.                                                                                  |
+| `empresa`    | La wallet eligió “Para pagar” en el onboarding.                                                                                     |
+| `trabajador` | La wallet eligió “Para cobrar” en el onboarding.                                                                                    |
 | `admin`      | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. El rol es exclusivo: no se mezcla con empresa/trabajador. |
-| `trabajador` | La wallet es `recipient` de al menos una stream.                                                                                    |
 
-Precedencia (`rolesFor`):
+Onboarding y precedencia:
 
-1. Si la wallet es admin, devuelve solo `admin`.
-2. Si no, parte de `empresa`; si es destinataria de alguna stream, agrega
-   `trabajador`.
-3. La UI muestra **Empresa** y **Trabajador** para wallets no admin. Abre
-   `trabajador` si `rolesFor` lo marca; si no, respeta la solapa recordada en
-   `localStorage` (`caudal:role:<pkh>`) o `empresa` por defecto.
+1. Al entrar con una wallet que no es admin, si no hay un uso guardado, la UI
+   pregunta **Para pagar** (empresa) o **Para cobrar** (trabajador).
+2. La elección se guarda en `localStorage` (`caudal:role:<pkh>`) y define el
+   **único** panel visible. **Cambiar uso** repite la pregunta.
+3. El admin no elige: siempre ve solo **Admin**.
+4. `rolesFor` sigue disponible para derivar admin/trabajador desde la cadena,
+   pero la UI usa el uso elegido: la detección on-chain ya no decide el panel.
 
 Consecuencias:
 
-- El admin siempre arranca en **Admin**, aunque sea destinatario de una stream.
-- Un trabajador arranca en **Trabajador**, pero puede cambiar a **Empresa**:
-  abrir streams es permissionless.
-- Sin streams en la cadena no hay evidencia para detectar trabajadores: manda
-  la solapa elegida, que se recuerda por wallet.
+- Solo se muestra un panel por wallet, nunca los dos.
+- Sin streams en la cadena no hay ambigüedad: manda la elección explícita.
+- La elección persiste entre sesiones y se puede cambiar desde **Cambiar uso**.
 
 ### Login
 

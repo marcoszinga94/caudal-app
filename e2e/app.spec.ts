@@ -62,8 +62,13 @@ test("entra con una cuenta de prueba sin wallet externa", async ({ page }) => {
   await page.getByRole("button", { name: "Add account" }).click();
   await page.getByRole("button", { name: "Trabajador local", exact: true }).click();
 
+  await expect(page.getByRole("heading", { name: "How will you use this account?" })).toBeVisible();
+  await page.getByRole("button", { name: /To collect/ }).click();
+
   await expect(page.getByText("Available now")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Company");
+  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Employee");
+  await expect(page.getByRole("navigation", { name: "Roles" })).not.toContainText("Company");
+  await expect(page.getByRole("heading", { name: "Open a stream" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in with your wallet" })).toBeVisible();

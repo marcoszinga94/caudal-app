@@ -206,6 +206,9 @@ beforeEach(() => {
   mocks.store.create.mockReset();
   mocks.store.claim.mockReset();
   mocks.store.cancel.mockReset();
+  // Los tests que no prueban el onboarding arrancan con un uso ya elegido.
+  window.localStorage.setItem(`caudal:role:${COMPANY_PKH}`, "empresa");
+  window.localStorage.setItem(`caudal:role:${WORKER_PKH}`, "trabajador");
 });
 
 describe("AppShell", () => {
@@ -400,7 +403,30 @@ describe("AppShell", () => {
     expect(screen.getByPlaceholderText("addr_test1…")).toHaveValue(WORKER_ADDRESS);
   });
 
-  it("permite abrir el panel de trabajador sin streams en la cadena", async () => {
+  it("pregunta el uso la primera vez y muestra solo el panel elegido", async () => {
+    const user = userEvent.setup();
+    window.localStorage.removeItem(`caudal:role:${COMPANY_PKH}`);
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "¿Para qué vas a usar esta cuenta?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Abrir un stream" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Para cobrar/ }));
+
+    expect(await screen.findByRole("heading", { name: "Su cobro" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Abrir un stream" })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Roles" })).toHaveTextContent("Trabajador");
+    expect(screen.getByRole("navigation", { name: "Roles" })).not.toHaveTextContent("Empresa");
+    expect(window.localStorage.getItem(`caudal:role:${COMPANY_PKH}`)).toBe("trabajador");
+  });
+
+  it("permite cambiar el uso y oculta el panel anterior", async () => {
     const user = userEvent.setup();
     mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
     mocks.connectWallet.mockResolvedValue(mocks.session);
@@ -409,7 +435,8 @@ describe("AppShell", () => {
     await user.click(screen.getByRole("button", { name: /lace/i }));
     await screen.findByRole("heading", { name: "Abrir un stream" });
 
-    await user.click(screen.getByRole("button", { name: "Trabajador" }));
+    await user.click(screen.getByRole("button", { name: "Cambiar uso" }));
+    await user.click(screen.getByRole("button", { name: /Para cobrar/ }));
 
     expect(await screen.findByRole("heading", { name: "Su cobro" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Abrir un stream" })).not.toBeInTheDocument();
