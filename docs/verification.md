@@ -14,7 +14,7 @@ npm run test:coverage      # 87,61 % statements · 75,60 % branches
                            # 92,77 % functions · 90,97 % lines
 npm run build              # 14 páginas
 npm run audit              # 0 high/critical · 4 low
-npx playwright test        # 48 passed, 4 skipped (desktop + mobile)
+npx playwright test        # 48 passed, 6 skipped (incluye 2 opt-in de Preprod)
 cd on-chain && aiken check # 44 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
 ```
@@ -51,6 +51,16 @@ tip OK · settings OK (paused=false) · 1 stream · 1 recibo OK · activity OK
 Este smoke no reemplaza una prueba de escritura: para crear/cobrar/cancelar
 contra Preprod hace falta una wallet de prueba con tADA y firma real.
 
+También hay un E2E opt-in contra el sitio desplegado y Preprod:
+
+```bash
+PREPROD_LIVE=1 npx playwright test e2e/preprod-live.spec.ts --project=desktop
+```
+
+Abre `caudalapp.vercel.app/app`, agrega una cuenta de prueba efímera, elige
+“Para cobrar” y verifica que el panel carga leyendo Preprod. No firma ni envía
+transacciones. Resultado local: **1 passed**.
+
 ## Cobertura
 
 | Métrica    | Valor  | Umbral |
@@ -74,7 +84,8 @@ Cubren, entre otros:
 
 ## Límites de esta verificación
 
-- No hay pruebas dinámicas contra Preprod ni firma con una wallet real.
+- No hay pruebas dinámicas de escritura contra Preprod ni firma con una wallet real.
+- La app desplegada se probó en **modo lectura** contra Preprod con una cuenta efímera sin fondos.
 - No se probó RLS de Supabase contra un proyecto real.
 - No se hizo pentest, fuzzing ni prueba de carga.
 - Los E2E simulan la wallet CIP-30 e interceptan Koios; verifican UI y flujo,

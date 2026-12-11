@@ -171,6 +171,7 @@ git diff --exit-code -- on-chain/plutus.json blueprint/plutus.json
 - `e2e/a11y.spec.ts` corre axe A/AA en landing/app/docs (desktop y mobile) y falla ante critical/serious.
 - `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en es/en.
 - `e2e/docs.spec.ts` verifica `/docs` y `/en/docs`: render, TOC, cambio de idioma y ausencia de overflow 16:9.
+- `e2e/preprod-live.spec.ts` es opt-in (`PREPROD_LIVE=1`): prueba el deploy real contra Preprod en modo lectura.
 
 ## 7. Cobertura actual
 

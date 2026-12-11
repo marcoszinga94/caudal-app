@@ -38,3 +38,5 @@
 
 - `npm run smoke:preprod`: smoke de solo lectura contra Preprod (Koios, Settings,
   script, streams y recibos NFT). No firma ni envía transacciones.
+- `PREPROD_LIVE=1` E2E contra la app desplegada: verifica login con cuenta
+  efímera y lectura real de Preprod.
