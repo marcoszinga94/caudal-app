@@ -6,12 +6,12 @@ const SETTINGS_ADDRESS = "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh
 const TREASURY_ADDRESS =
   "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf";
 const TX_HASH = "ab".repeat(32);
-const NFT_POLICY_ID = "61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99";
-const STREAM_RECEIPT = "bf13edbb62d6dba45cc0c68b55709447f856297ad072d7459d044dc024629219";
+const NFT_POLICY_ID = "3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2";
+const STREAM_RECEIPT = "5fcc45861600f73e27ef1f249124592802c21f10d3c732267330a4c6204d4e96";
 
-// Constr 0 [sender, recipient, total, start, end, withdrawn] para 600 ADA.
+// Constr 0 [sender, recipient, total, start, end, withdrawn, seed_tx, seed_index].
 const STREAM_DATUM =
-  "d8799f581ce10a23591a95bee3ea700239e23d9e8a1280ed46da9b81b78ed1f045581c03328a4bed726fe5a4152a4a8d639ad4420327dfaa1af13954b4fac71a23c346001b000001a25f5328181b000001a26479841800ff";
+  "d8799f581ce10a23591a95bee3ea700239e23d9e8a1280ed46da9b81b78ed1f045581c03328a4bed726fe5a4152a4a8d639ad4420327dfaa1af13954b4fac71a23c346001b000001a261e656181b000001a2fc651e18005820efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef00ff";
 
 // En mobile el scroll automático deja el botón debajo del encabezado; lo
 // centramos antes de hacer click.
@@ -25,7 +25,7 @@ async function clickCentered(locator: Locator): Promise<void> {
 const streamOutput = {
   tx_hash: TX_HASH,
   tx_index: 0,
-  payment_addr: { bech32: "addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3" },
+  payment_addr: { bech32: "addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx" },
   value: "600000000",
   asset_list: [{ policy_id: NFT_POLICY_ID, asset_name: STREAM_RECEIPT, quantity: "1" }],
   datum_hash: null,
@@ -141,8 +141,7 @@ test("sin streams el panel muestra el estado vacío", async ({ page }) => {
   await page.goto("/es/app");
   await page.getByRole("button", { name: "lace", exact: true }).click();
 
-  // Sin streams la wallet arranca como empresa: el admin se elige a mano.
-  await clickCentered(page.getByRole("button", { name: "Admin" }));
+  // La wallet de prueba es admin: el dashboard aparece sin elegir rol.
   await expect(page.getByRole("heading", { name: "Administración" })).toBeVisible({
     timeout: 20_000,
   });

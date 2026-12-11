@@ -92,6 +92,8 @@ const viewStream = (overrides: Partial<ViewStream> = {}): ViewStream => ({
   status: "active",
   utxo: chainStream().utxo as never,
   ...overrides,
+  seedTx: overrides.seedTx ?? "cd".repeat(32),
+  seedIndex: overrides.seedIndex ?? 0,
 });
 
 beforeEach(() => {

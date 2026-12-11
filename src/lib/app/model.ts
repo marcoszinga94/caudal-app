@@ -33,6 +33,9 @@ export type ViewStream = {
   /** Lovelace ya cobrados. */
   withdrawn: number;
   status: "active" | "cancelled";
+  /** UTxO semilla consumido al crear: identifica el recibo NFT. */
+  seedTx: string;
+  seedIndex: number;
   utxo?: UTxO;
 };
 

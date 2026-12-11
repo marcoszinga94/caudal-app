@@ -34,8 +34,9 @@ dependencia principal. La auditoría completa está en
 Implementado con la opción A del
 [`ADR 0001`](adr/0001-trustless-creation-fee.md): `stream_nft` emite un NFT de
 recibo y exige firma del sender, monto coherente y comisión; `stream` exige el
-NFT, lo preserva al cobrar y lo quema al cancelar. El script nuevo es
-`a26b7b40…` / `addr_test1wz3xk76…`, con policy `61cb72df…`.
+NFT, lo preserva al cobrar y lo quema al cancelar. El script actual es
+`854533db…` / `addr_test1wzz52v7m…`, con policy `3e9417c5…`; incluye seed único
+y `ClaimFinal`.
 
 **Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
 no autorizado no se crea; la comisión del dashboard coincide con la tesorería.
@@ -188,7 +189,9 @@ final se bloquea y el polvo queda en el script hasta una cancelación.
 **Resultado esperado:** un cobro final o `Close` que vacíe el stream sin dejar
 fondos atrapados, respetando min-UTxO.
 
-**Depende de:** cambio de contrato (acción o regla de continuación cero).
+**Estado: Hecho.** `ClaimFinal` permite al trabajador cobrar todo y cerrar al
+terminar. Si el remanente no llega al mínimo, su wallet cubre la diferencia y la
+recupera en el mismo pago.
 
 ### Cierres con empresa y trabajador en Actividad
 
@@ -340,7 +343,10 @@ Estos puntos son decisiones actuales, no tareas pendientes:
 - La comisión de creación ya es trustless (S-03); las streams de direcciones
   anteriores no se migran.
 - Las streams de la dirección anterior no se migran.
-- El mínimo de pago/continuación es 1,5 ADA.
+- El mínimo de pago/continuación sigue siendo 1,5 ADA; el cierre final cubre el
+  remanente con la wallet del trabajador.
+- La pausa frena aperturas; cobros y cierres siguen disponibles.
+- El NFT de recibo es único gracias al UTxO semilla.
 - La app es preprod-only.
 - Koios público impone rate limits.
 - No hay notificaciones ni exportación.

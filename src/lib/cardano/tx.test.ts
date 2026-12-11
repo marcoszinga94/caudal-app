@@ -9,6 +9,8 @@ import {
   NFT_POLICY_ID,
   PROTOCOL,
   SCRIPT_ADDRESS,
+  SEED_INDEX,
+  SEED_TX,
   SETTINGS_UTXO,
   TREASURY_ADDRESS,
   WORKER_ADDRESS,
@@ -17,7 +19,13 @@ import {
   payerUtxos,
 } from "../../test/fixtures";
 import { streamScript } from "./scripts";
-import { cancelStreamParts, claimStreamParts, createStreamParts, streamReceipt } from "./tx";
+import {
+  cancelStreamParts,
+  claimFinalStreamParts,
+  claimStreamParts,
+  createStreamParts,
+  streamReceipt,
+} from "./tx";
 
 const SCRIPT = streamScript({
   settingsPolicyId: "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce",
@@ -43,20 +51,30 @@ const lovelaceOfPart = (part: any): bigint => {
 };
 
 describe("createStreamParts", () => {
-  it("paga el monto al script con datum inline", () => {
+  const seed = { txHash: SEED_TX, outputIndex: SEED_INDEX };
+  const byLabel = (parts: ReturnType<typeof createStreamParts>, label: string) =>
+    parts.find((part: any) => part.label === label) as any;
+
+  it("gasta el seed y paga el monto al script con datum inline", () => {
     const parts = createStreamParts(
       {
         senderPkh: COMPANY_PKH,
         recipientPkh: WORKER_PKH,
         totalLovelace: 100_000_000,
         days: 30,
+        seed,
       },
       SCRIPT,
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(3);
-    const part = parts[0] as any;
+    expect(parts).toHaveLength(4);
+    const seedPart = byLabel(parts, "seed");
+    expect(seedPart.kind).toBe("spend");
+    expect(seedPart.input.transaction_id).toBe(SEED_TX);
+    expect(seedPart.input.index).toBe(SEED_INDEX);
+
+    const part = byLabel(parts, "stream");
     expect(part.kind).toBe("output");
     expect(part.output.address).toBe(SCRIPT_ADDRESS);
     expect(lovelaceOfPart(part)).toBe(100_000_000n);
@@ -66,13 +84,14 @@ describe("createStreamParts", () => {
       total: 100_000_000,
       start: FIXED_NOW,
       end: FIXED_NOW + 30 * 86_400_000,
+      seedTx: SEED_TX,
+      seedIndex: SEED_INDEX,
     });
     expect((part.output.amount as any).multiasset[NFT_POLICY_ID][receipt]).toBe("1");
-    const nft = parts[1] as any;
+    const nft = byLabel(parts, "stream-nft");
     expect(nft.kind).toBe("mint");
-    expect(nft.label).toBe("stream-nft");
     expect(nft.assets[receipt]).toBe("1");
-    const sender = parts[2] as any;
+    const sender = byLabel(parts, "sender");
     expect(sender.kind).toBe("guard");
     expect(sender.credential.value).toBe(COMPANY_PKH);
     expect(part.output.plutus_data?.type).toBe("DATA");
@@ -81,6 +100,25 @@ describe("createStreamParts", () => {
     expect(datum.fields[1].bytes).toBe(WORKER_PKH);
     expect(Number(datum.fields[2].int)).toBe(100_000_000);
     expect(Number(datum.fields[5].int)).toBe(0);
+    expect(datum.fields[6].bytes).toBe(SEED_TX);
+    expect(Number(datum.fields[7].int)).toBe(SEED_INDEX);
+  });
+
+  it("referencia Settings para que la policy pueda frenar aperturas", () => {
+    const parts = createStreamParts(
+      {
+        senderPkh: COMPANY_PKH,
+        recipientPkh: WORKER_PKH,
+        totalLovelace: 100_000_000,
+        days: 30,
+        seed,
+      },
+      SCRIPT,
+      FIXED_NOW,
+      75,
+      SETTINGS_UTXO,
+    );
+    expect(byLabel(parts, "settings").kind).toBe("referenceInput");
   });
 
   it("rechaza montos o duraciones fuera de rango", () => {
@@ -91,6 +129,7 @@ describe("createStreamParts", () => {
           recipientPkh: WORKER_PKH,
           totalLovelace: 1,
           days: 30,
+          seed,
         },
         SCRIPT,
         FIXED_NOW,
@@ -105,6 +144,7 @@ describe("createStreamParts", () => {
           recipientPkh: WORKER_PKH,
           totalLovelace: 100_000_000,
           days: 0,
+          seed,
         },
         SCRIPT,
         FIXED_NOW,
@@ -120,14 +160,14 @@ describe("createStreamParts", () => {
         recipientPkh: WORKER_PKH,
         totalLovelace: 600_000_000,
         days: 30,
+        seed,
       },
       SCRIPT,
       FIXED_NOW,
       75,
     );
-    expect(parts).toHaveLength(4);
-    const fee = parts[3] as any;
-    expect(fee.label).toBe("create-fee");
+    expect(parts).toHaveLength(5);
+    const fee = byLabel(parts, "create-fee");
     expect(fee.output.address).toBe(TREASURY_ADDRESS);
     expect(lovelaceOfPart(fee)).toBe(4_500_000n);
   });
@@ -141,12 +181,14 @@ it("deriva el mismo recibo que el contrato", () => {
       total: 1_000,
       start: 1_000,
       end: 2_000,
+      seedTx: "8888888888888888888888888888888888888888888888888888888888888888",
+      seedIndex: 1,
     }),
-  ).toBe("db349b927f9f1b8840b6a6aad7f397a1f2705b55bb80d6bb9f6ecb1e943c0d15");
+  ).toBe("79da5f19e483092695960facc6926fc4996d815a9ddd69469cb8ebecb69a70bd");
 });
 
 describe("claimStreamParts", () => {
-  const parts = claimStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
+  const parts = claimStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW);
   const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
   const byKind = (kind: string) => parts.find((part) => part.kind === kind) as any;
 
@@ -156,13 +198,11 @@ describe("claimStreamParts", () => {
     expect(guard.credential.value).toBe(WORKER_PKH);
   });
 
-  it("gasta el stream y referencia Settings", () => {
+  it("gasta el stream y no depende de Settings", () => {
     const spend = byLabel("stream");
     expect(spend.kind).toBe("spend");
     expect(spend.input.transaction_id).toBe(makeStream().utxo.input.txHash);
-    const reference = byLabel("settings");
-    expect(reference.kind).toBe("referenceInput");
-    expect(reference.input.transaction_id).toBe(SETTINGS_UTXO.input.txHash);
+    expect(byLabel("settings")).toBeUndefined();
   });
 
   it("fija la validez y la ventana de 15 minutos", () => {
@@ -192,7 +232,7 @@ describe("claimStreamParts", () => {
       start: FIXED_NOW - 3_600_000,
       end: FIXED_NOW + 99 * 3_600_000,
     });
-    expect(() => claimStreamParts(tiny, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW)).toThrow(
+    expect(() => claimStreamParts(tiny, SCRIPT, WORKER_ADDRESS, FIXED_NOW)).toThrow(
       "payoutNotEnough",
     );
   });
@@ -203,14 +243,48 @@ describe("claimStreamParts", () => {
       start: FIXED_NOW - 86_400_000,
       end: FIXED_NOW - 1000,
     });
-    expect(() =>
-      claimStreamParts(almostDone, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW),
-    ).toThrow("payoutBelowMin");
+    expect(() => claimStreamParts(almostDone, SCRIPT, WORKER_ADDRESS, FIXED_NOW)).toThrow(
+      "payoutBelowMin",
+    );
+  });
+});
+
+describe("claimFinalStreamParts", () => {
+  const finished = makeStream({
+    start: FIXED_NOW - 2 * 86_400_000,
+    end: FIXED_NOW - 86_400_000,
+  });
+  const parts = claimFinalStreamParts(finished, SCRIPT, WORKER_ADDRESS, FIXED_NOW);
+  const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
+
+  it("paga todo, quema el NFT y no deja continuación", () => {
+    expect(byLabel("next")).toBeUndefined();
+    expect(byLabel("stream-nft-burn").kind).toBe("mint");
+    expect(byLabel("pay").output.address).toBe(WORKER_ADDRESS);
+    expect(lovelaceOfPart(byLabel("pay"))).toBe(100_000_000n);
+  });
+
+  it("rechaza cerrar antes de que termine", () => {
+    expect(() => claimFinalStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW)).toThrow(
+      "streamNotFinished",
+    );
+  });
+
+  it("cubre el mínimo de salida con la wallet si queda muy poco", () => {
+    const dust = makeStream({
+      total: 2_000_000,
+      start: FIXED_NOW - 2 * 86_400_000,
+      end: FIXED_NOW - 86_400_000,
+      withdrawn: 1_500_000,
+    });
+    const dustParts = claimFinalStreamParts(dust, SCRIPT, WORKER_ADDRESS, FIXED_NOW);
+    const pay = dustParts.find((part: any) => part.label === "pay") as any;
+    expect(lovelaceOfPart(pay)).toBe(1_500_000n);
   });
 });
 
 describe("cancelStreamParts", () => {
-  const parts = cancelStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
+  const parts = cancelStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW);
   const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
 
   it("declara a la empresa como required signer", () => {
@@ -243,7 +317,7 @@ describe("tx build (sin red)", () => {
   const payer = { changeAddress: WORKER_ADDRESS, utxos: payerUtxos() };
 
   it("construye el cobro con los outputs y el datum esperados", async () => {
-    const parts = claimStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
+    const parts = claimStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW);
     const built = await new TxBuilder({
       network: "preprod",
       provider,
@@ -260,7 +334,7 @@ describe("tx build (sin red)", () => {
   }, 30_000);
 
   it("construye la cancelación sin output al script", async () => {
-    const parts = cancelStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
+    const parts = cancelStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW);
     const built = await new TxBuilder({
       network: "preprod",
       provider,

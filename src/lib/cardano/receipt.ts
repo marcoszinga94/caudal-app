@@ -9,9 +9,20 @@ export type StreamReceiptFields = {
   total: number;
   start: number;
   end: number;
+  /** UTxO semilla consumido al crear la stream: hace único el recibo. */
+  seedTx: string;
+  seedIndex: number;
 };
 
 export const streamReceipt = (fields: StreamReceiptFields): string =>
   resolveDataHash(
-    mConStr0([fields.sender, fields.recipient, fields.total, fields.start, fields.end]),
+    mConStr0([
+      fields.sender,
+      fields.recipient,
+      fields.total,
+      fields.start,
+      fields.end,
+      fields.seedTx,
+      fields.seedIndex,
+    ]),
   );

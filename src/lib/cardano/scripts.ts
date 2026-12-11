@@ -27,6 +27,8 @@ export type StreamParams = {
 export type StreamNftParams = {
   treasuryPkh: string;
   feeBps: number;
+  settingsPolicyId: string;
+  settingsTokenName: string;
 };
 
 export type StreamNft = {
@@ -66,7 +68,12 @@ export function streamNftPolicy(params: StreamNftParams): StreamNft {
   const compiled = findValidator("stream_nft.mint");
   const code = applyParamsToScript(
     compiled,
-    [builtinByteString(params.treasuryPkh), integer(params.feeBps)],
+    [
+      builtinByteString(params.treasuryPkh),
+      integer(params.feeBps),
+      builtinByteString(params.settingsPolicyId),
+      builtinByteString(stringToHex(params.settingsTokenName)),
+    ],
     "JSON",
   );
   return { code, policyId: resolveScriptHash(code, "V3") };
@@ -92,13 +99,12 @@ export function streamScript(params: StreamParams = paramsFromEnv()): StreamScri
   const nft = streamNftPolicy({
     treasuryPkh: params.treasuryPkh,
     feeBps: params.createFeeBps,
+    settingsPolicyId: params.settingsPolicyId,
+    settingsTokenName: params.settingsTokenName,
   });
   const code = applyParamsToScript(
     compiled,
     [
-      builtinByteString(params.settingsPolicyId),
-      // El token name del env es legible ("settings"); en Plutus va en hex.
-      builtinByteString(stringToHex(params.settingsTokenName)),
       builtinByteString(nft.policyId),
       integer(params.feeBps),
       builtinByteString(params.treasuryPkh),

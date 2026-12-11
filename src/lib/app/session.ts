@@ -117,9 +117,8 @@ export function rememberRole(pkh: string, role: Role): void {
 }
 
 // ---------------------------- CUENTAS DE PRUEBA -------------------------------
-// Por defecto viven en sessionStorage: al cerrar la pestaña desaparecen. El
-// usuario puede pedir explícitamente que se recuerden en localStorage, con el
-// riesgo de que queden en texto plano en el navegador.
+// Las cuentas de prueba viven solo en sessionStorage: al cerrar la pestaña
+// desaparecen. A propósito no persistimos frases semilla en localStorage.
 
 function accountWords(mnemonic: string): string[] {
   const words = mnemonic.trim().split(/\s+/).filter(Boolean);
@@ -128,8 +127,6 @@ function accountWords(mnemonic: string): string[] {
   }
   return words;
 }
-
-type StoreKind = "localStorage" | "sessionStorage";
 
 const isAccount = (value: unknown): value is LocalAccount => {
   if (!value || typeof value !== "object") return false;
@@ -141,9 +138,9 @@ const isAccount = (value: unknown): value is LocalAccount => {
   );
 };
 
-const readAccounts = (storage: Storage): LocalAccount[] => {
+const readSessionAccounts = (): LocalAccount[] => {
   try {
-    const raw = storage.getItem(LOCAL_ACCOUNTS_KEY);
+    const raw = window.sessionStorage.getItem(LOCAL_ACCOUNTS_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -153,23 +150,24 @@ const readAccounts = (storage: Storage): LocalAccount[] => {
   }
 };
 
-const readStore = (kind: StoreKind): LocalAccount[] => {
+const writeSessionAccounts = (accounts: LocalAccount[]): void => {
   try {
-    return readAccounts(window[kind]);
+    if (accounts.length === 0) {
+      window.sessionStorage.removeItem(LOCAL_ACCOUNTS_KEY);
+      return;
+    }
+    window.sessionStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
   } catch {
-    return [];
+    // Storage bloqueado: los cambios valen solo durante la sesión.
   }
 };
 
-const writeStore = (kind: StoreKind, accounts: LocalAccount[]): void => {
+/** Borra seeds que versiones anteriores dejaban en localStorage. */
+const purgeLegacyAccounts = (): void => {
   try {
-    if (accounts.length === 0) {
-      window[kind].removeItem(LOCAL_ACCOUNTS_KEY);
-      return;
-    }
-    window[kind].setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+    window.localStorage.removeItem(LOCAL_ACCOUNTS_KEY);
   } catch {
-    // Storage bloqueado: los cambios valen solo durante la sesión.
+    // Storage bloqueado: no hay nada que limpiar.
   }
 };
 
@@ -177,17 +175,11 @@ const withoutId = (accounts: LocalAccount[], id: string): LocalAccount[] =>
   accounts.filter((account) => account.id !== id);
 
 export function listLocalAccounts(): LocalAccount[] {
-  const merged = new Map<string, LocalAccount>();
-  for (const account of readStore("localStorage")) merged.set(account.id, account);
-  for (const account of readStore("sessionStorage")) merged.set(account.id, account);
-  return [...merged.values()];
+  purgeLegacyAccounts();
+  return readSessionAccounts();
 }
 
-export function saveLocalAccount(
-  label: string,
-  mnemonic: string,
-  remember = false,
-): LocalAccount[] {
+export function saveLocalAccount(label: string, mnemonic: string): LocalAccount[] {
   const words = accountWords(mnemonic);
   const account: LocalAccount = {
     id:
@@ -197,34 +189,24 @@ export function saveLocalAccount(
     label: label.trim() || `Cuenta ${words.length} palabras`,
     words: words.join(" "),
   };
-  const kind: StoreKind = remember ? "localStorage" : "sessionStorage";
-  writeStore(kind, [...withoutId(readStore(kind), account.id), account]);
+  writeSessionAccounts([...withoutId(readSessionAccounts(), account.id), account]);
   return listLocalAccounts();
 }
 
-export function updateLocalAccount(
-  id: string,
-  label: string,
-  mnemonic: string,
-  remember = false,
-): LocalAccount[] {
+export function updateLocalAccount(id: string, label: string, mnemonic: string): LocalAccount[] {
   const words = accountWords(mnemonic);
-  const current = listLocalAccounts().find((account) => account.id === id);
+  const current = readSessionAccounts().find((account) => account.id === id);
   const account: LocalAccount = {
     id,
     label: label.trim() || current?.label || `Cuenta ${words.length} palabras`,
     words: words.join(" "),
   };
-  writeStore("localStorage", withoutId(readStore("localStorage"), id));
-  writeStore("sessionStorage", withoutId(readStore("sessionStorage"), id));
-  const kind: StoreKind = remember ? "localStorage" : "sessionStorage";
-  writeStore(kind, [...readStore(kind), account]);
+  writeSessionAccounts([...withoutId(readSessionAccounts(), id), account]);
   return listLocalAccounts();
 }
 
 export function removeLocalAccount(id: string): LocalAccount[] {
-  writeStore("localStorage", withoutId(readStore("localStorage"), id));
-  writeStore("sessionStorage", withoutId(readStore("sessionStorage"), id));
+  writeSessionAccounts(withoutId(readSessionAccounts(), id));
   return listLocalAccounts();
 }
 

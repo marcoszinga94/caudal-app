@@ -11,8 +11,8 @@
 | E2E         | Playwright               | Landing, login, app, dashboard admin, mobile y desktop.                     |
 
 No hay llamadas a preprod en tests: providers, Koios y wallets se reemplazan por
-fixtures o mocks. Los tests del validador Aiken viven en el proyecto principal y
-**no se duplican** acá.
+fixtures o mocks. Los tests del validador Aiken viven en `on-chain/` y el CI de
+este repo los ejecuta junto con los del frontend.
 
 ## 2. Comandos
 
@@ -62,8 +62,8 @@ Archivo: `vitest.config.ts`.
 | `src/lib/cardano/chain.test.ts`            | Decode de datum, devengado, fee, lovelace.                                        |
 | `src/lib/cardano/chain.fetchers.test.ts`   | `fetchStreams`, `fetchSettingsUtxo`, `fetchPaused`.                               |
 | `src/lib/cardano/scripts.test.ts`          | Derivación de la policy del NFT, del validador, hash y dirección.                 |
-| `src/lib/cardano/tx.test.ts`               | Partes de create (mint), claim (preserva NFT), cancel (burn) + build smoke.       |
-| `src/lib/cardano/tx.flow.test.ts`          | Wrappers, Settings, colateral automático, errores.                                |
+| `src/lib/cardano/tx.test.ts`               | Partes de create (mint+seed), claim, claimFinal, cancel + build smoke.            |
+| `src/lib/cardano/tx.flow.test.ts`          | Wrappers, colateral automático, cierre final, errores.                            |
 | `src/lib/cardano/activity.test.ts`         | Clasificación apertura/cobro/cierre, filtro NFT, entrada gastada, límite, saltos. |
 | `src/lib/api/rateLimit.test.ts`            | Ventana fija: límite, reinicio, claves y poda.                                    |
 | `src/lib/api/koiosProxy.test.ts`           | Allowlist, GET/POST, rate limit, retry/cache, upstream por red, 413 y 502.        |
@@ -75,20 +75,20 @@ Archivo: `vitest.config.ts`.
 ### Tests de Cardano
 
 - **Partes puras:** `createStreamParts`, `claimStreamParts`,
-  `cancelStreamParts` no usan red. Se validan outputs, datum, continuation,
-  NFT de recibo (mint/preserva/burn), fee de creación, required signers y
-  validez.
+  `claimFinalStreamParts`, `cancelStreamParts` no usan red. Se validan outputs,
+  datum, seed, continuation, NFT de recibo (mint/preserva/burn), fee de creación,
+  required signers y validez.
 - **Recibo compartido:** un test vector compara `streamReceipt` (Mesh
-  `resolveDataHash`) con el hash que calcula Aiken.
+  `resolveDataHash`) con el hash que calcula Aiken (incluye seed).
 - **Build smoke:** `TxBuilder` con provider fake, payer snapshot,
   `DEFAULT_V3_COST_MODEL_LIST` y `evaluator: null`. Se deserializa la tx y se
   inspeccionan outputs/datum.
 - **Flujo:** `createStreamTx`, `claimStreamTx`, `cancelStreamTx` con
   `./chain` mockeado (`getProvider`, `fetchSettingsUtxo`,
-  `clearProviderCache`). Cubre búsqueda de Settings, split de colateral y
-  errores de fondos.
+  `clearProviderCache`). Cubre lectura de Settings al crear, split de colateral,
+  cierre final y errores de fondos.
 - No se evalúa el script: el ledger lo hace en la tx final. Los tests del
-  contrato están en `on-chain/` (36 checks con `aiken check`).
+  contrato están en `on-chain/` (44 checks con `aiken check`).
 
 ## 5. Tests E2E
 
@@ -131,11 +131,14 @@ Los tests interceptan `**/api/koios/**` y responden JSON. No hay red.
 
 ## 6. CI
 
-`.github/workflows/ci.yml`:
+`.github/workflows/ci.yml` tiene dos jobs.
+
+Frontend:
 
 ```text
 npm ci --ignore-scripts
 npm run typecheck
+npm run format:check
 npm run test
 npm run build
 npm run audit
@@ -143,12 +146,21 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-- Node 22, caché de npm.
+On-chain (`on-chain/`):
+
+```text
+aiken check
+aiken build
+cp on-chain/plutus.json blueprint/plutus.json
+git diff --exit-code -- on-chain/plutus.json blueprint/plutus.json
+```
+
+- Node 22, caché de npm; Aiken 1.1.24 vía `aiken-lang/setup-aiken`.
 - `permissions: contents: read` y `checkout` sin credenciales persistidas.
 - Acciones pinneadas por SHA.
 - `npm ci --ignore-scripts` y `npm run audit` (0 high/moderate; 4 low documentadas).
 - Dependabot semanal para npm y GitHub Actions.
-- Timeout 20 minutos.
+- Timeout 20 minutos (frontend) y 15 (on-chain).
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
 - `e2e/a11y.spec.ts` corre axe A/AA en landing/app/docs (desktop y mobile) y falla ante critical/serious.

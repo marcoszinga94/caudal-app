@@ -193,7 +193,7 @@ beforeEach(() => {
   mocks.connectWallet.mockReset();
   mocks.connectLocalAccount.mockReset();
   mocks.listLocalAccounts.mockReturnValue([]);
-  mocks.saveLocalAccount.mockImplementation((label: string, words: string, _remember?: boolean) => {
+  mocks.saveLocalAccount.mockImplementation((label: string, words: string) => {
     const account = { id: "a1", label, words };
     mocks.accounts = [account];
     return mocks.accounts;
@@ -236,7 +236,6 @@ describe("AppShell", () => {
     expect(mocks.saveLocalAccount).toHaveBeenCalledWith(
       "Admin test",
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-      false,
     );
   });
 
@@ -301,6 +300,54 @@ describe("AppShell", () => {
     const claim = await screen.findByRole("button", { name: /Cobrar/ });
     await user.click(claim);
     expect(mocks.store.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it("permite cobrar aunque el protocolo esté pausado", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(WORKER_PKH, WORKER_ADDRESS, ["trabajador"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.paused = true;
+    mocks.store.streams = [makeViewStream({ start: now - 43_200_000, end: now + 43_200_000 })];
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    const claim = await screen.findByRole("button", { name: /Cobrar .*ADA/ });
+    expect(claim).toBeEnabled();
+    expect(
+      screen.getByText(
+        "Protocolo pausado: no se abren streams nuevas, pero los cobros siguen funcionando.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra Cobrar y cerrar cuando la stream terminó", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(WORKER_PKH, WORKER_ADDRESS, ["trabajador"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.streams = [makeViewStream({ start: now - 86_400_000, end: now - 1_000 })];
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    expect(await screen.findByRole("button", { name: /Cobrar y cerrar/ })).toBeInTheDocument();
+  });
+
+  it("deshabilita la apertura cuando el protocolo está pausado", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    mocks.store.paused = true;
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    expect(await screen.findByRole("button", { name: "Abrir stream" })).toBeDisabled();
+    expect(
+      screen.getByText(
+        "El protocolo está pausado: no se pueden abrir streams nuevas. Los cobros siguen funcionando.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("rechaza un monto mayor al máximo", async () => {

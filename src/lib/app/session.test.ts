@@ -89,22 +89,24 @@ describe("cuentas locales", () => {
     expect(window.localStorage.getItem("caudal:test-accounts")).toBeNull();
   });
 
-  it("solo persiste en localStorage si se pide explícitamente", () => {
-    saveLocalAccount("Persistente", MNEMONIC, true);
-    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Persistente");
-    expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
+  it("solo persiste en sessionStorage y limpia seeds viejas de localStorage", () => {
+    window.localStorage.setItem(
+      "caudal:test-accounts",
+      JSON.stringify([{ id: "old", label: "Vieja", words: MNEMONIC }]),
+    );
 
     saveLocalAccount("Efímera", MNEMONIC);
     expect(window.sessionStorage.getItem("caudal:test-accounts")).toContain("Efímera");
-    expect(listLocalAccounts()).toHaveLength(2);
+    expect(window.localStorage.getItem("caudal:test-accounts")).toBeNull();
+    expect(listLocalAccounts()).toHaveLength(1);
   });
 
-  it("mueve una cuenta entre session y local al editarla", () => {
+  it("actualiza la cuenta en sessionStorage sin tocar localStorage", () => {
     const [account] = saveLocalAccount("Efímera", MNEMONIC);
-    updateLocalAccount(account.id, "Persistente", MNEMONIC, true);
+    updateLocalAccount(account.id, "Persistente", MNEMONIC);
 
-    expect(window.localStorage.getItem("caudal:test-accounts")).toContain("Persistente");
-    expect(window.sessionStorage.getItem("caudal:test-accounts")).toBeNull();
+    expect(window.localStorage.getItem("caudal:test-accounts")).toBeNull();
+    expect(window.sessionStorage.getItem("caudal:test-accounts")).toContain("Persistente");
     expect(listLocalAccounts()[0].label).toBe("Persistente");
   });
 

@@ -60,6 +60,8 @@ const en = {
   payoutBelowMin:
     "Less than the minimum ADA remains to continue the stream. It is better to claim a little before it ends.",
   payoutNotEnough: "Not enough has accrued yet: the payment must exceed the 1.50 ADA minimum.",
+  streamNotFinished: "The stream has not finished yet. Wait until the end to close it.",
+  walletSeedNeeded: "You need at least one ADA UTxO in the wallet to create the stream.",
   walletCollateralNeeded:
     "The wallet needs at least ~8 tADA to separate collateral from the fee. Send tADA and try again.",
   walletNotReady: "We could not prepare the wallet yet. Wait a few seconds and try again.",
@@ -130,6 +132,8 @@ const es: Record<ErrorKey, string> = {
     "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar un poco antes de que termine.",
   payoutNotEnough:
     "Todavía no hay suficiente devengado: el pago debe superar el mínimo de 1,50 ADA.",
+  streamNotFinished: "La stream todavía no terminó. Espere al final para cerrarla.",
+  walletSeedNeeded: "Necesita al menos un UTxO de ADA en la wallet para crear la stream.",
   walletCollateralNeeded:
     "La wallet necesita al menos ~8 tADA para separar el colateral de la comisión. Envíe tADA e intente de nuevo.",
   walletNotReady: "No pudimos preparar la wallet todavía. Espere unos segundos e intente de nuevo.",

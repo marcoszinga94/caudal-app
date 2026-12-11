@@ -308,9 +308,9 @@ del script. La pausa es un `propose` +
 
 | Elemento         | Valor                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| NFT policy ID    | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99`                                                     |
-| Stream script    | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3`                                              |
-| Stream hash      | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2`                                                     |
+| NFT policy ID    | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2`                                                     |
+| Stream script    | `addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx`                                              |
+| Stream hash      | `854533dbd2664e68c6e44a362aaf3f7288247c24a857f3c002a7d9fa`                                                     |
 | Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
 | Tesorería        | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
@@ -349,9 +349,9 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 | “No UTxOs” / sin colateral              | Wallet vacía o un solo UTxO                                   | Fondear; la app separa 5 ADA si hay ~8.                       |
 | “No pudimos preparar la wallet”         | El split no se incluyó a tiempo                               | Esperar y reintentar.                                         |
 | “Monto muy chico”                       | Output bajo min-UTxO                                          | Esperar más devengado.                                        |
-| “Queda menos del mínimo para continuar” | La continuación quedaría < 1,5 ADA                            | Cobrar antes o cancelar.                                      |
+| “Queda menos del mínimo para continuar” | La continuación quedaría < 1,5 ADA                            | Cobrar antes o usar **Cobrar y cerrar** al terminar.          |
 | “No encontré el UTxO de Settings”       | Settings no desplegado o env viejo                            | Correr `settings-init` y actualizar env.                      |
-| Cobro deshabilitado                     | Protocolo pausado                                             | `unpause` desde el CLI.                                       |
+| Apertura deshabilitada                  | Protocolo pausado                                             | `unpause` desde el CLI. Los cobros siguen funcionando.        |
 | Streams viejas no aparecen              | Dirección de script anterior                                  | Recrear contra la dirección nueva.                            |
 | El admin no ve el dashboard             | Rol inicial “empresa”                                         | Elegir la solapa **Admin**.                                   |
 | El link de Supabase expira              | Magic link vencido                                            | Pedir uno nuevo.                                              |
@@ -376,8 +376,9 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 - Mainnet está bloqueada por defecto; las direcciones de otra red y las cuentas
   locales de prueba se rechazan.
 - No usar frases de mainnet en las cuentas de prueba.
-- Las cuentas locales viven en `sessionStorage` por defecto; si se recuerdan,
-  en `localStorage` en texto plano. Las de la nube, cifradas.
+- Las cuentas locales viven solo en `sessionStorage` (se borran al cerrar la
+  pestaña). La app limpia copias viejas de `localStorage`. Las de la nube van
+  cifradas.
 - `PUBLIC_ADMIN_ADDRESSES` y las direcciones on-chain son públicas.
 - El vault depende de Supabase Auth + RLS; sin RLS correcta, no usarlo.
 - La comisión de creación es trustless: la exige `stream_nft`; el script actual no la puede omitir.

@@ -80,6 +80,9 @@ export type ChainStream = {
   start: number;
   end: number;
   withdrawn: number;
+  /** UTxO semilla consumido al crear: identifica el recibo NFT. */
+  seedTx: string;
+  seedIndex: number;
 };
 
 type PlutusJson = {
@@ -103,6 +106,8 @@ export function decodeStream(utxo: UTxO, cbor: string): ChainStream {
     start: asInt(fields[3]),
     end: asInt(fields[4]),
     withdrawn: asInt(fields[5]),
+    seedTx: asBytes(fields[6]),
+    seedIndex: asInt(fields[7]),
   };
 }
 

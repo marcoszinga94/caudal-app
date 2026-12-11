@@ -30,3 +30,25 @@ jobs:
       - run: npm run audit
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  on-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      - run: aiken check
+        working-directory: on-chain
+
+      - run: aiken build
+        working-directory: on-chain
+
+      # El blueprint que consume el frontend debe coincidir con la fuente Aiken.
+      - run: cp on-chain/plutus.json blueprint/plutus.json
+      - run: git diff --exit-code -- blueprint/plutus.json

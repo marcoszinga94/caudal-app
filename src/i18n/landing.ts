@@ -100,7 +100,7 @@ const en: LandingCopy = {
     steps: [
       {
         title: "The company starts the stream",
-        body: "A transaction mints a unique token and locks the amount in the payment script. From that moment, the money is no longer in anyone's wallet.",
+        body: "A transaction mints a receipt NFT tied to a one-shot seed and locks the amount in the payment script. From that moment, the money is no longer in anyone's wallet.",
       },
       {
         title: "The balance accrues automatically",
@@ -125,8 +125,8 @@ const en: LandingCopy = {
         body: "Every claim updates the stream state. The validator requires that the withdrawn amount can only increase and that the rest stays locked.",
       },
       {
-        title: "The pause is enforced",
-        body: "The validator reads the Settings NFT as a reference input. While the protocol is paused, no new claim goes through.",
+        title: "The pause stops new streams",
+        body: "The mint policy reads the Settings NFT: while the protocol is paused, no new stream opens. Claims and final closures keep working.",
       },
     ],
   },
@@ -146,12 +146,17 @@ const en: LandingCopy = {
       {
         question: "What happens if the protocol is paused?",
         answer:
-          "New claims are fully blocked. Streams keep accruing and can be claimed as soon as the admin resumes.",
+          "The pause only blocks new streams. Claims keep working, and the employee can close the stream and withdraw everything once it ends.",
       },
       {
         question: "Is this already running on Cardano?",
         answer:
           "Yes: the /app app runs against Preprod. The validators are compiled into the repository blueprint and the Settings instance is deployed once per network.",
+      },
+      {
+        question: "Is payroll private?",
+        answer:
+          "No. Amounts, dates and wallet addresses are public on Cardano. Caudal does not provide payroll privacy; local aliases do not hide on-chain links.",
       },
     ],
   },
@@ -216,7 +221,7 @@ const es: LandingCopy = {
     steps: [
       {
         title: "La empresa inicia el stream",
-        body: "Una transacción acuña un token único y bloquea el monto en el script de pago. Desde ese momento, el dinero ya no está en la wallet de ninguna de las partes.",
+        body: "Una transacción acuña un NFT de recibo atado a un UTxO semilla y bloquea el monto en el script de pago. Desde ese momento, el dinero ya no está en la wallet de ninguna de las partes.",
       },
       {
         title: "El saldo se devenga automáticamente",
@@ -241,8 +246,8 @@ const es: LandingCopy = {
         body: "Cada cobro actualiza el estado del stream. El validador exige que lo retirado solo pueda aumentar y que el resto permanezca bloqueado.",
       },
       {
-        title: "La pausa se respeta",
-        body: "El validador lee el NFT de Settings como reference input. Con el protocolo pausado, ningún cobro nuevo se procesa.",
+        title: "La pausa frena aperturas",
+        body: "La policy de acuñación lee el NFT de Settings: con el protocolo pausado no se abre ningún stream nuevo. Los cobros y cierres siguen funcionando.",
       },
     ],
   },
@@ -262,12 +267,17 @@ const es: LandingCopy = {
       {
         question: "¿Qué sucede si el protocolo se pausa?",
         answer:
-          "Los cobros nuevos se bloquean por completo. Los streams continúan devengando y se pueden retirar en cuanto el administrador reanude.",
+          "La pausa solo bloquea streams nuevas. Los cobros siguen funcionando y, al terminar, el trabajador puede cerrar y retirar todo.",
       },
       {
         question: "¿Esto ya está en funcionamiento en Cardano?",
         answer:
           "Sí: la aplicación de /app opera contra Preprod. Los validadores están compilados en el blueprint del repositorio y la instancia de Settings se despliega una vez por red.",
+      },
+      {
+        question: "¿La nómina es privada?",
+        answer:
+          "No. Los montos, las fechas y las direcciones son públicos en Cardano. Caudal no ofrece privacidad de nómina; los alias locales no ocultan los vínculos on-chain.",
       },
     ],
   },

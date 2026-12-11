@@ -37,8 +37,13 @@ describe("scripts", () => {
   });
 
   it("deriva la policy del NFT de recibo", () => {
-    const policy = streamNftPolicy({ treasuryPkh: TREASURY_PKH, feeBps: 75 });
-    expect(policy.policyId).toBe("61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99");
+    const policy = streamNftPolicy({
+      treasuryPkh: TREASURY_PKH,
+      feeBps: 75,
+      settingsPolicyId: SETTINGS_POLICY_ID,
+      settingsTokenName: "settings",
+    });
+    expect(policy.policyId).toBe("3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2");
     expect(typedHex(policy.code)).toBe(true);
   });
 });

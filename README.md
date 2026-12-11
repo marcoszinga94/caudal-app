@@ -10,10 +10,14 @@ el resto vuelve.
 - **App:** `/app`
 - **Red:** Cardano **preprod** (la app no opera en mainnet)
 
-Este repositorio es la parte desplegable del proyecto
-**Brigada_Hackathon_DevX**: incluye la web, la app y el blueprint compilado del
-validador `stream`. Los validadores Aiken y el CLI de
-off-chain viven en el proyecto principal.
+> **Para evaluadores:** la fuente canónica de los validadores Aiken y el CLI
+> off-chain vive en el proyecto **Brigada_Hackathon_DevX** (repo registrado del
+> hackathon). Este repositorio (`caudal-app`) es la copia desplegable y mantiene
+> un espejo de `on-chain/` para que el CI valide contrato y frontend juntos.
+
+> **Privacidad:** los montos, fechas y direcciones de las streams son públicos
+> en Cardano. Caudal no ofrece privacidad de nómina; los alias locales no ocultan
+> los vínculos on-chain.
 
 ## Qué hay en la app
 
@@ -21,17 +25,20 @@ off-chain viven en el proyecto principal.
   y acceso a la app.
 - **Login sin backend:** la identidad es una wallet CIP-30 en preprod. No hay
   usuario ni contraseña.
-- **Tres roles derivados de la cadena:** admin, empresa y trabajador.
+- **Uso elegido por wallet:** al entrar por primera vez se elige “Para pagar”
+  (empresa) o “Para cobrar” (trabajador); la app muestra solo ese panel. El admin
+  es exclusivo.
 - **Empresa:** abre una stream indicando dirección del trabajador, monto y
   duración. Paga una comisión de plataforma del **0,75 %** al abrir.
 - **Trabajador:** ve lo devengado y cobra cuando quiere; cada cobro deja el resto
-  corriendo.
+  corriendo. Al terminar puede cobrar todo y cerrar sin depender de la empresa.
 - **Admin:** panel del protocolo y dashboard con empresas, trabajadores e
   historial on-chain, más alias locales.
-- **Cuentas de prueba:** por frase semilla, en `localStorage` o cifradas en
-  Supabase (opcional).
-- **Pausa de emergencia:** el contrato lee el NFT de Settings como reference
-  input; con el protocolo pausado no pasan cobros nuevos.
+- **Cuentas de prueba:** por frase semilla, solo en `sessionStorage` (se borran al
+  cerrar la pestaña). Las cuentas del vault opcional van cifradas en Supabase.
+- **Pausa de emergencia:** el contrato lee el NFT de Settings al abrir streams;
+  con el protocolo pausado no se abren streams nuevas, pero los cobros siguen
+  funcionando.
 
 ## Stack
 
@@ -137,15 +144,16 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 - Opera **solo en preprod**. No hay selector de red ni soporte mainnet.
 - La comisión de creación es **trustless**: la exige `stream_nft` al acuñar el
   NFT de recibo (firma del sender + fee + monto coherente).
-- La dirección actual del script es `addr_test1wz3xk76…` (hash `a26b7b40…`),
-  con NFT policy `61cb72df…`. Las streams de direcciones anteriores
-  (`addr_test1wzkp0…` y `addr_test1wq7g…`) no aparecen en la app.
+- La dirección actual del script es `addr_test1wzz52v7m…` (hash `854533db…`),
+  con NFT policy `3e9417c5…`. Incluye seed único y `ClaimFinal`. Las streams de
+  direcciones anteriores (`addr_test1wz3xk76…`, `addr_test1wzkp0…` y
+  `addr_test1wq7g…`) no aparecen en la app.
 - Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
   script; hay que recrear las streams.
 - El dashboard admin deriva empresas y trabajadores de las streams **activas**;
   el historial completo de cierres está en la solapa Actividad.
 - Los alias del admin son locales a cada navegador.
-- Koios público tiene rate limits; la app no implementa reintentos con backoff.
+- Koios público tiene rate limits; el proxy y el cliente reintentan con backoff.
 
 ## Repositorio principal
 
@@ -165,3 +173,14 @@ Para cambiar el contrato: compilar y testear en `on-chain/`, copiar
 `blueprint/plutus.json` a este repo y rebuild. Para cambiar la instancia de
 Settings: usar el CLI de `off-chain/` y actualizar las variables
 `PUBLIC_SETTINGS_*`. Ver [`docs/operations.md`](docs/operations.md).
+
+El CI de este repo corre **frontend + Aiken**: typecheck, tests, build, E2E y,
+en el job `on-chain`, `aiken check` + `aiken build` + verificación de que
+`blueprint/plutus.json` coincide con la fuente. Para reproducirlo localmente:
+
+```bash
+npm ci
+npm test
+npm run test:e2e
+cd on-chain && aiken check
+```

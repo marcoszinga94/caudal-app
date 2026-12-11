@@ -19,9 +19,9 @@ export const COMPANY_ADDRESS =
 export const TREASURY_ADDRESS =
   "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf";
 export const TREASURY_PKH = "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8";
-export const SCRIPT_ADDRESS = "addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3";
-export const NFT_POLICY_ID = "61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99";
-export const SCRIPT_HASH = "a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2";
+export const SCRIPT_ADDRESS = "addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx";
+export const NFT_POLICY_ID = "3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2";
+export const SCRIPT_HASH = "854533dbd2664e68c6e44a362aaf3f7288247c24a857f3c002a7d9fa";
 export const SETTINGS_ADDRESS = "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg";
 export const SETTINGS_POLICY_ID = "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce";
 export const SETTINGS_UNIT = `${SETTINGS_POLICY_ID}73657474696e6773`;
@@ -56,7 +56,12 @@ export type StreamFixtureOptions = {
   start?: number;
   end?: number;
   withdrawn?: number;
+  seedTx?: string;
+  seedIndex?: number;
 };
+
+export const SEED_TX = "cd".repeat(32);
+export const SEED_INDEX = 0;
 
 export const streamDatum = (options: Required<StreamFixtureOptions>): string =>
   serializeData(
@@ -67,6 +72,8 @@ export const streamDatum = (options: Required<StreamFixtureOptions>): string =>
       options.start,
       options.end,
       options.withdrawn,
+      options.seedTx,
+      options.seedIndex,
     ]),
   );
 
@@ -77,9 +84,19 @@ export function makeStream(options: StreamFixtureOptions = {}): ChainStream & { 
     start: options.start ?? STREAM_START,
     end: options.end ?? STREAM_END,
     withdrawn: options.withdrawn ?? 0,
+    seedTx: options.seedTx ?? SEED_TX,
+    seedIndex: options.seedIndex ?? SEED_INDEX,
   };
   const receipt = resolveDataHash(
-    mConStr0([COMPANY_PKH, WORKER_PKH, resolved.total, resolved.start, resolved.end]),
+    mConStr0([
+      COMPANY_PKH,
+      WORKER_PKH,
+      resolved.total,
+      resolved.start,
+      resolved.end,
+      resolved.seedTx,
+      resolved.seedIndex,
+    ]),
   );
   const utxo: UTxO = {
     input: { txHash: resolved.id, outputIndex: 0 },
@@ -100,6 +117,8 @@ export function makeStream(options: StreamFixtureOptions = {}): ChainStream & { 
     start: resolved.start,
     end: resolved.end,
     withdrawn: resolved.withdrawn,
+    seedTx: resolved.seedTx,
+    seedIndex: resolved.seedIndex,
   };
 }
 
@@ -138,5 +157,7 @@ export function makeViewStream(overrides: Partial<ViewStream> = {}): ViewStream 
     withdrawn: 0,
     status: "active",
     ...overrides,
+    seedTx: overrides.seedTx ?? SEED_TX,
+    seedIndex: overrides.seedIndex ?? SEED_INDEX,
   };
 }

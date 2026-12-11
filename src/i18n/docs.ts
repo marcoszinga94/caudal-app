@@ -126,9 +126,10 @@ const en: DocsCopy = {
         {
           kind: "list",
           items: [
-            "Local test accounts live in the browser tab and disappear when it closes, unless you enable “Remember in this browser”.",
+            "Local test accounts live only in the browser tab and disappear when it closes; seeds are never persisted to localStorage.",
             "The admin role is exclusive: an admin wallet does not see the company or employee views.",
-            "The protocol pause is changed from the project CLI, not from the app, so the demo can show that claims are blocked.",
+            "On first use, every non-admin wallet chooses “To pay” or “To collect”; only that panel is shown.",
+            "The protocol pause is changed from the project CLI. It stops new streams but never blocks claims or cancellations.",
           ],
         },
       ],
@@ -139,7 +140,7 @@ const en: DocsCopy = {
       blocks: [
         {
           kind: "p",
-          text: "There is no registration or identity backend. Permissions are derived from the wallet and from the state of the chain.",
+          text: "There is no registration or identity backend. Each wallet chooses its use (pay or collect) on first entry; the admin role comes from configuration.",
         },
         {
           kind: "table",
@@ -175,7 +176,7 @@ const en: DocsCopy = {
       blocks: [
         {
           kind: "p",
-          text: "Opening a stream is a single transaction: it mints a unique token, locks the amount in the payment script and pays the opening fee to the treasury.",
+          text: "Opening a stream is a single transaction: it mints a receipt NFT tied to a one-shot seed, locks the amount in the payment script and pays the opening fee to the treasury.",
         },
         {
           kind: "steps",
@@ -215,11 +216,11 @@ const en: DocsCopy = {
         {
           kind: "list",
           items: [
-            "The claim button is enabled with at least 1.50 ADA available and while the protocol is not paused.",
+            "The claim button is enabled with at least 1.50 ADA available. The protocol pause does not block claims.",
             "Claims have no fee: the employee receives 100 % of the accrued amount.",
             "If the balance is below the minimum, the card shows how much is missing.",
-            "If the protocol is paused, the card shows a notice and the button stays disabled.",
-            "The final stretch can stay below the continuation minimum; in that case it is best to claim earlier or coordinate the cancellation with the company.",
+            "When the stream ends, the button becomes “Claim and close”: it pays everything and burns the receipt without depending on the company.",
+            "If the final remainder is below the minimum output, the employee's wallet covers the difference and recovers it in the same payment.",
           ],
         },
       ],
@@ -305,8 +306,8 @@ const en: DocsCopy = {
               body: "Every claim updates the stream state. The validator requires the withdrawn amount to only increase and the remainder to stay locked.",
             },
             {
-              title: "The pause is enforced",
-              body: "The validator reads the Settings NFT as a reference input. With the protocol paused, no new claim is processed.",
+              title: "The pause stops new streams",
+              body: "The mint policy reads Settings: while paused, no new stream opens. Claims and final closures keep working.",
             },
             {
               title: "Wallet-signed writes",
@@ -318,7 +319,7 @@ const en: DocsCopy = {
             },
             {
               title: "Ephemeral test identities",
-              body: "Local accounts stay in sessionStorage by default. Remembering them moves them to localStorage in plain text, so they are clearly labelled as Preprod-only.",
+              body: "Local accounts stay only in sessionStorage and disappear when the tab closes; the app also clears old seeds from localStorage.",
             },
           ],
         },
@@ -409,9 +410,14 @@ const en: DocsCopy = {
                 "Request test ADA from the Cardano Preprod faucet. The wallet also needs extra tADA for the fee and collateral.",
             },
             {
+              question: "Is payroll private?",
+              answer:
+                "No. Amounts, dates and wallet addresses are public on Cardano. Caudal does not provide payroll privacy; local aliases do not hide on-chain links.",
+            },
+            {
               question: "I cannot claim",
               answer:
-                "Check that at least 1.50 ADA has accrued and that the protocol is not paused. The card shows which condition is missing.",
+                "Check that at least 1.50 ADA has accrued. If the stream already ended, use “Claim and close”. The protocol pause does not block claims; the card shows which condition is missing.",
             },
             {
               question: "I forgot the vault passphrase",
@@ -594,9 +600,10 @@ const es: DocsCopy = {
         {
           kind: "list",
           items: [
-            "Las cuentas locales de prueba viven en la pestaña y desaparecen al cerrarla, salvo que active “Recordar en este navegador”.",
+            "Las cuentas locales de prueba viven solo en la pestaña y desaparecen al cerrarla; las seeds no se guardan en localStorage.",
             "El rol admin es exclusivo: una wallet admin no ve las vistas de empresa ni de trabajador.",
-            "La pausa del protocolo se cambia desde el CLI del proyecto, no desde la app, para poder mostrar que los cobros se bloquean.",
+            "La primera vez que se usa una wallet no admin, se elige “Para pagar” o “Para cobrar”; la app muestra solo ese panel.",
+            "La pausa del protocolo se cambia desde el CLI del proyecto. Frena aperturas, pero nunca bloquea cobros ni cancelaciones.",
           ],
         },
       ],
@@ -607,7 +614,7 @@ const es: DocsCopy = {
       blocks: [
         {
           kind: "p",
-          text: "No hay registro ni backend de identidad. Los permisos se derivan de la wallet y del estado de la cadena.",
+          text: "No hay registro ni backend de identidad. Cada wallet elige su uso (pagar o cobrar) al entrar por primera vez; el rol admin sale de la configuración.",
         },
         {
           kind: "table",
@@ -643,7 +650,7 @@ const es: DocsCopy = {
       blocks: [
         {
           kind: "p",
-          text: "Abrir un stream es una sola transacción: acuña un token único, bloquea el monto en el script de pago y paga la comisión a la tesorería.",
+          text: "Abrir un stream es una sola transacción: acuña un NFT de recibo atado a un UTxO semilla, bloquea el monto en el script de pago y paga la comisión a la tesorería.",
         },
         {
           kind: "steps",
@@ -683,11 +690,11 @@ const es: DocsCopy = {
         {
           kind: "list",
           items: [
-            "El botón se habilita con al menos 1,50 ADA disponibles y mientras el protocolo no esté pausado.",
+            "El botón se habilita con al menos 1,50 ADA disponibles. La pausa del protocolo no bloquea los cobros.",
             "El cobro no tiene comisión: el trabajador recibe el 100 % de lo devengado.",
             "Si el saldo no alcanza el mínimo, la tarjeta indica cuánto falta.",
-            "Si el protocolo está pausado, la tarjeta muestra el aviso y el botón queda deshabilitado.",
-            "El último tramo puede quedar por debajo del mínimo de continuación; en ese caso conviene cobrar antes o coordinar la cancelación con la empresa.",
+            "Al terminar la stream, el botón cambia a “Cobrar y cerrar”: paga todo y quema el recibo sin depender de la empresa.",
+            "Si el remanente final no llega al mínimo de salida, la wallet del trabajador cubre la diferencia y la recupera en el mismo pago.",
           ],
         },
       ],
@@ -773,8 +780,8 @@ const es: DocsCopy = {
               body: "Cada cobro actualiza el estado del stream. El validador exige que lo retirado solo aumente y que el resto permanezca bloqueado.",
             },
             {
-              title: "La pausa se respeta",
-              body: "El validador lee el NFT de Settings como reference input. Con el protocolo pausado no se procesa ningún cobro nuevo.",
+              title: "La pausa frena aperturas",
+              body: "La policy de acuñación lee Settings: con la pausa activa no se abre ningún stream nuevo. Los cobros y cierres siguen funcionando.",
             },
             {
               title: "Escrituras firmadas por la wallet",
@@ -786,7 +793,7 @@ const es: DocsCopy = {
             },
             {
               title: "Identidades de prueba efímeras",
-              body: "Las cuentas locales quedan en sessionStorage por defecto. Recordarlas las pasa a localStorage en texto plano, por eso están marcadas como solo Preprod.",
+              body: "Las cuentas locales viven solo en sessionStorage y desaparecen al cerrar la pestaña; la app también borra seeds viejas de localStorage.",
             },
           ],
         },
@@ -877,9 +884,14 @@ const es: DocsCopy = {
                 "Pida ADA de prueba en el faucet de Cardano Preprod. La wallet también necesita tADA extra para la comisión y el colateral.",
             },
             {
+              question: "¿La nómina es privada?",
+              answer:
+                "No. Los montos, las fechas y las direcciones son públicos en Cardano. Caudal no ofrece privacidad de nómina; los alias locales no ocultan los vínculos on-chain.",
+            },
+            {
               question: "No puedo cobrar",
               answer:
-                "Verifique que haya al menos 1,50 ADA devengados y que el protocolo no esté pausado. La tarjeta indica qué condición falta.",
+                "Verifique que haya al menos 1,50 ADA devengados. Si la stream ya terminó, use “Cobrar y cerrar”. La pausa del protocolo no bloquea los cobros; la tarjeta indica qué condición falta.",
             },
             {
               question: "Olvidé la passphrase del vault",

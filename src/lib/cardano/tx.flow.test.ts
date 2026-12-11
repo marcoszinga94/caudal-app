@@ -109,10 +109,9 @@ describe("createStreamTx", () => {
 });
 
 describe("claimStreamTx", () => {
-  it("usa el Settings de las opciones sin consultar la cadena", async () => {
+  it("no consulta Settings para cobrar", async () => {
     const built = await claimStreamTx(fundedWallet() as never, makeStream(), WORKER_ADDRESS, {
       script: SCRIPT,
-      settingsUtxo: SETTINGS_UTXO,
     });
 
     expect(mocks.fetchSettingsUtxo).not.toHaveBeenCalled();
@@ -121,24 +120,6 @@ describe("claimStreamTx", () => {
     expect(addresses).toContain(WORKER_ADDRESS);
     expect(addresses).toContain(SCRIPT_ADDRESS);
   }, 30_000);
-
-  it("busca el Settings si no viene en las opciones", async () => {
-    const built = await claimStreamTx(fundedWallet() as never, makeStream(), WORKER_ADDRESS, {
-      script: SCRIPT,
-    });
-
-    expect(mocks.fetchSettingsUtxo).toHaveBeenCalled();
-    expect(built.partialTx).toBeTruthy();
-  }, 30_000);
-
-  it("falla si no encuentra el UTxO de Settings", async () => {
-    mocks.fetchSettingsUtxo.mockResolvedValue(undefined);
-
-    await expect(
-      claimStreamTx(fundedWallet() as never, makeStream(), WORKER_ADDRESS, { script: SCRIPT }),
-    ).rejects.toThrow("settingsMissing");
-    expect(mocks.getProvider).not.toHaveBeenCalled();
-  });
 
   it("separa el colateral cuando la wallet tiene un solo UTxO", async () => {
     const wallet = {
@@ -162,13 +143,27 @@ describe("claimStreamTx", () => {
 
     const built = await claimStreamTx(wallet as never, makeStream(), WORKER_ADDRESS, {
       script: SCRIPT,
-      settingsUtxo: SETTINGS_UTXO,
       onProgress: progress,
     });
 
     expect(progress).toHaveBeenCalledWith("preparingClaim");
     expect(progress).toHaveBeenCalledWith("walletReady");
     expect(built.partialTx).toBeTruthy();
+  }, 30_000);
+
+  it("cierra y cobra todo cuando la stream ya terminó", async () => {
+    const finished = makeStream({
+      start: FIXED_NOW - 2 * 86_400_000,
+      end: FIXED_NOW - 86_400_000,
+    });
+    const built = await claimStreamTx(fundedWallet() as never, finished, WORKER_ADDRESS, {
+      script: SCRIPT,
+    });
+
+    const body = deserializeTx(built.partialTx).body();
+    const addresses = (body.outputs() as unknown[]).map(addressOf);
+    expect(addresses).not.toContain(SCRIPT_ADDRESS);
+    expect(addresses).toContain(WORKER_ADDRESS);
   }, 30_000);
 
   it("pide fondos si la wallet no alcanza para el colateral", async () => {
@@ -188,7 +183,6 @@ describe("claimStreamTx", () => {
     await expect(
       claimStreamTx(wallet as never, makeStream(), WORKER_ADDRESS, {
         script: SCRIPT,
-        settingsUtxo: SETTINGS_UTXO,
       }),
     ).rejects.toThrow("walletCollateralNeeded");
   });
@@ -210,7 +204,6 @@ describe("claimStreamTx", () => {
     await expect(
       claimStreamTx(wallet as never, makeStream(), WORKER_ADDRESS, {
         script: SCRIPT,
-        settingsUtxo: SETTINGS_UTXO,
       }),
     ).rejects.toThrow("walletNotReady");
   }, 30_000);
@@ -220,7 +213,6 @@ describe("cancelStreamTx", () => {
   it("construye la cancelación sin dejar output en el script", async () => {
     const built = await cancelStreamTx(fundedWallet() as never, makeStream(), WORKER_ADDRESS, {
       script: SCRIPT,
-      settingsUtxo: SETTINGS_UTXO,
       onProgress: vi.fn(),
     });
 

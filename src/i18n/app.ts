@@ -20,6 +20,7 @@ export interface AppCopy {
     pauseUnknown: string;
     pausePaused: string;
     pauseActive: string;
+    privacy: string;
   };
   worker: {
     title: string;
@@ -99,7 +100,6 @@ export interface AppCopy {
     seed: string;
     seedPlaceholder: string;
     confirmTest: string;
-    remember: string;
     confirmError: string;
     warning: string;
     saveChanges: string;
@@ -143,6 +143,7 @@ export interface AppCopy {
     pendingSubmitting: string;
     pendingIndexing: string;
     pendingHint: string;
+    pausedNote: string;
   };
   contacts: {
     title: string;
@@ -179,11 +180,14 @@ export interface AppCopy {
     endsIn: (duration: string) => string;
     cancel: string;
     claim: (amount: string) => string;
+    claimFinal: (amount: string) => string;
     signing: string;
     cancelling: string;
     claiming: string;
     cancelNote: string;
+    cancelSubsidy: (payout: string, extra: string) => string;
     minPayout: (minimum: string, missing: string) => string;
+    finalTopUp: (extra: string) => string;
     pausedNote: string;
   };
   emptyState: {
@@ -300,6 +304,8 @@ const en: AppCopy = {
     pauseUnknown: "unknown",
     pausePaused: "protocol paused",
     pauseActive: "protocol active",
+    privacy:
+      "Amounts, dates and addresses are public on Cardano. Caudal does not provide payroll privacy.",
   },
   worker: {
     title: "Your claim",
@@ -390,7 +396,6 @@ const en: AppCopy = {
     seed: "Seed phrase",
     seedPlaceholder: "twelve or twenty-four words separated by spaces",
     confirmTest: "I confirm this is a Preprod test account and not a real wallet.",
-    remember: "Remember in this browser (stored in localStorage, unencrypted).",
     confirmError: "Confirm that this is a Preprod test account and not a real wallet.",
     warning: "For Preprod testing only. Do not use a mainnet phrase or a wallet with real funds.",
     saveChanges: "Save changes",
@@ -437,6 +442,7 @@ const en: AppCopy = {
     pendingSubmitting: "Submitting transaction…",
     pendingIndexing: "Confirming on-chain…",
     pendingHint: "This can take a few seconds. You do not need to reload the page.",
+    pausedNote: "The protocol is paused: you cannot open new streams. Claims still work.",
   },
   contacts: {
     title: "Contacts",
@@ -473,12 +479,17 @@ const en: AppCopy = {
     endsIn: (duration) => `ends in ${duration}`,
     cancel: "Cancel",
     claim: (amount) => `Claim ${amount} ADA`,
+    claimFinal: (amount) => `Claim and close ${amount} ADA`,
     signing: "Signing…",
     cancelling: "Cancelling…",
     claiming: "Claiming…",
     cancelNote: "On cancellation, the employee receives what has accrued up to that moment.",
+    cancelSubsidy: (payout, extra) =>
+      `Cancelling pays ${payout} ADA to the employee, including ${extra} ADA extra to meet the minimum output.`,
     minPayout: (minimum, missing) => `Minimum to claim: ${minimum} ADA. ${missing} ADA missing.`,
-    pausedNote: "Protocol paused: claims are blocked.",
+    finalTopUp: (extra) =>
+      `Your wallet covers ${extra} ADA to meet the minimum and gets it back in the same payment.`,
+    pausedNote: "Protocol paused: new streams cannot be opened, but claims keep working.",
   },
   emptyState: {
     title: "Nothing here yet",
@@ -508,7 +519,8 @@ const en: AppCopy = {
     tabActivity: "Activity",
     viewsAria: "Administration views",
     aliasSaved: "Alias saved in this browser.",
-    pausedNote: "The protocol is paused: new streams cannot be claimed.",
+    pausedNote:
+      "The protocol is paused: new streams cannot be opened. Claims and cancellations still work.",
     noCompanies: "There are no companies with streams in the script.",
     noWorkers: "There are no employees to show yet.",
     company: "Company",
@@ -598,6 +610,8 @@ const es: AppCopy = {
     pauseUnknown: "pausa desconocida",
     pausePaused: "protocolo pausado",
     pauseActive: "protocolo activo",
+    privacy:
+      "Los montos, fechas y direcciones son públicos en Cardano. Caudal no ofrece privacidad de nómina.",
   },
   worker: {
     title: "Su cobro",
@@ -688,7 +702,6 @@ const es: AppCopy = {
     seed: "Frase semilla",
     seedPlaceholder: "doce o veinticuatro palabras separadas por espacios",
     confirmTest: "Confirmo que es una cuenta de prueba de Preprod y no una wallet real.",
-    remember: "Recordar en este navegador (queda en localStorage, sin cifrar).",
     confirmError: "Confirme que es una cuenta de prueba de Preprod y no una wallet real.",
     warning:
       "Solo para pruebas en Preprod. No utilice una frase de mainnet ni una wallet con fondos reales.",
@@ -736,6 +749,8 @@ const es: AppCopy = {
     pendingSubmitting: "Enviando transacción…",
     pendingIndexing: "Confirmando en la cadena…",
     pendingHint: "Puede tardar unos segundos. No hace falta recargar la página.",
+    pausedNote:
+      "El protocolo está pausado: no se pueden abrir streams nuevas. Los cobros siguen funcionando.",
   },
   contacts: {
     title: "Contactos",
@@ -772,12 +787,18 @@ const es: AppCopy = {
     endsIn: (duration) => `termina en ${duration}`,
     cancel: "Cancelar",
     claim: (amount) => `Cobrar ${amount} ADA`,
+    claimFinal: (amount) => `Cobrar y cerrar ${amount} ADA`,
     signing: "Firmando…",
     cancelling: "Cancelando…",
     claiming: "Cobrando…",
     cancelNote: "Al cancelar, el trabajador recibe lo devengado hasta ese momento.",
+    cancelSubsidy: (payout, extra) =>
+      `Al cancelar pagás ${payout} ADA al trabajador: incluye ${extra} ADA extra para cumplir el mínimo de salida.`,
     minPayout: (minimum, missing) => `Mínimo para cobrar: ${minimum} ADA. Faltan ${missing} ADA.`,
-    pausedNote: "Protocolo pausado: los cobros están bloqueados.",
+    finalTopUp: (extra) =>
+      `Tu wallet cubre ${extra} ADA para llegar al mínimo y los recupera en el mismo pago.`,
+    pausedNote:
+      "Protocolo pausado: no se abren streams nuevas, pero los cobros siguen funcionando.",
   },
   emptyState: {
     title: "Sin datos por ahora",
@@ -807,7 +828,8 @@ const es: AppCopy = {
     tabActivity: "Actividad",
     viewsAria: "Vistas de administración",
     aliasSaved: "Alias guardado en este navegador.",
-    pausedNote: "El protocolo está pausado: no se pueden cobrar streams nuevos.",
+    pausedNote:
+      "El protocolo está pausado: no se abren streams nuevas. Los cobros y las cancelaciones siguen funcionando.",
     noCompanies: "No hay empresas con streams en el script.",
     noWorkers: "No hay trabajadores para mostrar todavía.",
     company: "Empresa",

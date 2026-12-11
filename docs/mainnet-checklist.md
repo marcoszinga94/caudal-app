@@ -41,7 +41,8 @@ configuración y guardas, pero **no se habilita sola**: hay que pedirla con
 5. **Smoke test**
    - Abrir una stream chica, cobrar y cancelar.
    - Verificar fee a tesorería, dirección del script y tx en el explorer.
-   - Probar pausa/reanudación de Settings.
+   - Probar pausa/reanudación de Settings: la pausa debe bloquear aperturas y
+     no cobros.
 6. **Rollback**
    - Volver a `PUBLIC_NETWORK=preprod` y `PUBLIC_MAINNET_ENABLED=false`.
    - Redeploy. Las streams de mainnet no se migran solas.

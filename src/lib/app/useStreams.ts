@@ -196,6 +196,8 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
           end: stream.end,
           withdrawn: stream.withdrawn,
           status: "active" as const,
+          seedTx: stream.seedTx,
+          seedIndex: stream.seedIndex,
           utxo: stream.utxo,
         })),
       );
@@ -395,6 +397,8 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
             start: stream.start,
             end: stream.end,
             withdrawn: stream.withdrawn,
+            seedTx: stream.seedTx,
+            seedIndex: stream.seedIndex,
           },
           session.address,
           {
@@ -441,6 +445,8 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
             start: stream.start,
             end: stream.end,
             withdrawn: stream.withdrawn,
+            seedTx: stream.seedTx,
+            seedIndex: stream.seedIndex,
           },
           await recipientPaymentAddress(stream.recipient),
           {

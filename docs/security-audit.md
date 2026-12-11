@@ -291,9 +291,9 @@ acciones pinneadas y gate de auditoría. **Cumplido.**
 
 **Estado: mitigado.** Al crear un vault nuevo se exigen 12 caracteres; el
 formulario de cuentas (local y nube) exige confirmar que es una cuenta de prueba
-antes de guardar. Las cuentas locales viven en **sessionStorage** por defecto y
-desaparecen al cerrar la pestaña; el usuario puede pedir explícitamente
-recordarlas en `localStorage` (texto plano, con advertencia).
+antes de guardar. Las cuentas locales viven **solo en `sessionStorage`** y
+desaparecen al cerrar la pestaña; ya no se persisten en `localStorage` y la app
+limpia copias viejas.
 
 **Descripción original.** Las cuentas locales se guardaban en `localStorage` en
 texto plano. El vault de Supabase cifra bien, pero no exigía una passphrase
@@ -697,3 +697,37 @@ El orden completo, con criterios de aceptación, está en
 11. S-11 — blueprint bundling seguro.
 12. S-12 — higiene de errores/clipboard.
 13. S-13 — limpieza de config.
+
+## 11. Remediación post-auditoría externa
+
+Una revisión estática externa (sobre el commit `cad3c98`) señaló que la pausa
+bloqueaba cobros, que el saldo final podía depender de la empresa, que el NFT no
+era único de forma global, que la cancelación podía sobrepagar sin avisar, que
+las seeds locales quedaban en texto plano y que el repo canónico no era visible.
+Se corrigió así:
+
+- **Pausa:** se movió al `Mint` de `stream_nft`. Ahora frena aperturas y **nunca**
+  bloquea `Claim`, `ClaimFinal` ni `Cancel`. Tests Aiken: `claim_works_while_paused`,
+  `claim_final_works_while_paused`, `fail_mint_when_paused`.
+- **Cierre final:** nuevo redeemer `ClaimFinal`. Al terminar, el trabajador cobra
+  todo, quema el NFT y cierra sin depender de la empresa. Si el remanente no
+  llega al mínimo de salida, su wallet cubre la diferencia y la recupera en el
+  mismo pago.
+- **Unicidad del NFT:** el datum y el recibo incluyen `seed_tx`/`seed_index`; la
+  policy exige que ese UTxO sea input del mint. Un input solo se gasta una vez,
+  así que no se pueden repetir recibos con los mismos términos.
+- **Sobreprecio al cancelar:** la app muestra el monto exacto al trabajador y el
+  extra por mínimo de salida antes de firmar (`cancelPayoutLovelace`).
+- **Seeds:** las cuentas locales viven solo en `sessionStorage`; se eliminó la
+  opción de persistirlas en `localStorage` y la app borra copias viejas.
+- **CI:** nuevo job `on-chain` que corre `aiken check`, `aiken build` y verifica
+  que `blueprint/plutus.json` coincida con la fuente.
+- **Transparencia:** README con repo canónico y advertencia de privacidad; la app
+  y la landing avisan que montos, fechas y direcciones son públicos.
+- **Alcance:** el script cambió de dirección. Las streams de la versión anterior
+  (`a26b7b40…`) no se migran ni se muestran en la app actual; para el demo hay que
+  recrearlas. Esto es aceptable en preprod; para mainnet hace falta un plan de
+  versionado.
+
+Pendiente fuera de este repo: revisar RLS contra un Supabase real, pentest,
+fuzzing, límites de tasa distribuidos y una auditoría externa formal.

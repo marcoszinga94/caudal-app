@@ -6,8 +6,8 @@
   funciona**.
 - **Tres pasos:** la empresa abre la stream, el saldo se devenga solo, el
   trabajador cobra cuando quiere.
-- **Garantías:** nunca paga de más, no se cobra dos veces, la pausa se respeta.
-- **Preguntas frecuentes:** cancelación, doble cobro, pausa y estado en Cardano.
+- **Garantías:** nunca paga de más, no se cobra dos veces, la pausa frena aperturas pero no cobros.
+- **Preguntas frecuentes:** cancelación, doble cobro, pausa, privacidad y estado en Cardano.
 - En mobile, el menú se abre con el botón de hamburguesa; en desktop hay links
   directos a las secciones.
 
@@ -27,9 +27,9 @@ salí y volvé a conectar.
 
 - **Agregar** → nombre + frase semilla de 12 o 24 palabras. Hay que confirmar
   explícitamente que es una cuenta de prueba.
-- Por defecto se guardan en **sessionStorage** de la pestaña: desaparecen al
-  cerrarla. Si marcás “Recordar en este navegador”, pasan a `localStorage` en
-  texto plano.
+- Las cuentas de prueba se guardan **solo en `sessionStorage`** de la pestaña:
+  al cerrarla desaparecen. No se persisten en `localStorage`; si una versión
+  anterior dejó seeds ahí, la app las borra al cargar.
 - Sirven para probar admin/empresa/trabajador sin pasar por el popup de la
   wallet. La primera vez que entrás con una cuenta no admin, la app pregunta si
   es para pagar o para cobrar.
@@ -78,6 +78,13 @@ se guarda por wallet y la app muestra **solo** el panel de ese uso. Con
 Si la wallet es admin, **solo** aparece **Admin**: no se pregunta nada y no se
 muestra el perfil de empresa ni el de trabajador.
 
+### Privacidad
+
+Caudal no ofrece privacidad de nómina: los montos, las fechas y las direcciones
+del empleador y del trabajador quedan en la cadena pública de Cardano. Los alias
+locales solo cambian cómo se ven los nombres en este navegador; no ocultan la
+relación entre wallets ni los valores on-chain.
+
 ## 4. Empresa: abrir una stream
 
 1. Elegí **Para pagar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
@@ -113,6 +120,8 @@ En la tarjeta de la stream, **Cancelar**:
 
 - solo la puede firmar la empresa;
 - el trabajador recibe lo devengado hasta ese segundo;
+- si lo devengado no llega al mínimo de salida, la empresa cubre la diferencia
+  (hasta 1,5 ADA) y la app lo muestra antes de firmar;
 - el resto vuelve a la empresa como cambio;
 - no queda estado abierto.
 
@@ -121,19 +130,23 @@ En la tarjeta de la stream, **Cancelar**:
 1. Elegí **Para cobrar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
 2. La tarjeta muestra **Disponible** (lo devengado menos lo ya cobrado) y
    **Cobrar X ADA**.
-3. El botón se habilita cuando hay al menos **1,5 ADA** disponibles y el
-   protocolo no está pausado.
+3. El botón se habilita cuando hay al menos **1,5 ADA** disponibles. La pausa
+   del protocolo **no** bloquea los cobros.
 4. Al cobrar, la wallet firma; el pago va a tu dirección y el resto sigue
    corriendo en el script.
-5. Si el protocolo está pausado, la tarjeta muestra el aviso y el botón queda
-   deshabilitado.
+5. Cuando la stream termina, el botón cambia a **Cobrar y cerrar**: paga todo,
+   quema el NFT y cierra el contrato sin depender de la empresa. Si el remanente
+   no llega al mínimo de salida, tu wallet cubre la diferencia y la recupera en
+   el mismo pago.
 
 Notas:
 
 - El cobro no tiene comisión: recibís el 100 % de lo devengado.
 - Si faltan menos de 1,5 ADA para el mínimo, la tarjeta indica cuánto falta.
-- El último tramo puede quedar por debajo del mínimo de continuación; en ese
-  caso conviene cobrar antes o coordinar la cancelación con la empresa.
+- Antes del final, si la continuación quedaría por debajo del mínimo, conviene
+  cobrar un poco antes; al terminar, **Cobrar y cerrar** resuelve el remanente.
+- Los montos, fechas y direcciones son públicos en Cardano: Caudal no ofrece
+  privacidad de nómina.
 
 ## 6. Admin: panel y dashboard
 
@@ -153,6 +166,10 @@ La pausa se cambia desde el CLI del proyecto principal, no desde la app:
 just -f off-chain/Justfile pause
 just -f off-chain/Justfile unpause
 ```
+
+Con la pausa activa **no se abren streams nuevas**; los cobros y las
+cancelaciones siguen funcionando. La app deshabilita el formulario de apertura y
+lo explica en pantalla.
 
 ### 6.2 Solapas
 
@@ -194,8 +211,9 @@ El dashboard tiene tres solapas:
 | “La wallet necesita al menos ~8 tADA…”          | Fondear para separar colateral y fee.                                                      |
 | “No pudimos preparar la wallet todavía…”        | Esperá unos segundos y reintentá.                                                          |
 | “Todavía no hay suficiente devengado…”          | Esperá a superar el mínimo de 1,5 ADA.                                                     |
-| “Queda menos del mínimo de ADA para continuar…” | Cobrá antes de que termine la stream.                                                      |
-| “El contrato rechazó la operación…”             | Reintentá; si persiste, revisá pausa/estado.                                               |
+| “Queda menos del mínimo de ADA para continuar…” | Cobrá antes de terminar; al final usá **Cobrar y cerrar**.                                 |
+| “La stream todavía no terminó…”                 | El cierre final se habilita al llegar a la fecha de fin.                                   |
+| “El contrato rechazó la operación…”             | Reintentá; si es una apertura, revisá la pausa del protocolo.                              |
 | “La red no aceptó la transacción…”              | Recargá y reintentá; puede ser UTxO ya gastado.                                            |
 | “El servicio de la red está saturado…”          | Rate limit de Koios; esperá.                                                               |
 | “Cancelaste la firma en la wallet.”             | Volvé a intentar y firmá.                                                                  |

@@ -98,8 +98,8 @@ Consecuencias:
 - **CIP-30:** `BrowserWallet.enable(name)`, se exige `networkId === 0`. Se usa
   `getChangeAddress()` como identidad.
 - **Cuentas de prueba:** frase semilla de 12+ palabras; `MeshWallet` deriva una
-  wallet de preprod. Se guardan en `localStorage` en texto plano o, si Supabase
-  está configurado, cifradas en el vault.
+  wallet de preprod. Se guardan solo en `sessionStorage` (texto plano, se borran
+  al cerrar la pestaña); las del vault opcional van cifradas en Supabase.
 - Al conectar se limpia el estado de streams y se vuelve a leer la cadena.
 
 ## 4. Modelo de datos
@@ -107,7 +107,8 @@ Consecuencias:
 ### On-chain
 
 - **Stream:** UTxO en la dirección del script con datum inline
-  `Constr 0 [sender, recipient, total, start, end, withdrawn]`.
+  `Constr 0 [sender, recipient, total, start, end, withdrawn, seed_tx, seed_index]`.
+  El seed identifica el UTxO consumido al crear y hace único el recibo NFT.
 - **Settings:** UTxO con NFT y datum
   `Constr 0 [ProtocolSettings { pause_protocol }]`.
 - **Tesorería:** dirección de pago que recibe la comisión de creación.
@@ -119,10 +120,14 @@ Consecuencias:
 - `useCloudVault`: sesión de Supabase, cuentas descifradas, estado
   `disabled | signedOut | locked | unlocked`.
 - `useProtocolActivity`: eventos, loading, error, paginación.
+- `sessionStorage`:
+  - `caudal:test-accounts` — cuentas de prueba en texto plano; se borran al
+    cerrar la pestaña y la app limpia cualquier copia vieja de `localStorage`.
 - `localStorage`:
-  - `caudal:test-accounts` — cuentas de prueba en texto plano.
+  - `caudal:role:<pkh>` — uso elegido (empresa/trabajador).
   - `caudal:recipient:<pkh>` — dirección usada al crear una stream.
   - `caudal:aliases` — nombres locales de empresas/trabajadores.
+  - `caudal:contacts` — contactos de la empresa.
 
 ## 5. Flujos
 
@@ -190,7 +195,10 @@ devengado.
 - El panel admin muestra `activo`, `pausado` o `desconocida`.
 - La pausa se cambia desde el CLI del proyecto principal
   (`just -f off-chain/Justfile pause` / `unpause`), no desde la app.
-- Con pausa activa, el contrato rechaza `Claim`; la UI deshabilita el botón.
+- La pausa se consulta al acuñar (`Mint`): con pausa activa no se abren streams
+  nuevas.
+- Los cobros (`Claim`/`ClaimFinal`) y las cancelaciones **no** consultan la
+  pausa: el trabajador siempre puede retirar lo devengado.
 
 ### 5.6 Colateral automático
 
@@ -308,12 +316,15 @@ ID y la dirección del stream, así que exige recrear las streams.
 
 - La comisión se movió de “0,30 % por cobro con mínimo de 1,5 ADA” a “0,75 % al
   crear”, y ahora la exige la policy del NFT de recibo.
-- El script actual es `a26b7b40…` / `addr_test1wz3xk76…`, con NFT policy
-  `61cb72df…`. La versión anterior (`ac17b162…` / `addr_test1wzkp0…`) tenía la
-  comisión app-enforced y no usaba NFT; las streams de direcciones anteriores no
-  se muestran.
+- El script actual es `854533db…` / `addr_test1wzz52v7m…`, con NFT policy
+  `3e9417c5…`. La versión anterior (`a26b7b40…` / `addr_test1wz3xk76…`) no tenía
+  seed ni `ClaimFinal`; las streams de esa dirección no se muestran. La versión
+  previa a esa (`ac17b162…` / `addr_test1wzkp0…`) tenía la comisión app-enforced
+  y no usaba NFT.
 - El dashboard de empresas/trabajadores usa las streams **activas**; un cierre
   desaparece de esa vista pero queda en Actividad.
+- **Privacidad:** montos, fechas y direcciones son públicos en Cardano. Los
+  alias/contactos locales no ocultan los vínculos on-chain.
 - Los cierres leen la entrada gastada con `tx_utxos` para mostrar
   empresa/trabajador; si Koios no la devuelve, se muestran con los datos
   disponibles.

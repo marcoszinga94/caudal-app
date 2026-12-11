@@ -27,21 +27,22 @@ blueprint en `blueprint/plutus.json`; el `prebuild` la embebe en
 
 ### `stream` (spend)
 
-Custodia el monto y valida cobros/cancelaciones. Exige que el UTxO tenga el NFT
-de recibo de la stream y que la continuación lo preserve.
+Custodia el monto y valida cobros/cancelaciones/cierre final. Exige que el UTxO
+tenga el NFT de recibo de la stream y que la continuación lo preserve. No lee
+Settings: los cobros no dependen de la pausa.
 
 ### `stream_nft` (mint)
 
 Emite un NFT de recibo por cada apertura. El token name es el hash de los campos
-inmutables del datum. La policy exige firma del sender, monto coherente y
-comisión a tesorería. Con `Burn` permite quemar el recibo al cancelar.
+inmutables del datum más el UTxO semilla consumido al crear, así que el recibo es
+único. La policy exige firma del sender, monto coherente, comisión a tesorería,
+seed gastado y protocolo no pausado. Con `Burn` permite quemar el recibo al
+cancelar o cerrar.
 
 ## 3. Parámetros
 
 ```aiken
 validator stream(
-  settings_policy: PolicyId,
-  settings_token_name: AssetName,
   nft_policy: PolicyId,
   fee_bps: Int,
   treasury: VerificationKeyHash,
@@ -50,6 +51,8 @@ validator stream(
 validator stream_nft(
   treasury: VerificationKeyHash,
   fee_bps: Int,
+  settings_policy: PolicyId,
+  settings_token_name: AssetName,
 )
 ```
 
@@ -57,7 +60,7 @@ validator stream_nft(
 | --------------------- | ---------------------------------------------------------- | ----------------------------------- |
 | `settings_policy`     | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` | Policy del NFT de Settings          |
 | `settings_token_name` | `settings` (hex `73657474696e6773`)                        | Asset name                          |
-| `nft_policy`          | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` | Policy del NFT de recibo            |
+| `nft_policy`          | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2` | Policy del NFT de recibo            |
 | `stream.fee_bps`      | `0`                                                        | Esta versión no cobra fee por cobro |
 | `stream_nft.fee_bps`  | `75`                                                       | 0,75 % al crear                     |
 | `treasury`            | `d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8` | Payment key hash de tesorería       |
@@ -77,11 +80,14 @@ pub type StreamDatum {
   start: Int,      // POSIX ms
   end: Int,        // POSIX ms
   withdrawn: Lovelace,
+  seed_tx: ByteArray,
+  seed_index: Int,
 }
 ```
 
-Serialización: `Constr 0 [sender, recipient, total, start, end, withdrawn]` con
-datum **inline**. El NFT de recibo **no** agrega campos al datum.
+Serialización: `Constr 0 [sender, recipient, total, start, end, withdrawn,
+seed_tx, seed_index]` con datum **inline**. `seed_tx`/`seed_index` identifican el
+UTxO que se consume al crear la stream; son inmutables y forman parte del recibo.
 
 ## 5. NFT de recibo
 
@@ -93,6 +99,8 @@ pub type StreamReceipt {
     total: Lovelace,
     start: Int,
     end: Int,
+    seed_tx: ByteArray,
+    seed_index: Int,
   }
 }
 
@@ -100,12 +108,16 @@ receipt(datum) = blake2b_256(serialise_data(StreamReceipt { ... }))
 ```
 
 El asset name es ese hash (32 bytes). La app calcula el mismo valor con
-`resolveDataHash(mConStr0([sender, recipient, total, start, end]))`; hay un test
-vector compartido entre Aiken y la app:
+`resolveDataHash(mConStr0([sender, recipient, total, start, end, seed_tx,
+seed_index]))`; hay un test vector compartido entre Aiken y la app:
 
 ```text
-db349b927f9f1b8840b6a6aad7f397a1f2705b55bb80d6bb9f6ecb1e943c0d15
+79da5f19e483092695960facc6926fc4996d815a9ddd69469cb8ebecb69a70bd
 ```
+
+La unicidad es **global**: la policy exige que el `seed_tx`/`seed_index` esté
+entre los inputs de la transacción de mint. Un UTxO solo se puede gastar una vez,
+así que dos streams no pueden compartir recibo.
 
 ## 6. Acciones
 
@@ -113,6 +125,7 @@ db349b927f9f1b8840b6a6aad7f397a1f2705b55bb80d6bb9f6ecb1e943c0d15
 pub type Action {
   Claim
   Cancel
+  ClaimFinal
 }
 
 pub type MintAction {
@@ -121,7 +134,8 @@ pub type MintAction {
 }
 ```
 
-- Stream: `Claim` → `Constr 0 []`; `Cancel` → `Constr 1 []`.
+- Stream: `Claim` → `Constr 0 []`; `Cancel` → `Constr 1 []`; `ClaimFinal` →
+  `Constr 2 []`.
 - Policy: `Mint` → `Constr 0 []`; `Burn` → `Constr 1 []`.
 
 ## 7. Devengado
@@ -145,24 +159,21 @@ Sea `delta = accrued_now - withdrawn`:
 2. El input solo contiene ADA y la policy del NFT; otros tokens lo bloquean.
 3. `delta > 0`.
 4. `recipient` está en `extra_signatories`.
-5. `!settings.pause_protocol`.
-6. Hay **exactamente una** continuación en la misma dirección del script.
-7. La continuación preserva la **misma cantidad** del NFT de recibo.
-8. La continuación tiene datum inline con:
-   `sender`, `recipient`, `total`, `start`, `end` iguales y
-   `withdrawn = accrued_now`.
-9. `lovelace(next) = lovelace(spent) - delta`.
-10. `paid_recipient >= delta - fee`.
-11. `paid_treasury >= fee`.
+5. Hay **exactamente una** continuación en la misma dirección del script.
+6. La continuación preserva la **misma cantidad** del NFT de recibo.
+7. La continuación tiene datum inline con:
+   `sender`, `recipient`, `total`, `start`, `end`, `seed_tx`, `seed_index`
+   iguales y `withdrawn = accrued_now`.
+8. `lovelace(next) = lovelace(spent) - delta`.
+9. `paid_recipient >= delta - fee`.
+10. `paid_treasury >= fee`.
 
-Donde `fee = delta * fee_bps / 10_000`. Con `fee_bps = 0`, `fee = 0`.
+**La pausa no se consulta en `Claim`**: el trabajador puede retirar lo devengado
+aunque el protocolo esté pausado. La pausa solo se exige al acuñar (`Mint`).
 
-Los pagos se suman **por payment credential**, así el cambio de la wallet (misma
-credencial) no rompe la regla.
+## 9. Reglas de `Cancel` y `ClaimFinal`
 
-## 9. Reglas de `Cancel`
-
-Sea `owed = accrued_now - withdrawn`:
+`Cancel` (firma la empresa):
 
 1. El input tiene el NFT de recibo.
 2. `sender` está en `extra_signatories`.
@@ -173,10 +184,26 @@ Sea `owed = accrued_now - withdrawn`:
 6. `paid_recipient >= owed - fee`.
 7. `paid_treasury >= fee`.
 
-El sobrante vuelve a la empresa como cambio de la transacción. Cancelar no está
-bloqueado por la pausa.
+El sobrante vuelve a la empresa como cambio. Si `owed` no llega al mínimo de
+salida, la app paga `max(owed, 1,5 ADA)` y **lo muestra antes de firmar** como
+un subsidio de la empresa para poder cerrar el UTxO.
+
+`ClaimFinal` (firma el trabajador, al terminar):
+
+1. `now >= end`.
+2. `recipient` está en `extra_signatories`.
+3. **No** hay continuación en la dirección del script.
+4. Se quema el NFT y ningún output lo conserva.
+5. `paid_recipient >= owed - fee` y `paid_treasury >= fee`.
+6. No consulta la pausa.
+
+Así el trabajador cobra todo y cierra el contrato sin depender de la empresa.
+Si el remanente no llega al mínimo de salida, su propia wallet cubre la
+diferencia y la recupera en el mismo pago.
 
 ## 10. Reglas de `stream_nft`
+
+Parámetros: `treasury`, `fee_bps`, `settings_policy`, `settings_token_name`.
 
 `Mint`:
 
@@ -185,9 +212,11 @@ bloqueado por la pausa.
 3. `withdrawn == 0`, `start < end`, `total >= 10 ADA`.
 4. `lovelace(output) == total`.
 5. `asset_name == receipt(datum)`.
-6. `sender` está en `extra_signatories`.
-7. `paid_treasury >= fee`, salvo que el fee no llegue a 1,5 ADA (se condona).
-8. `fee = total * fee_bps / 10_000`.
+6. El `seed_tx`/`seed_index` del datum es un input de la transacción.
+7. `sender` está en `extra_signatories`.
+8. El protocolo **no** está pausado (`settings.pause_protocol == False`).
+9. `paid_treasury >= fee`, salvo que el fee no llegue a 1,5 ADA (se condona).
+10. `fee = total * fee_bps / 10_000`.
 
 `Burn`: permite cantidades negativas del token (el validador de stream decide
 cuándo).
@@ -234,9 +263,9 @@ veces y la dirección del script cambia.
 
 | Elemento              | Valor                                                                                                          |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| NFT policy ID         | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99`                                                     |
-| Stream script hash    | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2`                                                     |
-| Stream script address | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3`                                              |
+| NFT policy ID         | `3e9417c5a218e2fde20a358093a7d603fda88f70708d5a337403bce2`                                                     |
+| Stream script hash    | `854533dbd2664e68c6e44a362aaf3f7288247c24a857f3c002a7d9fa`                                                     |
+| Stream script address | `addr_test1wzz52v7m6fnyu6xxu39rv2408aegsfruyj590u7qq2nan7sl69vhx`                                              |
 | Settings policy       | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address      | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
 | Settings token        | `settings`                                                                                                     |
@@ -245,6 +274,8 @@ veces y la dirección del script cambia.
 
 ### Direcciones anteriores
 
+- `addr_test1wz3xk76…` (hash `a26b7b40…`): versión anterior, sin seed ni
+  `ClaimFinal`. Las streams de esa dirección no se muestran en la app actual.
 - `addr_test1wzkp0…` (hash `ac17b162…`): fee 0,75 % aplicado por la app, sin
   NFT. Las streams de esa dirección no se muestran en la app actual.
 - `addr_test1wq7gy9…` (hash `3c821678…`): fee 0,30 % por cobro, versión
@@ -274,9 +305,14 @@ Lo que el contrato garantiza:
 - No se cobra dos veces: `withdrawn` solo sube.
 - La continuación queda en la misma dirección, con el monto exacto y el NFT.
 - Solo el `recipient` cobra y solo el `sender` cancela.
-- Con el protocolo pausado no pasan cobros nuevos.
+- Al terminar, el `recipient` puede cobrar todo y cerrar con `ClaimFinal`, sin
+  depender de la empresa.
+- La pausa frena aperturas; los cobros y cierres siguen funcionando.
 - Crear una stream exige firmar como sender y pagar la comisión.
-- El NFT no se puede reutilizar: se quema al cancelar.
+- El NFT no se puede reutilizar: se quema al cancelar o cerrar, y su nombre
+  incluye un UTxO semilla que solo se puede gastar una vez.
+- La cancelación puede pagar hasta 1,5 ADA extra si lo devengado no llega al
+  mínimo de salida; la app lo muestra antes de firmar.
 
 Lo que **no** garantiza:
 
@@ -296,12 +332,14 @@ aiken check
 Cubren:
 
 - recibo y vector compartido con la app;
-- claim/cancel con NFT, pausa, continuación y pagos;
-- policy: mint con fee/firma/datum, rechazos y burn;
-- quema total del recibo al cancelar y tokens extra.
+- claim/cancel/claimFinal con NFT, continuación y pagos;
+- que la pausa no bloquee cobros y sí bloquee aperturas;
+- policy: mint con fee/firma/datum/seed/pausa, rechazos y burn;
+- quema total del recibo al cancelar/cerrar y tokens extra.
 
-Este repo **no duplica** esos tests: testea que la app arme las transacciones que
-el contrato espera (ver `testing.md`).
+Este repo ejecuta los mismos tests Aiken en `on-chain/` (job `on-chain` del CI) y
+además testea que la app arme las transacciones que el contrato espera (ver
+`testing.md`).
 
 ## 16. Actualizar el contrato
 

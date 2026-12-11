@@ -64,6 +64,7 @@ import {
   type WalletOption,
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
+import { cancelPayoutLovelace } from "../lib/cardano/tx";
 import {
   contactName,
   listContacts,
@@ -275,13 +276,13 @@ function Shell(props: { alternateHref: string }) {
     }
   };
 
-  const addAccount = (label: string, words: string, remember: boolean): void => {
-    setAccounts(saveLocalAccount(label, words, remember));
+  const addAccount = (label: string, words: string): void => {
+    setAccounts(saveLocalAccount(label, words));
     setLoginError(null);
   };
 
-  const editAccount = (id: string, label: string, words: string, remember: boolean): void => {
-    setAccounts(updateLocalAccount(id, label, words, remember));
+  const editAccount = (id: string, label: string, words: string): void => {
+    setAccounts(updateLocalAccount(id, label, words));
     setLoginError(null);
   };
 
@@ -451,6 +452,8 @@ function Shell(props: { alternateHref: string }) {
         </p>
       ) : null}
 
+      <p className="mt-4 text-xs text-faint text-pretty">{t.dashboard.privacy}</p>
+
       {role === "admin" ? (
         <AdminDashboard
           streams={store.streams}
@@ -506,7 +509,8 @@ function Shell(props: { alternateHref: string }) {
                   <CreateForm
                     onCreate={store.create}
                     pending={store.pending === "create"}
-                    disabled={store.missing.length > 0}
+                    disabled={store.missing.length > 0 || store.paused === true}
+                    paused={store.paused === true}
                     contacts={contacts}
                   />
                   <ContactsPanel
@@ -640,8 +644,8 @@ function Login(props: {
   error: string | null;
   onConnect: (name: string) => Promise<void>;
   onConnectLocal: (account: LocalAccount) => Promise<void>;
-  onSaveLocal: (label: string, words: string, remember: boolean) => void;
-  onUpdateLocal: (id: string, label: string, words: string, remember: boolean) => void;
+  onSaveLocal: (label: string, words: string) => void;
+  onUpdateLocal: (id: string, label: string, words: string) => void;
   onRemoveLocal: (id: string) => void;
   onImportLocal: () => Promise<void>;
   alternateHref: string;
@@ -654,7 +658,6 @@ function Login(props: {
   const [words, setWords] = useState("");
   const [accountError, setAccountError] = useState<string | null>(null);
   const [testOnly, setTestOnly] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -670,7 +673,6 @@ function Login(props: {
     setWords("");
     setAccountError(null);
     setTestOnly(false);
-    setRemember(false);
   };
 
   const startAdd = (scope: "local" | "cloud"): void => {
@@ -679,7 +681,6 @@ function Login(props: {
     setWords("");
     setAccountError(null);
     setTestOnly(false);
-    setRemember(false);
   };
 
   const startEdit = (scope: "local" | "cloud", account: LocalAccount): void => {
@@ -688,7 +689,6 @@ function Login(props: {
     setWords(account.words);
     setAccountError(null);
     setTestOnly(false);
-    setRemember(false);
   };
 
   const saveAccount = async (): Promise<void> => {
@@ -700,8 +700,8 @@ function Login(props: {
     setAccountError(null);
     try {
       if (editing.scope === "local") {
-        if (editing.id) props.onUpdateLocal(editing.id, label, words, remember);
-        else props.onSaveLocal(label, words, remember);
+        if (editing.id) props.onUpdateLocal(editing.id, label, words);
+        else props.onSaveLocal(label, words);
         resetForm();
         return;
       }
@@ -859,15 +859,6 @@ function Login(props: {
           className="mt-0.5 h-4 w-4 shrink-0 accent-money"
         />
         <span>{t.login.confirmTest}</span>
-      </label>
-      <label className="flex items-start gap-2 text-xs text-faint">
-        <input
-          type="checkbox"
-          checked={remember}
-          onChange={(event) => setRemember(event.target.checked)}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
-        />
-        <span>{t.login.remember}</span>
       </label>
       {accountError ? (
         <p className="text-sm text-danger" role="alert">
@@ -1378,6 +1369,7 @@ function CreateForm(props: {
   }) => Promise<void>;
   pending: boolean;
   disabled: boolean;
+  paused: boolean;
   contacts: Contact[];
 }) {
   const { locale, t } = useI18n();
@@ -1517,6 +1509,9 @@ function CreateForm(props: {
 
       {props.disabled ? (
         <p className="mt-3 text-xs text-warn text-pretty">{t.create.disabledHint}</p>
+      ) : null}
+      {props.paused ? (
+        <p className="mt-3 text-xs text-warn text-pretty">{t.create.pausedNote}</p>
       ) : null}
     </form>
   );
@@ -1815,10 +1810,12 @@ function StreamCard(props: {
     props.role === "trabajador" &&
     stream.status === "active" &&
     available > 0 &&
-    available >= MIN_PAYOUT_LOVELACE &&
-    !props.paused &&
+    (now >= stream.end || available >= MIN_PAYOUT_LOVELACE) &&
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
+  const finalClaim = now >= stream.end;
+  const cancelPayout = cancelPayoutLovelace(available);
+  const cancelExtra = cancelPayout - available;
 
   const counterpartyLabel = props.role === "empresa" ? t.streamCard.to : t.streamCard.from;
   const counterparty = props.role === "empresa" ? stream.recipient : stream.sender;
@@ -1900,7 +1897,9 @@ function StreamCard(props: {
             >
               {props.pending
                 ? t.streamCard.claiming
-                : t.streamCard.claim(formatAda(available, locale))}
+                : finalClaim
+                  ? t.streamCard.claimFinal(formatAda(available, locale))
+                  : t.streamCard.claim(formatAda(available, locale))}
             </button>
           ) : null}
         </div>
@@ -1925,7 +1924,19 @@ function StreamCard(props: {
         <p className="mt-2 text-xs text-faint">{t.streamCard.cancelNote}</p>
       ) : null}
 
-      {props.role === "trabajador" && available > 0 && available < MIN_PAYOUT_LOVELACE ? (
+      {props.role === "empresa" && stream.status === "active" && cancelExtra > 0 ? (
+        <p className="mt-2 text-xs text-warn text-pretty">
+          {t.streamCard.cancelSubsidy(
+            formatAda(cancelPayout, locale),
+            formatAda(cancelExtra, locale),
+          )}
+        </p>
+      ) : null}
+
+      {props.role === "trabajador" &&
+      !finalClaim &&
+      available > 0 &&
+      available < MIN_PAYOUT_LOVELACE ? (
         <p className="mt-2 text-xs text-faint">
           {t.streamCard.minPayout(
             formatAda(MIN_PAYOUT_LOVELACE, locale),
@@ -1934,8 +1945,17 @@ function StreamCard(props: {
         </p>
       ) : null}
 
-      {props.role === "trabajador" && props.paused ? (
-        <p className="mt-2 text-xs text-warn">{t.streamCard.pausedNote}</p>
+      {props.role === "trabajador" &&
+      finalClaim &&
+      available > 0 &&
+      available < MIN_PAYOUT_LOVELACE ? (
+        <p className="mt-2 text-xs text-faint text-pretty">
+          {t.streamCard.finalTopUp(formatAda(MIN_PAYOUT_LOVELACE - available, locale))}
+        </p>
+      ) : null}
+
+      {stream.status === "active" && props.paused ? (
+        <p className="mt-2 text-xs text-warn text-pretty">{t.streamCard.pausedNote}</p>
       ) : null}
     </article>
   );

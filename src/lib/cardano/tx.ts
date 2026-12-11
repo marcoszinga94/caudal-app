@@ -2,6 +2,7 @@ import {
   guard,
   mConStr0,
   mConStr1,
+  mConStr2,
   mint,
   output,
   referenceInput,
@@ -64,7 +65,6 @@ export type Progress = (key: ProgressKey | null) => void;
 
 type StreamTxOptions = {
   script?: StreamScript;
-  settingsUtxo?: UTxO;
   onProgress?: Progress;
 };
 
@@ -132,6 +132,8 @@ type DatumFields = {
   start: number;
   end: number;
   withdrawn: number;
+  seedTx: string;
+  seedIndex: number;
 };
 
 // En Mesh, los strings de `Data` son bytes (hex) y los números, enteros.
@@ -143,6 +145,8 @@ const streamDatum = (fields: DatumFields) =>
     fields.start,
     fields.end,
     fields.withdrawn,
+    fields.seedTx,
+    fields.seedIndex,
   ]);
 
 const assetValue = (
@@ -161,11 +165,29 @@ function builder(): TxBuilder {
   return new TxBuilder({ network: NETWORK, provider: getProvider(), evaluator: null });
 }
 
+export type StreamSeed = { txHash: string; outputIndex: number };
+
+/** UTxO más chico con ADA suficiente para servir de semilla única. */
+function pickSeed(utxos: readonly Utxo[]): StreamSeed | null {
+  const adaOnly = utxos.filter((utxo) => isAdaOnly(utxo) && utxo.value.lovelace >= 2_000_000n);
+  const candidates = adaOnly.length > 0 ? [...adaOnly] : [...utxos];
+  candidates.sort((a, b) => Number(a.value.lovelace - b.value.lovelace));
+  const seed = candidates[0];
+  return seed ? { txHash: seed.txHash, outputIndex: seed.outputIndex } : null;
+}
+
 export function createStreamParts(
-  input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
+  input: {
+    senderPkh: string;
+    recipientPkh: string;
+    totalLovelace: number;
+    days: number;
+    seed: StreamSeed;
+  },
   script: StreamScript = streamScript(),
   now = Date.now(),
   createFeeBps = config.createFeeBps,
+  settings?: UTxO,
 ): TxPart[] {
   if (
     !Number.isSafeInteger(input.totalLovelace) ||
@@ -185,9 +207,17 @@ export function createStreamParts(
     total: input.totalLovelace,
     start: now,
     end,
+    seedTx: input.seed.txHash,
+    seedIndex: input.seed.outputIndex,
   });
   const nftUnit = `${script.nftPolicyId}${receipt}`;
   const parts: TxPart[] = [
+    // La semilla se gasta en esta tx y queda comprometida en el datum/recibo:
+    // no puede reutilizarse para otra stream.
+    spend.pubKey({
+      utxo: { txHash: input.seed.txHash, outputIndex: input.seed.outputIndex },
+      label: "seed",
+    }),
     output({
       address: script.address,
       value: assetValue(BigInt(input.totalLovelace), [{ unit: nftUnit, quantity: "1" }]),
@@ -200,6 +230,8 @@ export function createStreamParts(
           start: now,
           end,
           withdrawn: 0,
+          seedTx: input.seed.txHash,
+          seedIndex: input.seed.outputIndex,
         }),
       },
       label: "stream",
@@ -213,6 +245,12 @@ export function createStreamParts(
     // La policy exige la firma del sender (required signer).
     guard.pubKey({ keyHash: input.senderPkh, label: "sender" }),
   ];
+
+  // La policy consulta Settings para rechazar aperturas cuando el protocolo
+  // está pausado. Los cobros no dependen de esta lectura.
+  if (settings) {
+    parts.push(referenceInput({ utxo: settings, label: "settings" }));
+  }
 
   // La comisión se cobra una sola vez, al abrir la stream, y la paga la
   // empresa además del monto bloqueado. Si no llega al min-UTxO, se condona.
@@ -234,13 +272,27 @@ export async function createStreamTx(
   wallet: TxWallet,
   input: { senderPkh: string; recipientPkh: string; totalLovelace: number; days: number },
 ): Promise<BuiltTx> {
-  return builder().build(createStreamParts(input), { payer: wallet });
+  const snapshot = await builder().readPayer(wallet);
+  const seed = pickSeed(snapshot.utxos);
+  if (!seed) throw new UserFacingError("walletSeedNeeded");
+  const settings = await requireSettingsUtxo();
+  return builder().build(
+    createStreamParts(
+      { ...input, seed },
+      streamScript(),
+      Date.now(),
+      config.createFeeBps,
+      settings,
+    ),
+    {
+      payer: wallet,
+    },
+  );
 }
 
 export function claimStreamParts(
   stream: ChainStream,
   script: StreamScript,
-  settings: UTxO,
   recipientAddress: string,
   now: number,
 ): TxPart[] {
@@ -281,11 +333,64 @@ export function claimStreamParts(
           start: stream.start,
           end: stream.end,
           withdrawn: accrued,
+          seedTx: stream.seedTx,
+          seedIndex: stream.seedIndex,
         }),
       },
       label: "next",
     }),
-    referenceInput({ utxo: settings, label: "settings" }),
+  ];
+}
+
+/**
+ * Cobro final: al terminar la stream, el trabajador cobra todo, quema el NFT y
+ * cierra el contrato sin depender de la empresa. Si lo que queda no llega al
+ * mínimo de salida, la wallet del trabajador cubre la diferencia y la recupera
+ * dentro del mismo pago.
+ */
+export function claimFinalStreamParts(
+  stream: ChainStream,
+  script: StreamScript,
+  recipientAddress: string,
+  now: number,
+): TxPart[] {
+  if (now < stream.end) throw new UserFacingError("streamNotFinished");
+  const accrued = accruedAt(stream.total, stream.start, stream.end, now);
+  const owed = accrued - stream.withdrawn;
+  if (owed <= 0) throw new UserFacingError("nothingAccrued");
+
+  const receipt = streamReceipt({
+    sender: stream.sender,
+    recipient: stream.recipient,
+    total: stream.total,
+    start: stream.start,
+    end: stream.end,
+    seedTx: stream.seedTx,
+    seedIndex: stream.seedIndex,
+  });
+  const nftUnit = `${script.nftPolicyId}${receipt}`;
+  const held = stream.utxo.output.amount.find((asset) => asset.unit === nftUnit)?.quantity ?? "0";
+  if (held === "0") {
+    throw new UserFacingError("streamNoReceipt");
+  }
+
+  const payout = Math.max(owed, MIN_PAYOUT_LOVELACE);
+  return [
+    validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
+    guard.pubKey({ keyHash: stream.recipient, label: "recipient" }),
+    spend.plutus({
+      utxo: stream.utxo,
+      script: { code: script.code, version: "V3" },
+      redeemer: { data: mConStr2([]), exUnits: EX_UNITS },
+      label: "stream",
+    }),
+    mint.plutus({
+      script: { code: script.nftCode, version: "V3" },
+      redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
+      assets: { [receipt]: -BigInt(held) },
+      label: "stream-nft-burn",
+    }),
+    output({ address: recipientAddress, value: { lovelace: BigInt(payout) }, label: "pay" }),
   ];
 }
 
@@ -296,16 +401,22 @@ export async function claimStreamTx(
   options: StreamTxOptions = {},
 ): Promise<BuiltTx> {
   const script = options.script ?? streamScript();
-  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
   await prepareWallet(wallet, "claim", options.onProgress);
-  const parts = claimStreamParts(stream, script, settings, recipientAddress, slotAlignedNow());
+  const now = slotAlignedNow();
+  const final = Date.now() >= stream.end;
+  const parts = final
+    ? claimFinalStreamParts(stream, script, recipientAddress, Math.max(now, stream.end))
+    : claimStreamParts(stream, script, recipientAddress, now);
   return builder().build(parts, { payer: wallet });
 }
+
+/** Lo que paga la empresa al cancelar: lo devengado, con el mínimo de salida. */
+export const cancelPayoutLovelace = (owed: number): number =>
+  owed > 0 ? Math.max(owed, MIN_PAYOUT_LOVELACE) : 0;
 
 export function cancelStreamParts(
   stream: ChainStream,
   script: StreamScript,
-  settings: UTxO,
   recipientAddress: string,
   now: number,
 ): TxPart[] {
@@ -317,6 +428,8 @@ export function cancelStreamParts(
     total: stream.total,
     start: stream.start,
     end: stream.end,
+    seedTx: stream.seedTx,
+    seedIndex: stream.seedIndex,
   });
   const nftUnit = `${script.nftPolicyId}${receipt}`;
   const held = stream.utxo.output.amount.find((asset) => asset.unit === nftUnit)?.quantity ?? "0";
@@ -339,14 +452,14 @@ export function cancelStreamParts(
       assets: { [receipt]: -BigInt(held) },
       label: "stream-nft-burn",
     }),
-    referenceInput({ utxo: settings, label: "settings" }),
   ];
 
-  if (owed > 0) {
+  const payout = cancelPayoutLovelace(owed);
+  if (payout > 0) {
     parts.push(
       output({
         address: recipientAddress,
-        value: { lovelace: BigInt(Math.max(owed, MIN_PAYOUT_LOVELACE)) },
+        value: { lovelace: BigInt(payout) },
         label: "pay",
       }),
     );
@@ -362,9 +475,8 @@ export async function cancelStreamTx(
   options: StreamTxOptions = {},
 ): Promise<BuiltTx> {
   const script = options.script ?? streamScript();
-  const settings = options.settingsUtxo ?? (await requireSettingsUtxo());
   await prepareWallet(wallet, "cancel", options.onProgress);
-  const parts = cancelStreamParts(stream, script, settings, recipientAddress, slotAlignedNow());
+  const parts = cancelStreamParts(stream, script, recipientAddress, slotAlignedNow());
   return builder().build(parts, { payer: wallet });
 }
 
