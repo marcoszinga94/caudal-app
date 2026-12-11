@@ -38,10 +38,7 @@ describe("friendlyError", () => {
       "not enough collateral",
       "The wallet does not have enough tADA on Preprod to pay the fee and collateral.",
     ],
-    [
-      "email rate limit exceeded",
-      "Too many emails were sent. Wait a few minutes and try again.",
-    ],
+    ["email rate limit exceeded", "Too many emails were sent. Wait a few minutes and try again."],
     ["Invalid login credentials", "Incorrect email or password. Check them and try again."],
     ["User already registered", "That email already has an account. Sign in with your password."],
     [
@@ -66,7 +63,10 @@ describe("friendlyError", () => {
       "new row violates row-level security policy",
       "Your session expired or you do not have permission. Sign in again.",
     ],
-    ["Falta PUBLIC_SETTINGS_POLICY_ID en .env", "The app is missing configuration. Notify the team."],
+    [
+      "Falta PUBLIC_SETTINGS_POLICY_ID en .env",
+      "The app is missing configuration. Notify the team.",
+    ],
     ["User rejected the request", "You cancelled the signature in the wallet."],
     ["timeout after 30s", "The network took too long to respond. Try again."],
     [

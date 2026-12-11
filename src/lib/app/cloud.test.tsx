@@ -354,7 +354,9 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe("error");
     });
-    expect(result.current.error).toBe("That email already has an account. Sign in with your password.");
+    expect(result.current.error).toBe(
+      "That email already has an account. Sign in with your password.",
+    );
   });
 
   it("manda el link para cambiar la contraseña", async () => {
@@ -422,9 +424,7 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.updatePassword("nueva-clave-2026")).resolves.toBe(false);
     });
-    expect(result.current.error).toBe(
-      "The new password must be different from the previous one.",
-    );
+    expect(result.current.error).toBe("The new password must be different from the previous one.");
   });
 
   it("crea el vault la primera vez y queda desbloqueado", async () => {
@@ -453,9 +453,7 @@ describe("useCloudVault", () => {
       await result.current.unlock("corta");
     });
 
-    expect(result.current.error).toBe(
-      "The vault password must be at least 12 characters.",
-    );
+    expect(result.current.error).toBe("The vault password must be at least 12 characters.");
     expect(fake.state.vault).toBeNull();
   });
 
@@ -463,7 +461,12 @@ describe("useCloudVault", () => {
     fake.state.session = { user: { id: "user-1", email: "vos@ejemplo.com" } };
     seedVault("clave-segura-2026");
     fake.state.accounts = [
-      { id: "a1", label: "Empresa", ciphertext: `clave-segura-2026|${WORDS}`, iv: "clave-segura-2026" },
+      {
+        id: "a1",
+        label: "Empresa",
+        ciphertext: `clave-segura-2026|${WORDS}`,
+        iv: "clave-segura-2026",
+      },
     ];
     const { useCloudVault } = await loadCloud();
     const { result } = renderHook(() => useCloudVault());
@@ -581,7 +584,9 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.add("Admin", WORDS)).resolves.toBe(false);
     });
-    expect(result.current.error).toBe("Your session expired or you do not have permission. Sign in again.");
+    expect(result.current.error).toBe(
+      "Your session expired or you do not have permission. Sign in again.",
+    );
 
     fake.state.insertError = null;
     fake.state.deleteError = new Error("Network Error");

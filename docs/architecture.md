@@ -36,44 +36,44 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 
 ## 2. Componentes
 
-| Ruta | Rol |
-|---|---|
-| `src/pages/index.astro` | Landing: hero, pasos, garantías, FAQ, CTA. |
-| `src/pages/app.astro` | Monta `AppShell` con `client:only="react"`. |
-| `src/components/AppShell.tsx` | Login, roles, formularios, tarjetas, panel admin. |
-| `src/components/AdminDashboard.tsx` | Empresas, trabajadores, actividad y alias. |
-| `src/lib/app/session.ts` | CIP-30, cuentas locales, roles. |
-| `src/lib/app/useStreams.ts` | Store de streams y operaciones. |
-| `src/lib/app/model.ts` | Lovelace, ADA, devengado, fee, formato. |
-| `src/lib/app/errors.ts` | Traducción de errores a mensajes accionables. |
-| `src/lib/app/recipients.ts` | Resolución de la dirección de pago del trabajador. |
-| `src/lib/app/cloud.ts` | Vault cifrado en Supabase. |
-| `src/lib/app/vault-crypto.ts` | Argon2id + AES-256-GCM. |
-| `src/lib/app/admin.ts` | Agrupación de empresas/trabajadores y alias. |
-| `src/lib/app/csv.ts` | Exportación CSV de empresas, trabajadores y actividad. |
-| `src/lib/app/useProtocolActivity.ts` | Carga perezosa del historial. |
-| `src/lib/cardano/config.ts` | Env, red, provider, tesorería, comisión. |
-| `src/lib/cardano/chain.ts` | Provider, lectura de UTxOs, datums y pausa. |
-| `src/lib/cardano/scripts.ts` | Derivación de la policy del NFT y del script de stream. |
-| `src/lib/cardano/tx.ts` | Construcción de create (mint), claim (preserva NFT) y cancel (burn). |
-| `src/lib/cardano/activity.ts` | Clasificación de transacciones del script. |
-| `src/lib/cardano/blueprint.generated.ts` | Blueprint CIP-57 embebido en build. |
-| `api/koios/[...path].ts` | Función de Vercel para el proxy de Koios. |
-| `public/manifest.webmanifest` | Manifest PWA e iconos. |
-| `public/sw.js` | Service worker: shell offline y cache de assets. |
-| `src/lib/api/koiosProxy.ts` | Allowlist, métodos, reenvío y 429. |
-| `src/lib/api/rateLimit.ts` | Ventana fija en memoria por IP. |
-| `src/test/fixtures.ts` | Direcciones, protocolo, streams y UTxOs de test. |
+| Ruta                                     | Rol                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `src/pages/index.astro`                  | Landing: hero, pasos, garantías, FAQ, CTA.                           |
+| `src/pages/app.astro`                    | Monta `AppShell` con `client:only="react"`.                          |
+| `src/components/AppShell.tsx`            | Login, roles, formularios, tarjetas, panel admin.                    |
+| `src/components/AdminDashboard.tsx`      | Empresas, trabajadores, actividad y alias.                           |
+| `src/lib/app/session.ts`                 | CIP-30, cuentas locales, roles.                                      |
+| `src/lib/app/useStreams.ts`              | Store de streams y operaciones.                                      |
+| `src/lib/app/model.ts`                   | Lovelace, ADA, devengado, fee, formato.                              |
+| `src/lib/app/errors.ts`                  | Traducción de errores a mensajes accionables.                        |
+| `src/lib/app/recipients.ts`              | Resolución de la dirección de pago del trabajador.                   |
+| `src/lib/app/cloud.ts`                   | Vault cifrado en Supabase.                                           |
+| `src/lib/app/vault-crypto.ts`            | Argon2id + AES-256-GCM.                                              |
+| `src/lib/app/admin.ts`                   | Agrupación de empresas/trabajadores y alias.                         |
+| `src/lib/app/csv.ts`                     | Exportación CSV de empresas, trabajadores y actividad.               |
+| `src/lib/app/useProtocolActivity.ts`     | Carga perezosa del historial.                                        |
+| `src/lib/cardano/config.ts`              | Env, red, provider, tesorería, comisión.                             |
+| `src/lib/cardano/chain.ts`               | Provider, lectura de UTxOs, datums y pausa.                          |
+| `src/lib/cardano/scripts.ts`             | Derivación de la policy del NFT y del script de stream.              |
+| `src/lib/cardano/tx.ts`                  | Construcción de create (mint), claim (preserva NFT) y cancel (burn). |
+| `src/lib/cardano/activity.ts`            | Clasificación de transacciones del script.                           |
+| `src/lib/cardano/blueprint.generated.ts` | Blueprint CIP-57 embebido en build.                                  |
+| `api/koios/[...path].ts`                 | Función de Vercel para el proxy de Koios.                            |
+| `public/manifest.webmanifest`            | Manifest PWA e iconos.                                               |
+| `public/sw.js`                           | Service worker: shell offline y cache de assets.                     |
+| `src/lib/api/koiosProxy.ts`              | Allowlist, métodos, reenvío y 429.                                   |
+| `src/lib/api/rateLimit.ts`               | Ventana fija en memoria por IP.                                      |
+| `src/test/fixtures.ts`                   | Direcciones, protocolo, streams y UTxOs de test.                     |
 
 ## 3. Roles y sesión
 
 No hay registro ni backend de identidad. La sesión sale de la wallet:
 
-| Rol | Regla |
-|---|---|
-| `empresa` | Toda wallet arranca con este rol. |
-| `admin` | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. |
-| `trabajador` | La wallet es `recipient` de al menos una stream. |
+| Rol          | Regla                                                                     |
+| ------------ | ------------------------------------------------------------------------- |
+| `empresa`    | Toda wallet arranca con este rol.                                         |
+| `admin`      | La payment key hash o la stake key hash está en `PUBLIC_ADMIN_ADDRESSES`. |
+| `trabajador` | La wallet es `recipient` de al menos una stream.                          |
 
 Precedencia (`rolesFor`):
 
@@ -238,15 +238,15 @@ La última siempre es válida, aunque no tenga stake key.
 
 ## 6. Fee de plataforma
 
-| Concepto | Valor |
-|---|---|
-| Comisión | **75 bps = 0,75 %** |
-| Momento | Al abrir la stream |
-| Quién la paga | La empresa, además del monto bloqueado |
-| Destino | `PUBLIC_TREASURY_ADDRESS` |
-| Mínimo de output | 1,5 ADA |
-| Fee por cobro | **0** (contrato derivado con `fee_bps = 0`) |
-| Enforcement | Policy `stream_nft` (trustless) |
+| Concepto         | Valor                                       |
+| ---------------- | ------------------------------------------- |
+| Comisión         | **75 bps = 0,75 %**                         |
+| Momento          | Al abrir la stream                          |
+| Quién la paga    | La empresa, además del monto bloqueado      |
+| Destino          | `PUBLIC_TREASURY_ADDRESS`                   |
+| Mínimo de output | 1,5 ADA                                     |
+| Fee por cobro    | **0** (contrato derivado con `fee_bps = 0`) |
+| Enforcement      | Policy `stream_nft` (trustless)             |
 
 Ejemplos:
 
@@ -279,6 +279,10 @@ ID y la dirección del stream, así que exige recrear las streams.
 - **Vault:** Argon2id (3 iteraciones, 64 MiB, 1 lane, clave de 32 bytes) +
   AES-256-GCM; salt de 16 bytes por vault, IV de 12 bytes por registro. La
   passphrase nunca sale del navegador. RLS por `auth.uid() = user_id`.
+- **Settings:** el admin autorizado firma `propose` y `apply` con
+  `PUBLIC_SETTINGS_AUTH_KEY_HASH`; el cambio queda pendiente hasta `applyAfter`.
+- **Alias:** locales por defecto; los compartidos viven en `public.aliases` con
+  RLS y no contienen secretos.
 - **Proxy Koios:** allowlist de endpoints, solo GET/POST, 120 req/min, 40 cada
   10 s y 10 envíos/min por IP. El WAF aplica 120/min por IP; el burst y los
   envíos se limitan en la función.

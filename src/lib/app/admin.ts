@@ -66,10 +66,12 @@ export function summarizeCompanies(streams: ViewStream[]): CompanySummary[] {
 
 /** Trabajadores (recipient) de una empresa, ordenados por volumen. */
 export function summarizeWorkers(streams: ViewStream[], sender: string): WorkerSummary[] {
-  return [...groupBy(
-    streams.filter((stream) => stream.sender === sender),
-    (stream) => stream.recipient,
-  ).entries()]
+  return [
+    ...groupBy(
+      streams.filter((stream) => stream.sender === sender),
+      (stream) => stream.recipient,
+    ).entries(),
+  ]
     .map(([pkh, list]) => ({ pkh, ...totals(list) }))
     .sort((a, b) => b.total - a.total);
 }

@@ -53,14 +53,14 @@ validator stream_nft(
 )
 ```
 
-| Parámetro | Valor actual | Notas |
-|---|---|---|
-| `settings_policy` | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` | Policy del NFT de Settings |
-| `settings_token_name` | `settings` (hex `73657474696e6773`) | Asset name |
-| `nft_policy` | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` | Policy del NFT de recibo |
-| `stream.fee_bps` | `0` | Esta versión no cobra fee por cobro |
-| `stream_nft.fee_bps` | `75` | 0,75 % al crear |
-| `treasury` | `d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8` | Payment key hash de tesorería |
+| Parámetro             | Valor actual                                               | Notas                               |
+| --------------------- | ---------------------------------------------------------- | ----------------------------------- |
+| `settings_policy`     | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` | Policy del NFT de Settings          |
+| `settings_token_name` | `settings` (hex `73657474696e6773`)                        | Asset name                          |
+| `nft_policy`          | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` | Policy del NFT de recibo            |
+| `stream.fee_bps`      | `0`                                                        | Esta versión no cobra fee por cobro |
+| `stream_nft.fee_bps`  | `75`                                                       | 0,75 % al crear                     |
+| `treasury`            | `d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8` | Payment key hash de tesorería       |
 
 Cambiar cualquier parámetro **del stream** cambia su hash y dirección. Cambiar
 `treasury` o `stream_nft.fee_bps` cambia la policy ID del NFT y, en cascada, la
@@ -232,16 +232,16 @@ veces y la dirección del script cambia.
 
 ## 12. Direcciones actuales
 
-| Elemento | Valor |
-|---|---|
-| NFT policy ID | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` |
-| Stream script hash | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2` |
-| Stream script address | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3` |
-| Settings policy | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` |
-| Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg` |
-| Settings token | `settings` |
-| Tesorería | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
-| Red | preprod |
+| Elemento              | Valor                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| NFT policy ID         | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99`                                                     |
+| Stream script hash    | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2`                                                     |
+| Stream script address | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3`                                              |
+| Settings policy       | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
+| Settings address      | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
+| Settings token        | `settings`                                                                                                     |
+| Tesorería             | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
+| Red                   | preprod                                                                                                        |
 
 ### Direcciones anteriores
 

@@ -45,35 +45,35 @@ npm run preview
 Todas las `PUBLIC_*` se **inlinean en build**. Cambiar una variable en el host
 no alcanza: hay que redeployar.
 
-| Variable | Obligatoria | Default | Descripción |
-|---|---|---|---|
-| `PUBLIC_PROVIDER` | No | `koios` | Solo `koios` en el cliente. Blockfrost/Demeter requieren proxy server-side. |
-| `PUBLIC_NETWORK` | No | `preprod` | `preprod` o `mainnet`. Mainnet exige el flag de abajo. |
-| `PUBLIC_MAINNET_ENABLED` | No | `false` | Habilita mainnet; sin `true`, la app se queda en preprod. |
-| `PUBLIC_KOIOS_URL` | No | `/api/koios` | URL absoluta o path del proxy. |
-| `PUBLIC_SETTINGS_POLICY_ID` | Sí | — | Policy del NFT de Settings. |
-| `PUBLIC_SETTINGS_TOKEN_NAME` | No | `settings` | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI. |
-| `PUBLIC_SETTINGS_ADDRESS` | Recomendada | — | Para leer la pausa. Sin esto, `paused = null`. |
-| `PUBLIC_TREASURY_ADDRESS` | Sí | — | Dirección que cobra la comisión; también parametriza la policy. |
-| `PUBLIC_CREATE_FEE_BPS` | No | `75` | Comisión al abrir, en bps (0–1000). Cambia la policy ID y la dirección del stream. |
-| `PUBLIC_ADMIN_ADDRESSES` | No | — | Direcciones admin separadas por coma. |
-| `PUBLIC_SUPABASE_URL` | No | — | Vault cifrado (opcional). |
-| `PUBLIC_SUPABASE_ANON_KEY` | No | — | Clave pública de Supabase. |
+| Variable                     | Obligatoria | Default      | Descripción                                                                        |
+| ---------------------------- | ----------- | ------------ | ---------------------------------------------------------------------------------- |
+| `PUBLIC_PROVIDER`            | No          | `koios`      | Solo `koios` en el cliente. Blockfrost/Demeter requieren proxy server-side.        |
+| `PUBLIC_NETWORK`             | No          | `preprod`    | `preprod` o `mainnet`. Mainnet exige el flag de abajo.                             |
+| `PUBLIC_MAINNET_ENABLED`     | No          | `false`      | Habilita mainnet; sin `true`, la app se queda en preprod.                          |
+| `PUBLIC_KOIOS_URL`           | No          | `/api/koios` | URL absoluta o path del proxy.                                                     |
+| `PUBLIC_SETTINGS_POLICY_ID`  | Sí          | —            | Policy del NFT de Settings.                                                        |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | No          | `settings`   | Asset name **legible**; la app lo pasa a hex. No usar el hex que imprime el CLI.   |
+| `PUBLIC_SETTINGS_ADDRESS`    | Recomendada | —            | Para leer la pausa. Sin esto, `paused = null`.                                     |
+| `PUBLIC_TREASURY_ADDRESS`    | Sí          | —            | Dirección que cobra la comisión; también parametriza la policy.                    |
+| `PUBLIC_CREATE_FEE_BPS`      | No          | `75`         | Comisión al abrir, en bps (0–1000). Cambia la policy ID y la dirección del stream. |
+| `PUBLIC_ADMIN_ADDRESSES`     | No          | —            | Direcciones admin separadas por coma.                                              |
+| `PUBLIC_SUPABASE_URL`        | No          | —            | Vault cifrado (opcional).                                                          |
+| `PUBLIC_SUPABASE_ANON_KEY`   | No          | —            | Clave pública de Supabase.                                                         |
 
 `PUBLIC_FEE_BPS` quedó **deprecada**. El script se deriva siempre con
 `fee_bps = 0` y la comisión la exige la policy del NFT de recibo al crear.
 
 ### Qué cambia la dirección del script
 
-| Cambio | ¿Cambia el script? |
-|---|---|
-| Blueprint / validador Aiken | Sí |
-| `PUBLIC_SETTINGS_POLICY_ID` | Sí |
-| `PUBLIC_SETTINGS_TOKEN_NAME` | Sí |
-| `PUBLIC_TREASURY_ADDRESS` | Sí (policy ID + stream; también el destino de la comisión) |
-| `PUBLIC_SETTINGS_ADDRESS` | No (solo lectura de pausa) |
-| `PUBLIC_CREATE_FEE_BPS` | Sí (policy ID + stream) |
-| `PUBLIC_ADMIN_ADDRESSES` | No |
+| Cambio                       | ¿Cambia el script?                                         |
+| ---------------------------- | ---------------------------------------------------------- |
+| Blueprint / validador Aiken  | Sí                                                         |
+| `PUBLIC_SETTINGS_POLICY_ID`  | Sí                                                         |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | Sí                                                         |
+| `PUBLIC_TREASURY_ADDRESS`    | Sí (policy ID + stream; también el destino de la comisión) |
+| `PUBLIC_SETTINGS_ADDRESS`    | No (solo lectura de pausa)                                 |
+| `PUBLIC_CREATE_FEE_BPS`      | Sí (policy ID + stream)                                    |
+| `PUBLIC_ADMIN_ADDRESSES`     | No                                                         |
 
 Si cambia la dirección, las streams viejas quedan en la dirección anterior y
 dejan de verse en la app. Para el demo hay que recrearlas.
@@ -131,11 +131,37 @@ KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
 - El CSV del panel admin se genera en el navegador (empresas, trabajadores o
   actividad) y se descarga con BOM UTF-8; no pasa por el backend.
 
-
 Las lecturas usan `fetchWithRetry` (3 intentos, backoff exponencial + jitter y
 `Retry-After`); la actividad consulta hasta 4 txs en paralelo. El proxy cachea
 `tip` 1 s, `epoch_params` 60 s y `block_info` 10 s. `submittx` no se reintenta
 para no duplicar un envío.
+
+### Settings desde la app
+
+El panel admin puede leer, proponer y aplicar `pause_protocol`. Requiere:
+
+- `PUBLIC_SETTINGS_SEED_TX_HASH` y `PUBLIC_SETTINGS_SEED_OUTPUT_INDEX` (seed UTxO
+  de `off-chain/settings.json`).
+- `PUBLIC_SETTINGS_AUTH_KEY_HASH` (la wallet admin que firma).
+- `PUBLIC_SETTINGS_APPLY_DELAY` (ms).
+
+El flujo es en dos pasos: **proponer** y, cuando vence la ventana de la
+propuesta, **aplicar**. La UI muestra el estado pendiente y la hora de apply.
+Sin esos envs el panel solo lee la pausa.
+
+### Alias compartidos
+
+Ejecutar [`supabase/aliases.sql`](../supabase/aliases.sql) (o el `schema.sql`
+completo) para crear `public.aliases` con RLS. En el panel admin, “Compartir
+alias” sube los alias locales a la cuenta de Supabase autenticada; los alias
+compartidos se mezclan al abrir el panel. Sin sesión de nube se usan solo los
+locales.
+
+### Formato y lint
+
+- `npm run format` — Prettier sobre `src`, `e2e`, docs y configs.
+- `npm run format:check` — gate de CI.
+- `npm run lint` — typecheck + format check. ESLint queda pendiente.
 
 ### WAF de Vercel (configurado)
 
@@ -263,17 +289,17 @@ del script. La pausa es un `propose` +
 
 ## 9. Parámetros actuales
 
-| Elemento | Valor |
-|---|---|
-| NFT policy ID | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99` |
-| Stream script | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3` |
-| Stream hash | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2` |
-| Settings policy | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce` |
-| Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg` |
-| Tesorería | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
-| Comisión | 0,75 % al abrir, exigida por `stream_nft` |
-| Fee por cobro | 0 |
-| Red | preprod |
+| Elemento         | Valor                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| NFT policy ID    | `61cb72df2e3426b64845196ad731425ef079969cd3ea08977edeab99`                                                     |
+| Stream script    | `addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3`                                              |
+| Stream hash      | `a26b7b40580eb0975583440b0aa5e3c27b022058345e975f67e427d2`                                                     |
+| Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
+| Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
+| Tesorería        | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
+| Comisión         | 0,75 % al abrir, exigida por `stream_nft`                                                                      |
+| Fee por cobro    | 0                                                                                                              |
+| Red              | preprod                                                                                                        |
 
 Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
 stream. Las streams de la dirección anterior no se migran: hay que recrearlas.
@@ -296,25 +322,25 @@ El deploy de referencia es <https://caudalapp.vercel.app>.
 
 ## 11. Troubleshooting
 
-| Síntoma | Causa probable | Solución |
-|---|---|---|
-| “Falta configurar la app” | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar. |
-| Koios 403 | Header `Authorization` con token undefined | El provider lo elimina; revisar URL/proxy. |
-| CORS en host propio | Falta proxy `/api/koios` | Configurar la función/redirect. |
-| 429 / “red saturada” | Rate limit de Koios o del proxy | El proxy reintenta 429/5xx con backoff; si persiste, esperar. |
-| “La wallet está en mainnet” | Wallet en red incorrecta | Cambiar a preprod. |
-| “No UTxOs” / sin colateral | Wallet vacía o un solo UTxO | Fondear; la app separa 5 ADA si hay ~8. |
-| “No pudimos preparar la wallet” | El split no se incluyó a tiempo | Esperar y reintentar. |
-| “Monto muy chico” | Output bajo min-UTxO | Esperar más devengado. |
-| “Queda menos del mínimo para continuar” | La continuación quedaría < 1,5 ADA | Cobrar antes o cancelar. |
-| “No encontré el UTxO de Settings” | Settings no desplegado o env viejo | Correr `settings-init` y actualizar env. |
-| Cobro deshabilitado | Protocolo pausado | `unpause` desde el CLI. |
-| Streams viejas no aparecen | Dirección de script anterior | Recrear contra la dirección nueva. |
-| El admin no ve el dashboard | Rol inicial “empresa” | Elegir la solapa **Admin**. |
-| El link de Supabase expira | Magic link vencido | Pedir uno nuevo. |
-| “Contraseña del vault incorrecta” | Passphrase distinta | No se puede recuperar; crear otro vault. |
-| E2E falla al iniciar el server | Astro en background | Playwright usa `ASTRO_DEV_BACKGROUND=1`. |
-| Cambio de env no impacta | `PUBLIC_*` inlineadas en build | Rebuild/redeploy. |
+| Síntoma                                 | Causa probable                                                | Solución                                                      |
+| --------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| “Falta configurar la app”               | Falta `PUBLIC_SETTINGS_POLICY_ID` o `PUBLIC_TREASURY_ADDRESS` | Completar y redeployar.                                       |
+| Koios 403                               | Header `Authorization` con token undefined                    | El provider lo elimina; revisar URL/proxy.                    |
+| CORS en host propio                     | Falta proxy `/api/koios`                                      | Configurar la función/redirect.                               |
+| 429 / “red saturada”                    | Rate limit de Koios o del proxy                               | El proxy reintenta 429/5xx con backoff; si persiste, esperar. |
+| “La wallet está en mainnet”             | Wallet en red incorrecta                                      | Cambiar a preprod.                                            |
+| “No UTxOs” / sin colateral              | Wallet vacía o un solo UTxO                                   | Fondear; la app separa 5 ADA si hay ~8.                       |
+| “No pudimos preparar la wallet”         | El split no se incluyó a tiempo                               | Esperar y reintentar.                                         |
+| “Monto muy chico”                       | Output bajo min-UTxO                                          | Esperar más devengado.                                        |
+| “Queda menos del mínimo para continuar” | La continuación quedaría < 1,5 ADA                            | Cobrar antes o cancelar.                                      |
+| “No encontré el UTxO de Settings”       | Settings no desplegado o env viejo                            | Correr `settings-init` y actualizar env.                      |
+| Cobro deshabilitado                     | Protocolo pausado                                             | `unpause` desde el CLI.                                       |
+| Streams viejas no aparecen              | Dirección de script anterior                                  | Recrear contra la dirección nueva.                            |
+| El admin no ve el dashboard             | Rol inicial “empresa”                                         | Elegir la solapa **Admin**.                                   |
+| El link de Supabase expira              | Magic link vencido                                            | Pedir uno nuevo.                                              |
+| “Contraseña del vault incorrecta”       | Passphrase distinta                                           | No se puede recuperar; crear otro vault.                      |
+| E2E falla al iniciar el server          | Astro en background                                           | Playwright usa `ASTRO_DEV_BACKGROUND=1`.                      |
+| Cambio de env no impacta                | `PUBLIC_*` inlineadas en build                                | Rebuild/redeploy.                                             |
 
 ## 12. Seguridad operativa
 

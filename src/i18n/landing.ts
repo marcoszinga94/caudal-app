@@ -88,8 +88,7 @@ const en: LandingCopy = {
     body: "The company deposits the full amount once and the money releases automatically. The employee signs in, checks the available balance, and claims whenever they choose. If the contract ends early, they keep what has accrued and the rest returns to the company.",
     primary: "Open the app",
     secondary: "See how it works",
-    finePrint:
-      "Built on cardano-init and ContractsLibrary · 0.75% opening fee · emergency pause",
+    finePrint: "Built on cardano-init and ContractsLibrary · 0.75% opening fee · emergency pause",
   },
   stats: {
     feeLabel: "Opening fee",

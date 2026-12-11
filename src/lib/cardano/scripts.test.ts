@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import {
-  SCRIPT_ADDRESS,
-  SCRIPT_HASH,
-  SETTINGS_POLICY_ID,
-  TREASURY_PKH,
-} from "../../test/fixtures";
+import { SCRIPT_ADDRESS, SCRIPT_HASH, SETTINGS_POLICY_ID, TREASURY_PKH } from "../../test/fixtures";
 import { findValidator, paramsFromEnv, streamNftPolicy, streamScript } from "./scripts";
 
 const params = {

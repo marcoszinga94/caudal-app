@@ -84,8 +84,7 @@
       sprite: sprites[Math.floor(Math.random() * sprites.length)] as HTMLCanvasElement,
     });
 
-    const density = (): number =>
-      Math.round(Math.min(64, Math.max(24, (width * height) / 24000)));
+    const density = (): number => Math.round(Math.min(64, Math.max(24, (width * height) / 24000)));
 
     const draw = (): void => {
       ctx.clearRect(0, 0, width, height);

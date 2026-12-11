@@ -87,9 +87,7 @@ describe("config", () => {
     vi.stubEnv("PUBLIC_NETWORK", "mainnet");
     const mod = await import("./config");
     expect(mod.config.network).toBe("preprod");
-    expect(mod.missingConfig()).toContain(
-      "PUBLIC_MAINNET_ENABLED (mainnet bloqueada por defecto)",
-    );
+    expect(mod.missingConfig()).toContain("PUBLIC_MAINNET_ENABLED (mainnet bloqueada por defecto)");
   });
 
   it("rechaza una red desconocida", async () => {
@@ -123,5 +121,27 @@ describe("config", () => {
     );
     const mod = await import("./config");
     expect(mod.missingConfig()).toContain("PUBLIC_TREASURY_ADDRESS (no es preprod)");
+  });
+
+  it("arma el deployment de Settings desde el env", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_SETTINGS_SEED_TX_HASH", "aa".repeat(32));
+    vi.stubEnv("PUBLIC_SETTINGS_SEED_OUTPUT_INDEX", "2");
+    vi.stubEnv("PUBLIC_SETTINGS_AUTH_KEY_HASH", "bb".repeat(28));
+    vi.stubEnv("PUBLIC_SETTINGS_APPLY_DELAY", "1000");
+    const mod = await import("./config");
+    expect(mod.settingsDeployment()).toEqual({
+      seedUtxo: { txHash: "aa".repeat(32), outputIndex: 2 },
+      authKeyHash: "bb".repeat(28),
+      applyDelay: 1_000,
+    });
+  });
+
+  it("devuelve null si falta el deployment de Settings", async () => {
+    vi.resetModules();
+    vi.stubEnv("PUBLIC_SETTINGS_SEED_TX_HASH", "");
+    vi.stubEnv("PUBLIC_SETTINGS_AUTH_KEY_HASH", "");
+    const mod = await import("./config");
+    expect(mod.settingsDeployment()).toBeNull();
   });
 });

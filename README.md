@@ -35,15 +35,15 @@ off-chain viven en el proyecto principal.
 
 ## Stack
 
-| Capa | Tecnología |
-|---|---|
-| Web | Astro 7 + React 19 + Tailwind CSS 4 |
-| Cardano | Mesh SDK 2 (`@meshsdk/core`, `@meshsdk/core-cst`) |
-| Contrato | Aiken (blueprint CIP-57 embebido) |
-| Provider | Koios público vía proxy mismo-origen; Blockfrost/Demeter requieren proxy server-side |
-| Vault opcional | Supabase Auth + Postgres con RLS; cifrado en el navegador |
-| Tests | Vitest 5 + Testing Library; Playwright 1.66 |
-| Deploy | Vercel (también Netlify o cualquier host estático) |
+| Capa           | Tecnología                                                                           |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Web            | Astro 7 + React 19 + Tailwind CSS 4                                                  |
+| Cardano        | Mesh SDK 2 (`@meshsdk/core`, `@meshsdk/core-cst`)                                    |
+| Contrato       | Aiken (blueprint CIP-57 embebido)                                                    |
+| Provider       | Koios público vía proxy mismo-origen; Blockfrost/Demeter requieren proxy server-side |
+| Vault opcional | Supabase Auth + Postgres con RLS; cifrado en el navegador                            |
+| Tests          | Vitest 5 + Testing Library; Playwright 1.66                                          |
+| Deploy         | Vercel (también Netlify o cualquier host estático)                                   |
 
 ## Quick start
 
@@ -82,36 +82,36 @@ proxy de Koios están en [`docs/operations.md`](docs/operations.md).
 
 Resumen:
 
-| Variable | Obligatoria | Para qué |
-|---|---|---|
-| `PUBLIC_PROVIDER` | No (`koios`) | Solo `koios` en el cliente; otros providers requieren proxy |
-| `PUBLIC_KOIOS_URL` | No (`/api/koios`) | Proxy mismo-origen a Koios |
-| `PUBLIC_SETTINGS_POLICY_ID` | Sí | Policy del NFT de Settings |
-| `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`) | Asset name **legible** del NFT; la app lo pasa a hex |
-| `PUBLIC_SETTINGS_ADDRESS` | Recomendada | Leer el flag de pausa |
-| `PUBLIC_TREASURY_ADDRESS` | Sí | Tesorería que cobra la comisión; parametriza la policy |
-| `PUBLIC_CREATE_FEE_BPS` | No (`75`) | Comisión al abrir, en bps (0–1000); cambia policy ID y dirección |
-| `PUBLIC_ADMIN_ADDRESSES` | No | Direcciones con rol admin, separadas por coma |
-| `PUBLIC_SUPABASE_URL` | No | Vault cifrado de cuentas |
-| `PUBLIC_SUPABASE_ANON_KEY` | No | Clave pública de Supabase |
+| Variable                     | Obligatoria       | Para qué                                                         |
+| ---------------------------- | ----------------- | ---------------------------------------------------------------- |
+| `PUBLIC_PROVIDER`            | No (`koios`)      | Solo `koios` en el cliente; otros providers requieren proxy      |
+| `PUBLIC_KOIOS_URL`           | No (`/api/koios`) | Proxy mismo-origen a Koios                                       |
+| `PUBLIC_SETTINGS_POLICY_ID`  | Sí                | Policy del NFT de Settings                                       |
+| `PUBLIC_SETTINGS_TOKEN_NAME` | No (`settings`)   | Asset name **legible** del NFT; la app lo pasa a hex             |
+| `PUBLIC_SETTINGS_ADDRESS`    | Recomendada       | Leer el flag de pausa                                            |
+| `PUBLIC_TREASURY_ADDRESS`    | Sí                | Tesorería que cobra la comisión; parametriza la policy           |
+| `PUBLIC_CREATE_FEE_BPS`      | No (`75`)         | Comisión al abrir, en bps (0–1000); cambia policy ID y dirección |
+| `PUBLIC_ADMIN_ADDRESSES`     | No                | Direcciones con rol admin, separadas por coma                    |
+| `PUBLIC_SUPABASE_URL`        | No                | Vault cifrado de cuentas                                         |
+| `PUBLIC_SUPABASE_ANON_KEY`   | No                | Clave pública de Supabase                                        |
 
 `PUBLIC_FEE_BPS` quedó **deprecada**: el contrato se deriva con `fee_bps = 0`
 y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 ## Scripts
 
-| Comando | Qué hace |
-|---|---|
-| `npm run dev` | Astro dev en `http://localhost:4321` |
-| `npm run build` | Build estático en `dist/` (embebe el blueprint) |
-| `npm run preview` | Sirve el build local |
-| `npm run typecheck` | `astro check` |
-| `npm run audit` | Auditoría de dependencias con allowlist de advisories Node-only |
-| `npm run test` | Vitest, una pasada |
-| `npm run test:watch` | Vitest en watch |
-| `npm run test:coverage` | Vitest + cobertura V8 |
-| `npm run test:e2e` | Playwright (desktop + mobile) |
-| `npm run test:e2e:ui` | Playwright UI |
+| Comando                    | Qué hace                                                           |
+| -------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`              | Astro dev en `http://localhost:4321`                               |
+| `npm run build`            | Build estático en `dist/` (embebe el blueprint)                    |
+| `npm run preview`          | Sirve el build local                                               |
+| `npm run typecheck`        | `astro check`                                                      |
+| `npm run audit`            | Auditoría de dependencias con allowlist de advisories Node-only    |
+| `npm run test`             | Vitest, una pasada                                                 |
+| `npm run test:watch`       | Vitest en watch                                                    |
+| `npm run test:coverage`    | Vitest + cobertura V8                                              |
+| `npm run test:e2e`         | Playwright (desktop + mobile)                                      |
+| `npm run test:e2e:ui`      | Playwright UI                                                      |
 | `npm run bundle-blueprint` | `blueprint/plutus.json` → `src/lib/cardano/blueprint.generated.ts` |
 
 `predev` y `prebuild` ejecutan `bundle-blueprint` automáticamente.

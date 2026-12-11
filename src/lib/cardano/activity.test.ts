@@ -70,15 +70,15 @@ const provider = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [] })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => [] })),
+  );
   mocks.getProvider.mockReturnValue(provider);
   provider.fetchAddressTxs.mockResolvedValue([tx("tx-create"), tx("tx-claim"), tx("tx-cancel")]);
   provider.fetchUTxOs.mockImplementation(async (hash: string) => {
     if (hash === "tx-create") {
-      return [
-        streamUtxo("aa", 0, 100_000_000),
-        utxo("bb", TREASURY_ADDRESS, undefined, 4_500_000),
-      ];
+      return [streamUtxo("aa", 0, 100_000_000), utxo("bb", TREASURY_ADDRESS, undefined, 4_500_000)];
     }
     if (hash === "tx-claim") {
       return [
@@ -128,9 +128,7 @@ describe("fetchProtocolActivity", () => {
 
   it("completa un cierre con la entrada gastada", async () => {
     provider.fetchAddressTxs.mockResolvedValue([tx("tx-cancel")]);
-    provider.fetchUTxOs.mockResolvedValue([
-      utxo("ee", WORKER_ADDRESS, undefined, 50_000_000),
-    ]);
+    provider.fetchUTxOs.mockResolvedValue([utxo("ee", WORKER_ADDRESS, undefined, 50_000_000)]);
     const datum = scriptDatum(50_000_000);
     const receipt = streamReceipt(makeStream({ withdrawn: 50_000_000 }));
     vi.stubGlobal(
@@ -144,9 +142,7 @@ describe("fetchProtocolActivity", () => {
               {
                 payment_addr: { bech32: SCRIPT_ADDRESS },
                 value: "100000000",
-                asset_list: [
-                  { policy_id: NFT_POLICY_ID, asset_name: receipt, quantity: "1" },
-                ],
+                asset_list: [{ policy_id: NFT_POLICY_ID, asset_name: receipt, quantity: "1" }],
                 inline_datum: { bytes: datum },
               },
             ],
@@ -209,7 +205,9 @@ describe("fetchProtocolActivity", () => {
 
   it("propaga el error de la consulta principal", async () => {
     provider.fetchAddressTxs.mockRejectedValue(new Error("Network Error"));
-    await expect(fetchProtocolActivity(SCRIPT_ADDRESS, NFT_POLICY_ID, 10)).rejects.toThrow("Network Error");
+    await expect(fetchProtocolActivity(SCRIPT_ADDRESS, NFT_POLICY_ID, 10)).rejects.toThrow(
+      "Network Error",
+    );
   });
 });
 

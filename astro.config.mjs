@@ -1,12 +1,11 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig } from "astro/config";
 
-import react from '@astrojs/react';
-import tailwindcss from '@tailwindcss/vite';
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
 
 // Solo dev/preview local. En Vercel el proxy elige el upstream por env.
-const koiosTarget =
-  process.env.KOIOS_TARGET ?? "https://preprod.koios.rest/api/v1";
+const koiosTarget = process.env.KOIOS_TARGET ?? "https://preprod.koios.rest/api/v1";
 
 // https://astro.build/config
 export default defineConfig({
@@ -87,7 +86,7 @@ export default defineConfig({
       global: "globalThis",
       "process.env": "{}",
       "process.browser": "true",
-      "process.version": '"v22.0.0"'
-    }
-  }
+      "process.version": '"v22.0.0"',
+    },
+  },
 });

@@ -110,99 +110,114 @@ export function useCloudVault(locale: Locale = "en") {
         ? "unlocked"
         : "locked";
 
-  const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { error: authError } = await supabase().auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (authError) throw authError;
-      return true;
-    } catch (err) {
-      setError(friendlyError(err, locale));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [locale]);
-
-  const signUp = useCallback(async (email: string, password: string): Promise<SignUpOutcome> => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (password.length < MIN_ACCOUNT_PASSWORD) {
-        throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      try {
+        const { error: authError } = await supabase().auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (authError) throw authError;
+        return true;
+      } catch (err) {
+        setError(friendlyError(err, locale));
+        return false;
+      } finally {
+        setBusy(false);
       }
-      const { data, error: authError } = await supabase().auth.signUp({
-        email: email.trim(),
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/app` },
-      });
-      if (authError) throw authError;
-      return data.session ? "signedIn" : "confirmEmail";
-    } catch (err) {
-      setError(friendlyError(err, locale));
-      return "error";
-    } finally {
-      setBusy(false);
-    }
-  }, [locale]);
+    },
+    [locale],
+  );
 
-  const resetPassword = useCallback(async (email: string): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { error: authError } = await supabase().auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/app`,
-      });
-      if (authError) throw authError;
-      return true;
-    } catch (err) {
-      setError(friendlyError(err, locale));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [locale]);
-
-  const updatePassword = useCallback(async (password: string): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (password.length < MIN_ACCOUNT_PASSWORD) {
-        throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
+  const signUp = useCallback(
+    async (email: string, password: string): Promise<SignUpOutcome> => {
+      setBusy(true);
+      setError(null);
+      try {
+        if (password.length < MIN_ACCOUNT_PASSWORD) {
+          throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
+        }
+        const { data, error: authError } = await supabase().auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/app` },
+        });
+        if (authError) throw authError;
+        return data.session ? "signedIn" : "confirmEmail";
+      } catch (err) {
+        setError(friendlyError(err, locale));
+        return "error";
+      } finally {
+        setBusy(false);
       }
-      const { error: authError } = await supabase().auth.updateUser({ password });
-      if (authError) throw authError;
-      setRecovery(false);
-      return true;
-    } catch (err) {
-      setError(friendlyError(err, locale));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [locale]);
+    },
+    [locale],
+  );
 
-  const sendLink = useCallback(async (email: string): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { error: authError } = await supabase().auth.signInWithOtp({
-        email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/app` },
-      });
-      if (authError) throw authError;
-      return true;
-    } catch (err) {
-      setError(friendlyError(err, locale));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [locale]);
+  const resetPassword = useCallback(
+    async (email: string): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      try {
+        const { error: authError } = await supabase().auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/app`,
+        });
+        if (authError) throw authError;
+        return true;
+      } catch (err) {
+        setError(friendlyError(err, locale));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [locale],
+  );
+
+  const updatePassword = useCallback(
+    async (password: string): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      try {
+        if (password.length < MIN_ACCOUNT_PASSWORD) {
+          throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
+        }
+        const { error: authError } = await supabase().auth.updateUser({ password });
+        if (authError) throw authError;
+        setRecovery(false);
+        return true;
+      } catch (err) {
+        setError(friendlyError(err, locale));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [locale],
+  );
+
+  const sendLink = useCallback(
+    async (email: string): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      try {
+        const { error: authError } = await supabase().auth.signInWithOtp({
+          email: email.trim(),
+          options: { emailRedirectTo: `${window.location.origin}/app` },
+        });
+        if (authError) throw authError;
+        return true;
+      } catch (err) {
+        setError(friendlyError(err, locale));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [locale],
+  );
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
@@ -221,38 +236,41 @@ export function useCloudVault(locale: Locale = "en") {
     setAccounts([]);
   }, [locale]);
 
-  const loadAccounts = useCallback(async (derived: CryptoKey, userId: string): Promise<LocalAccount[]> => {
-    const { data, error: rowsError } = await supabase()
-      .from("vault_accounts")
-      .select("id, label, ciphertext, iv")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true });
-    if (rowsError) throw rowsError;
-    return Promise.all(
-      ((data ?? []) as AccountRow[]).map(async (row) => {
-        const plaintext = await decrypt(derived, row.ciphertext, row.iv);
-        const payload = decodePayload(plaintext, row.label);
+  const loadAccounts = useCallback(
+    async (derived: CryptoKey, userId: string): Promise<LocalAccount[]> => {
+      const { data, error: rowsError } = await supabase()
+        .from("vault_accounts")
+        .select("id, label, ciphertext, iv")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true });
+      if (rowsError) throw rowsError;
+      return Promise.all(
+        ((data ?? []) as AccountRow[]).map(async (row) => {
+          const plaintext = await decrypt(derived, row.ciphertext, row.iv);
+          const payload = decodePayload(plaintext, row.label);
 
-        // Migra los labels legacy que estaban en la columna plana.
-        if (payload.words === plaintext) {
-          try {
-            const { ciphertext, iv } = await encrypt(
-              derived,
-              encodePayload(payload.label, payload.words),
-            );
-            await supabase()
-              .from("vault_accounts")
-              .update({ label: DEFAULT_LABEL, ciphertext, iv })
-              .eq("id", row.id);
-          } catch {
-            // Si falla la migración, la cuenta se sigue leyendo.
+          // Migra los labels legacy que estaban en la columna plana.
+          if (payload.words === plaintext) {
+            try {
+              const { ciphertext, iv } = await encrypt(
+                derived,
+                encodePayload(payload.label, payload.words),
+              );
+              await supabase()
+                .from("vault_accounts")
+                .update({ label: DEFAULT_LABEL, ciphertext, iv })
+                .eq("id", row.id);
+            } catch {
+              // Si falla la migración, la cuenta se sigue leyendo.
+            }
           }
-        }
 
-        return { id: row.id, label: payload.label, words: payload.words };
-      }),
-    );
-  }, [locale]);
+          return { id: row.id, label: payload.label, words: payload.words };
+        }),
+      );
+    },
+    [locale],
+  );
 
   const unlock = useCallback(
     async (passphrase: string): Promise<void> => {
@@ -362,16 +380,22 @@ export function useCloudVault(locale: Locale = "en") {
     [key, locale],
   );
 
-  const remove = useCallback(async (id: string): Promise<void> => {
-    setError(null);
-    try {
-      const { error: deleteError } = await supabase().from("vault_accounts").delete().eq("id", id);
-      if (deleteError) throw deleteError;
-      setAccounts((prev) => prev.filter((account) => account.id !== id));
-    } catch (err) {
-      setError(friendlyError(err, locale));
-    }
-  }, [locale]);
+  const remove = useCallback(
+    async (id: string): Promise<void> => {
+      setError(null);
+      try {
+        const { error: deleteError } = await supabase()
+          .from("vault_accounts")
+          .delete()
+          .eq("id", id);
+        if (deleteError) throw deleteError;
+        setAccounts((prev) => prev.filter((account) => account.id !== id));
+      } catch (err) {
+        setError(friendlyError(err, locale));
+      }
+    },
+    [locale],
+  );
 
   const importLocal = useCallback(
     async (local: LocalAccount[]): Promise<boolean> => {
@@ -430,6 +454,61 @@ export function useCloudVault(locale: Locale = "en") {
     remove,
     importLocal,
   };
+}
+
+// ---------------------------- ALIAS COMPARTIDOS -------------------------------
+// Los alias no son secretos: se guardan en texto plano con RLS por usuario.
+// La app sigue usando localStorage como fallback si no hay sesión o tabla.
+
+export type CloudAliasStatus = "disabled" | "signedOut" | "ready";
+export type CloudAliases = Record<string, string>;
+
+export async function cloudAliasStatus(): Promise<CloudAliasStatus> {
+  if (!isCloudConfigured) return "disabled";
+  try {
+    const { data } = await supabase().auth.getSession();
+    return data.session ? "ready" : "signedOut";
+  } catch {
+    return "signedOut";
+  }
+}
+
+export async function listCloudAliases(): Promise<CloudAliases> {
+  if (!isCloudConfigured) return {};
+  try {
+    const sb = supabase();
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData.session) return {};
+    const { data, error } = await sb.from("aliases").select("pkh,label");
+    if (error) return {};
+    const rows = (data ?? []) as Array<{ pkh?: unknown; label?: unknown }>;
+    return Object.fromEntries(
+      rows.flatMap((row) =>
+        typeof row.pkh === "string" && typeof row.label === "string" ? [[row.pkh, row.label]] : [],
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export async function saveCloudAlias(pkh: string, label: string): Promise<boolean> {
+  if (!isCloudConfigured) return false;
+  try {
+    const sb = supabase();
+    const { data: sessionData } = await sb.auth.getSession();
+    const user = sessionData.session?.user;
+    if (!user) return false;
+    const clean = label.trim();
+    const { error } = clean
+      ? await sb
+          .from("aliases")
+          .upsert({ user_id: user.id, pkh, label: clean }, { onConflict: "user_id,pkh" })
+      : await sb.from("aliases").delete().eq("user_id", user.id).eq("pkh", pkh);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export type CloudVault = ReturnType<typeof useCloudVault>;

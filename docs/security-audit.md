@@ -57,16 +57,16 @@ directa de fondos:
 
 ## 3. Activos y actores
 
-| Activo | Riesgo principal |
-|---|---|
-| Fondos en el script de stream | Gasto no autorizado, doble cobro, continuación inválida. |
-| Wallet del usuario | Firma de una tx maliciosa o phishing. |
-| Seeds de prueba | Robo por XSS/acceso local; reutilización de una seed real. |
-| Vault Supabase | Fuga de ciphertext + passphrase débil. |
-| Comisión del protocolo | Bypass de la comisión de creación. |
-| Dashboard/logs | Datos falsos, empresas suplantadas, comisión inflada. |
-| Disponibilidad | Abuso del proxy, rate limits, DoS. |
-| Repositorio/CI | Supply chain, token de GitHub, build comprometido. |
+| Activo                        | Riesgo principal                                           |
+| ----------------------------- | ---------------------------------------------------------- |
+| Fondos en el script de stream | Gasto no autorizado, doble cobro, continuación inválida.   |
+| Wallet del usuario            | Firma de una tx maliciosa o phishing.                      |
+| Seeds de prueba               | Robo por XSS/acceso local; reutilización de una seed real. |
+| Vault Supabase                | Fuga de ciphertext + passphrase débil.                     |
+| Comisión del protocolo        | Bypass de la comisión de creación.                         |
+| Dashboard/logs                | Datos falsos, empresas suplantadas, comisión inflada.      |
+| Disponibilidad                | Abuso del proxy, rate limits, DoS.                         |
+| Repositorio/CI                | Supply chain, token de GitHub, build comprometido.         |
 
 Actores: empresa, trabajador, admin, usuario anónimo on-chain, atacante con
 acceso al navegador/dispositivo, dependencia comprometida, PR malicioso,
@@ -74,31 +74,31 @@ proveedor comprometido y atacante de red.
 
 ## 4. Escala de severidad
 
-| Nivel | Criterio |
-|---|---|
-| **Crítica** | Pérdida directa de fondos o takeover sin interacción. |
-| **Alta** | Pérdida/bypass significativo, credenciales, supply chain o seed. |
-| **Media** | Defensa en profundidad, privacidad, disponibilidad o datos. |
-| **Baja** | Higiene, errores operativos menores. |
-| **Info** | Sin impacto directo; deuda o confusión. |
+| Nivel       | Criterio                                                         |
+| ----------- | ---------------------------------------------------------------- |
+| **Crítica** | Pérdida directa de fondos o takeover sin interacción.            |
+| **Alta**    | Pérdida/bypass significativo, credenciales, supply chain o seed. |
+| **Media**   | Defensa en profundidad, privacidad, disponibilidad o datos.      |
+| **Baja**    | Higiene, errores operativos menores.                             |
+| **Info**    | Sin impacto directo; deuda o confusión.                          |
 
 ## 5. Hallazgos
 
-| ID | Severidad | Área | Hallazgo |
-|---|---|---|---|
-| S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
-| S-02 | **Alta** | Red | WAF 120/min + burst/envíos en código; allowlist (hecho). |
-| S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (mitigado). |
-| S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
-| S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
-| S-06 | **Media** | Web | CSP con hashes; scripts sin `'unsafe-inline'` (hecho). |
-| S-07 | **Media** | Supabase | PKCE y labels cifrados; legacy se migra al desbloquear. |
-| S-08 | **Media** | Dependencias | 4 low en polyfills; 0 high/moderate (hecho). |
-| S-09 | **Media** | Integridad | Streams y actividad filtradas; cierres con partes (hecho). |
-| S-10 | **Media/Baja** | Inputs | Topes de monto, precisión y fee (hecho). |
-| S-11 | **Baja** | Build | Blueprint validado y parseado en runtime (mitigado). |
-| S-12 | **Baja** | Higiene | Detalle de errores y clipboard sin manejo. |
-| S-13 | **Info** | Config | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada. |
+| ID   | Severidad              | Área         | Hallazgo                                                                    |
+| ---- | ---------------------- | ------------ | --------------------------------------------------------------------------- |
+| S-01 | **Alta** (condicional) | Config       | Claves de Blockfrost/Demeter en el bundle (mitigado).                       |
+| S-02 | **Alta**               | Red          | WAF 120/min + burst/envíos en código; allowlist (hecho).                    |
+| S-03 | **Alta**               | Protocolo    | Creación permissionless: bypass de comisión y sender spoofing (mitigado).   |
+| S-04 | **Alta/Media**         | CI           | Permisos mínimos, checkout sin credenciales y audit gate (hecho).           |
+| S-05 | **Alta/Media**         | Seeds        | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
+| S-06 | **Media**              | Web          | CSP con hashes; scripts sin `'unsafe-inline'` (hecho).                      |
+| S-07 | **Media**              | Supabase     | PKCE y labels cifrados; legacy se migra al desbloquear.                     |
+| S-08 | **Media**              | Dependencias | 4 low en polyfills; 0 high/moderate (hecho).                                |
+| S-09 | **Media**              | Integridad   | Streams y actividad filtradas; cierres con partes (hecho).                  |
+| S-10 | **Media/Baja**         | Inputs       | Topes de monto, precisión y fee (hecho).                                    |
+| S-11 | **Baja**               | Build        | Blueprint validado y parseado en runtime (mitigado).                        |
+| S-12 | **Baja**               | Higiene      | Detalle de errores y clipboard sin manejo.                                  |
+| S-13 | **Info**               | Config       | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada.             |
 
 ## 6. Detalle
 
@@ -464,6 +464,7 @@ conocido directo en este uso.
 por el gate.
 
 **Fix.**
+
 - `overrides` de npm para las dependencias con fix disponible.
 - Gate `npm audit` sin allowlist de highs.
 - Dependabot semanal.
@@ -625,15 +626,15 @@ histórica.
 
 ## 7. Dependencias
 
-| Paquete | Severidad | Alcance | ¿En bundle? | Fix |
-|---|---|---|---|---|
-| `undici` | High | Node/CI | No | Esperar Mesh / evaluar upgrade; allowlist. |
-| `@fastify/busboy` | High | Node/CI | No | Igual. |
-| `@meshsdk/*` | Moderate | Node/browser | Parcial | Evaluar versión 2.x / upstream. |
-| `@connectrpc/connect-node` | Moderate | Node | No | Upstream. |
-| `@utxorpc/sdk` | Moderate | Node | No | Upstream. |
-| `astro` / `svgo` / `css-*` | Moderate | Build | No | Actualizar Astro cuando sea compatible. |
-| `crypto-browserify` / `elliptic` | Low | Browser | Sí | Evaluar reemplazo por WebCrypto. |
+| Paquete                          | Severidad | Alcance      | ¿En bundle? | Fix                                        |
+| -------------------------------- | --------- | ------------ | ----------- | ------------------------------------------ |
+| `undici`                         | High      | Node/CI      | No          | Esperar Mesh / evaluar upgrade; allowlist. |
+| `@fastify/busboy`                | High      | Node/CI      | No          | Igual.                                     |
+| `@meshsdk/*`                     | Moderate  | Node/browser | Parcial     | Evaluar versión 2.x / upstream.            |
+| `@connectrpc/connect-node`       | Moderate  | Node         | No          | Upstream.                                  |
+| `@utxorpc/sdk`                   | Moderate  | Node         | No          | Upstream.                                  |
+| `astro` / `svgo` / `css-*`       | Moderate  | Build        | No          | Actualizar Astro cuando sea compatible.    |
+| `crypto-browserify` / `elliptic` | Low       | Browser      | Sí          | Evaluar reemplazo por WebCrypto.           |
 
 IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
 `GHSA-g9mf-h72j-4rw9` y `GHSA-vrm6-8vpv-qv8q` (`undici`), y

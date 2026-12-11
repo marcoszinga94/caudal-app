@@ -24,17 +24,24 @@ import {
   type CompanySummary,
   type WorkerSummary,
 } from "../lib/app/admin";
-import { claimableLovelace, creationFeeLovelace, formatAda, type ViewStream } from "../lib/app/model";
 import {
-  activityCsv,
-  companiesCsv,
-  csvFilename,
-  downloadCsv,
-  workersCsv,
-} from "../lib/app/csv";
+  claimableLovelace,
+  creationFeeLovelace,
+  formatAda,
+  type ViewStream,
+} from "../lib/app/model";
+import {
+  cloudAliasStatus,
+  listCloudAliases,
+  saveCloudAlias,
+  type CloudAliasStatus,
+} from "../lib/app/cloud";
+import { activityCsv, companiesCsv, csvFilename, downloadCsv, workersCsv } from "../lib/app/csv";
 import { useProtocolActivity } from "../lib/app/useProtocolActivity";
 import { config } from "../lib/cardano/config";
 import type { ProtocolEvent } from "../lib/cardano/activity";
+import type { Session } from "../lib/app/session";
+import ProtocolSettingsPanel from "./ProtocolSettingsPanel";
 import type { Locale } from "../i18n";
 import { useI18n } from "../i18n/context";
 
@@ -79,6 +86,7 @@ export default function AdminDashboard(props: {
   nftPolicyId?: string | null;
   paused: boolean | null;
   onRefresh: () => Promise<void>;
+  session?: Session | null;
 }) {
   const { locale, t } = useI18n();
   const [tab, setTab] = useState<Tab>("companies");
@@ -88,9 +96,29 @@ export default function AdminDashboard(props: {
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<CloudAliasStatus>("disabled");
+  const [sharedAliases, setSharedAliases] = useState(false);
+  const [syncingAliases, setSyncingAliases] = useState(false);
 
   useEffect(() => {
     setAliases(listAliases());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const status = await cloudAliasStatus();
+      if (cancelled) return;
+      setCloudStatus(status);
+      if (status !== "ready") return;
+      const cloud = await listCloudAliases();
+      if (cancelled || Object.keys(cloud).length === 0) return;
+      setAliases((prev) => ({ ...prev, ...cloud }));
+      setSharedAliases(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const now = props.now ?? Date.now();
@@ -119,9 +147,27 @@ export default function AdminDashboard(props: {
   const commitAlias = (): void => {
     if (!editing) return;
     setAliases(saveAlias(editing.pkh, editing.value));
+    if (sharedAliases) {
+      void saveCloudAlias(editing.pkh, editing.value).then((ok) => {
+        if (!ok) setSharedAliases(false);
+      });
+    }
     setEditing(null);
     setNotice(t.admin.aliasSaved);
     window.setTimeout(() => setNotice(null), 2500);
+  };
+
+  const shareAliases = async (): Promise<void> => {
+    if (cloudStatus !== "ready") return;
+    setSyncingAliases(true);
+    try {
+      const results = await Promise.all(
+        Object.entries(aliases).map(([pkh, label]) => saveCloudAlias(pkh, label)),
+      );
+      setSharedAliases(results.every(Boolean));
+    } finally {
+      setSyncingAliases(false);
+    }
   };
 
   const copyScript = async (): Promise<void> => {
@@ -142,9 +188,7 @@ export default function AdminDashboard(props: {
     props.paused === null ? t.admin.unknown : props.paused ? t.admin.paused : t.admin.active;
 
   const exportDisabled =
-    tab === "activity"
-      ? activity.loading || activity.events.length === 0
-      : companies.length === 0;
+    tab === "activity" ? activity.loading || activity.events.length === 0 : companies.length === 0;
 
   const exportCurrent = (): void => {
     if (tab === "companies") {
@@ -172,7 +216,12 @@ export default function AdminDashboard(props: {
           aria-label={t.admin.aliasFor(shortPkh(pkh))}
           autoFocus
         />
-        <button type="button" className={ghostButton} onClick={commitAlias} aria-label={t.admin.aliasSave}>
+        <button
+          type="button"
+          className={ghostButton}
+          onClick={commitAlias}
+          aria-label={t.admin.aliasSave}
+        >
           <CheckIcon size={14} aria-hidden="true" />
         </button>
         <button
@@ -236,12 +285,35 @@ export default function AdminDashboard(props: {
           value={`${formatAda(claimable, locale)} ADA`}
           tone="money"
         />
-        <SummaryCard label={t.admin.claimed} value={`${formatAda(protocol.withdrawn, locale)} ADA`} />
         <SummaryCard
-          label={t.admin.creationFee}
-          value={`${formatAda(commission, locale)} ADA`}
+          label={t.admin.claimed}
+          value={`${formatAda(protocol.withdrawn, locale)} ADA`}
         />
+        <SummaryCard label={t.admin.creationFee} value={`${formatAda(commission, locale)} ADA`} />
       </div>
+
+      {props.session ? (
+        <ProtocolSettingsPanel session={props.session} onRefresh={props.onRefresh} />
+      ) : null}
+
+      {cloudStatus === "ready" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {sharedAliases ? (
+            <span className="rounded-full border border-money/30 bg-money/10 px-3 py-1 text-money">
+              {t.admin.aliasesShared}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className={ghostButton}
+              onClick={() => void shareAliases()}
+              disabled={syncingAliases || Object.keys(aliases).length === 0}
+            >
+              {syncingAliases ? t.admin.aliasesSyncing : t.admin.aliasesShare}
+            </button>
+          )}
+        </div>
+      ) : null}
 
       <div
         role="tablist"
@@ -290,9 +362,7 @@ export default function AdminDashboard(props: {
                   streams={props.streams}
                   aliases={aliases}
                   expanded={expanded === company.pkh}
-                  onToggle={() =>
-                    setExpanded(expanded === company.pkh ? null : company.pkh)
-                  }
+                  onToggle={() => setExpanded(expanded === company.pkh ? null : company.pkh)}
                   aliasControl={aliasControl}
                 />
               ))
@@ -434,11 +504,7 @@ function SummaryCard(props: { label: string; value: string; tone?: "money" | "wa
   );
 }
 
-function TabButton(props: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+function TabButton(props: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -459,9 +525,7 @@ function TabButton(props: {
 }
 
 function EmptyState(props: { children: ReactNode }) {
-  return (
-    <p className="neon-frame rounded-2xl p-6 text-sm text-muted">{props.children}</p>
-  );
+  return <p className="neon-frame rounded-2xl p-6 text-sm text-muted">{props.children}</p>;
 }
 
 function CompanyCard(props: {
@@ -550,9 +614,7 @@ function WorkerTable(props: {
               </td>
               <td className="py-2 pr-3 tabular-nums text-muted">{worker.streams}</td>
               <td className="py-2 pr-3 tabular-nums text-muted">{worker.active}</td>
-              <td className="py-2 pr-3 tabular-nums text-ink">
-                {formatAda(worker.total, locale)}
-              </td>
+              <td className="py-2 pr-3 tabular-nums text-ink">{formatAda(worker.total, locale)}</td>
               <td className="py-2 pr-3 tabular-nums text-ink">
                 {formatAda(worker.withdrawn, locale)}
               </td>
@@ -619,9 +681,7 @@ function ActivityTable(props: { events: ProtocolEvent[]; aliases: Aliases }) {
                   {event.action === "cancel" ? "—" : `${formatAda(event.withdrawn, locale)} ADA`}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-ink">
-                  {event.action === "cancel"
-                    ? "—"
-                    : `${formatAda(event.remaining, locale)} ADA`}
+                  {event.action === "cancel" ? "—" : `${formatAda(event.remaining, locale)} ADA`}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-muted">
                   {event.fee > 0 ? `${formatAda(event.fee, locale)} ADA` : "—"}

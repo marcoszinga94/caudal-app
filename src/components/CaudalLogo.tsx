@@ -36,13 +36,7 @@ export default function CaudalLogo({
       focusable="false"
     >
       {title ? <title>{title}</title> : null}
-      <path
-        d={RING_PATH}
-        fill="none"
-        stroke={ring}
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
+      <path d={RING_PATH} fill="none" stroke={ring} strokeWidth="3.2" strokeLinecap="round" />
       <circle cx="16" cy="16" r="3.1" fill={core} />
     </svg>
   );

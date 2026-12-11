@@ -2,12 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 
 import { config, isChainReady, missingConfig } from "../cardano/config";
-import {
-  accruedAt,
-  clearProviderCache,
-  fetchPaused,
-  fetchStreams,
-} from "../cardano/chain";
+import { accruedAt, clearProviderCache, fetchPaused, fetchStreams } from "../cardano/chain";
 import { streamScript } from "../cardano/scripts";
 import { cancelStreamTx, claimStreamTx, createStreamTx } from "../cardano/tx";
 import {
@@ -37,7 +32,11 @@ export type StreamStore = {
   nftPolicyId: string | null;
   missing: string[];
   refresh: () => Promise<void>;
-  create: (input: { recipientAddress: string; totalLovelace: number; days: number }) => Promise<void>;
+  create: (input: {
+    recipientAddress: string;
+    totalLovelace: number;
+    days: number;
+  }) => Promise<void>;
   claim: (stream: ViewStream) => Promise<void>;
   cancel: (stream: ViewStream) => Promise<void>;
 };
@@ -81,10 +80,7 @@ function describeError(error: unknown, depth = 0): string {
 // la cadena para no reportar como fallo algo que sí se envió.
 const AMBIGUOUS_DELIVERY = "the ledger refused the transaction";
 
-export function useStreams(
-  session: Session | null,
-  locale: Locale = "en",
-): StreamStore {
+export function useStreams(session: Session | null, locale: Locale = "en"): StreamStore {
   const copy = appCopy[locale];
   const [streams, setStreams] = useState<ViewStream[]>([]);
   const [loading, setLoading] = useState(false);
@@ -171,10 +167,7 @@ export function useStreams(
     if (session && isChainReady()) void refresh();
   }, [session, refresh]);
 
-  const snapshotIds = useCallback(
-    () => new Set(streams.map((stream) => stream.id)),
-    [streams],
-  );
+  const snapshotIds = useCallback(() => new Set(streams.map((stream) => stream.id)), [streams]);
 
   const didLand = useCallback(
     async (before: Set<string>): Promise<boolean> => {
@@ -367,7 +360,8 @@ export const streamTotals = (streams: ViewStream[], now: number) => {
     active: active.length,
     available: active.reduce(
       (sum, stream) =>
-        sum + Math.max(accruedAt(stream.total, stream.start, stream.end, now) - stream.withdrawn, 0),
+        sum +
+        Math.max(accruedAt(stream.total, stream.start, stream.end, now) - stream.withdrawn, 0),
       0,
     ),
     fee: streams.reduce(

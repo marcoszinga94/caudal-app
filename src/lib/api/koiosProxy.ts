@@ -51,11 +51,7 @@ export type KoiosProxyOptions = {
   now?: () => number;
 };
 
-const json = (
-  status: number,
-  body: unknown,
-  headers: Record<string, string> = {},
-): Response =>
+const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -117,10 +113,7 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
     const minute = minuteLimiter.check(key, timestamp);
     const burst = burstLimiter.check(key, timestamp);
     // `submittx` es la única escritura: un límite más bajo evita spam de txs.
-    const submit =
-      endpoint === "submittx"
-        ? submitLimiter.check(`submit:${key}`, timestamp)
-        : null;
+    const submit = endpoint === "submittx" ? submitLimiter.check(`submit:${key}`, timestamp) : null;
 
     if (minuteLimiter.size > 10_000) minuteLimiter.prune(timestamp);
     if (burstLimiter.size > 10_000) burstLimiter.prune(timestamp);
@@ -179,15 +172,12 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
         maxDelayMs: 1_000,
       });
       const cacheControl =
-        request.method === "GET"
-          ? (CACHE_POLICIES[endpoint] ?? "no-store")
-          : "no-store";
+        request.method === "GET" ? (CACHE_POLICIES[endpoint] ?? "no-store") : "no-store";
       return new Response(await upstream.arrayBuffer(), {
         status: upstream.status,
         headers: {
           ...limitHeaders,
-          "content-type":
-            upstream.headers.get("content-type") ?? "application/octet-stream",
+          "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
           "cache-control": cacheControl,
         },
       });

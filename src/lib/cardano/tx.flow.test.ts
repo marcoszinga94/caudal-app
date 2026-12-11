@@ -67,7 +67,9 @@ const provider = () => ({
 });
 
 const addressOf = (out: unknown): string => {
-  const address = (out as { address: () => { toBech32?: () => string; to_bech32?: () => string } }).address();
+  const address = (
+    out as { address: () => { toBech32?: () => string; to_bech32?: () => string } }
+  ).address();
   return address.toBech32?.() ?? address.to_bech32?.() ?? String(address);
 };
 
@@ -93,9 +95,7 @@ describe("createStreamTx", () => {
       days: 30,
     });
 
-    const addresses = (deserializeTx(built.partialTx).body().outputs() as unknown[]).map(
-      addressOf,
-    );
+    const addresses = (deserializeTx(built.partialTx).body().outputs() as unknown[]).map(addressOf);
     expect(addresses).toContain(SCRIPT_ADDRESS);
     expect(addresses).toContain(TREASURY_ADDRESS);
   }, 30_000);

@@ -16,12 +16,8 @@ const ok = (body = "[]") =>
 
 describe("proxy de Koios", () => {
   it("elige el upstream según la red", () => {
-    expect(koiosBaseUrlForNetwork("preprod")).toBe(
-      "https://preprod.koios.rest/api/v1",
-    );
-    expect(koiosBaseUrlForNetwork("mainnet")).toBe(
-      "https://api.koios.rest/api/v1",
-    );
+    expect(koiosBaseUrlForNetwork("preprod")).toBe("https://preprod.koios.rest/api/v1");
+    expect(koiosBaseUrlForNetwork("mainnet")).toBe("https://api.koios.rest/api/v1");
   });
 
   it("reenvía GET con query y descarta el catch-all de Vercel", async () => {
@@ -53,8 +49,8 @@ describe("proxy de Koios", () => {
   });
 
   it("reenvía POST con content-type y cuerpo binario", async () => {
-    const fetchImpl = vi.fn(
-      async (_input: RequestInfo | URL, _init?: RequestInit) => ok("submitted"),
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      ok("submitted"),
     );
     const handlers = createKoiosHandlers({ fetchImpl });
     const body = new Uint8Array([0x84, 0xa1, 0x01, 0x02]);
@@ -70,9 +66,7 @@ describe("proxy de Koios", () => {
     expect(response.status).toBe(200);
     const [, init] = fetchImpl.mock.calls[0];
     expect(init?.method).toBe("POST");
-    expect((init?.headers as Record<string, string>)["content-type"]).toBe(
-      "application/cbor",
-    );
+    expect((init?.headers as Record<string, string>)["content-type"]).toBe("application/cbor");
     expect(new Uint8Array(init?.body as ArrayBuffer)).toEqual(body);
   });
 
@@ -149,9 +143,7 @@ describe("proxy de Koios", () => {
   });
 
   it("no reintenta submittx aunque Koios devuelva 503", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
-      async () => new Response("down", { status: 503 }),
-    );
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("down", { status: 503 }));
     const handlers = createKoiosHandlers({ fetchImpl });
 
     const response = await handlers.POST(

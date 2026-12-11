@@ -12,8 +12,7 @@ export function localeFromPath(pathname: string): Locale {
 /** Agrega o quita el prefijo `/es` de una ruta interna. */
 export function localizePath(path: string, locale: Locale): string {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  const withoutPrefix =
-    normalized === "/es" ? "/" : normalized.replace(/^\/es(?=\/|$)/, "") || "/";
+  const withoutPrefix = normalized === "/es" ? "/" : normalized.replace(/^\/es(?=\/|$)/, "") || "/";
 
   if (locale === "en") return withoutPrefix;
   return withoutPrefix === "/" ? "/es" : `/es${withoutPrefix}`;

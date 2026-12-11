@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapWithConcurrency } from "./concurrency";
 
-const wait = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("mapWithConcurrency", () => {
   it("preserva el orden de los resultados", async () => {

@@ -146,13 +146,7 @@ it("deriva el mismo recibo que el contrato", () => {
 });
 
 describe("claimStreamParts", () => {
-  const parts = claimStreamParts(
-    makeStream(),
-    SCRIPT,
-    SETTINGS_UTXO,
-    WORKER_ADDRESS,
-    FIXED_NOW,
-  );
+  const parts = claimStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
   const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
   const byKind = (kind: string) => parts.find((part) => part.kind === kind) as any;
 
@@ -198,9 +192,9 @@ describe("claimStreamParts", () => {
       start: FIXED_NOW - 3_600_000,
       end: FIXED_NOW + 99 * 3_600_000,
     });
-    expect(() =>
-      claimStreamParts(tiny, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW),
-    ).toThrow("payoutNotEnough");
+    expect(() => claimStreamParts(tiny, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW)).toThrow(
+      "payoutNotEnough",
+    );
   });
 
   it("rechaza cobrar si la continuación queda por debajo del mínimo", () => {
@@ -216,13 +210,7 @@ describe("claimStreamParts", () => {
 });
 
 describe("cancelStreamParts", () => {
-  const parts = cancelStreamParts(
-    makeStream(),
-    SCRIPT,
-    SETTINGS_UTXO,
-    WORKER_ADDRESS,
-    FIXED_NOW,
-  );
+  const parts = cancelStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
   const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
 
   it("declara a la empresa como required signer", () => {
@@ -255,13 +243,7 @@ describe("tx build (sin red)", () => {
   const payer = { changeAddress: WORKER_ADDRESS, utxos: payerUtxos() };
 
   it("construye el cobro con los outputs y el datum esperados", async () => {
-    const parts = claimStreamParts(
-      makeStream(),
-      SCRIPT,
-      SETTINGS_UTXO,
-      WORKER_ADDRESS,
-      FIXED_NOW,
-    );
+    const parts = claimStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
     const built = await new TxBuilder({
       network: "preprod",
       provider,
@@ -278,13 +260,7 @@ describe("tx build (sin red)", () => {
   }, 30_000);
 
   it("construye la cancelación sin output al script", async () => {
-    const parts = cancelStreamParts(
-      makeStream(),
-      SCRIPT,
-      SETTINGS_UTXO,
-      WORKER_ADDRESS,
-      FIXED_NOW,
-    );
+    const parts = cancelStreamParts(makeStream(), SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW);
     const built = await new TxBuilder({
       network: "preprod",
       provider,
@@ -296,4 +272,3 @@ describe("tx build (sin red)", () => {
     expect(outputs.some((out) => addressOf(out) === SCRIPT_ADDRESS)).toBe(false);
   }, 30_000);
 });
-

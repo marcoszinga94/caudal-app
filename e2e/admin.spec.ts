@@ -27,9 +27,7 @@ const streamOutput = {
   tx_index: 0,
   payment_addr: { bech32: "addr_test1wz3xk76qtq8tp964sdzqkz49u0p8kq3qtq69a96lvljz05sprjvl3" },
   value: "600000000",
-  asset_list: [
-    { policy_id: NFT_POLICY_ID, asset_name: STREAM_RECEIPT, quantity: "1" },
-  ],
+  asset_list: [{ policy_id: NFT_POLICY_ID, asset_name: STREAM_RECEIPT, quantity: "1" }],
   datum_hash: null,
   inline_datum: { bytes: STREAM_DATUM },
   reference_script: null,
@@ -129,7 +127,9 @@ test("el admin puede ponerle un alias a una empresa", async ({ page }) => {
 
   await expect(page.getByText("Acme")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Alias guardado en este navegador.");
-  await expect(page.getByText("e10a23591a95bee3ea700239e23d9e8a1280ed46da9b81b78ed1f045")).toBeVisible();
+  await expect(
+    page.getByText("e10a23591a95bee3ea700239e23d9e8a1280ed46da9b81b78ed1f045"),
+  ).toBeVisible();
 });
 
 test("sin streams el panel muestra el estado vacío", async ({ page }) => {
