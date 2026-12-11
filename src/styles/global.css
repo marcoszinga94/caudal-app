@@ -576,35 +576,19 @@ body::after {
 }
 
 .hero-copy {
-  transform: translate3d(0, calc(var(--hero-progress, 0) * -80px), 0);
-  opacity: calc(1 - var(--hero-progress, 0) * 0.62);
+  transform: translate3d(0, calc(var(--hero-progress, 0) * -30px), 0);
+  opacity: calc(1 - var(--hero-progress, 0) * 0.35);
 }
 
 .hero-card {
-  --lift: calc(var(--hero-progress, 0) * 34px);
+  --lift: calc(var(--hero-progress, 0) * 26px);
   transform:
     perspective(1200px)
-    translate3d(0, calc(var(--hero-progress, 0) * -34px), 0)
-    rotateX(calc(var(--hero-progress, 0) * -3deg))
-    rotateY(calc(var(--hero-progress, 0) * 5deg))
-    scale(calc(1 + var(--hero-progress, 0) * 0.05));
+    translate3d(0, calc(var(--hero-progress, 0) * 80px), 0)
+    rotateX(calc(var(--hero-progress, 0) * -2deg))
+    rotateY(calc(var(--hero-progress, 0) * 3deg))
+    scale(calc(1 + var(--hero-progress, 0) * 0.04));
   transform-style: preserve-3d;
-}
-
-@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  html.has-js .hero-stage {
-    height: 175vh;
-  }
-
-  html.has-js .hero-stage-inner {
-    position: sticky;
-    top: 0;
-    display: flex;
-    min-height: 100vh;
-    align-items: center;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
 }
 
 /* Entrada coreografiada del hero. */

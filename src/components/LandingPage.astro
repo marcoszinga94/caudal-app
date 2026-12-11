@@ -240,21 +240,12 @@ const words = copy.tagline.split(" ");
   const stage = document.querySelector<HTMLElement>("[data-hero-stage]");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const cinematicQuery = window.matchMedia(
-    "(min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)",
+    "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
   );
 
   if (progress || stage) {
     let frame = 0;
-    let stageTop = 0;
-    let stageSpan = 1;
     let lastCinematic = -1;
-
-    const measure = (): void => {
-      if (!stage) return;
-      const rect = stage.getBoundingClientRect();
-      stageTop = rect.top + window.scrollY;
-      stageSpan = Math.max(1, rect.height - window.innerHeight);
-    };
 
     const update = (): void => {
       frame = 0;
@@ -265,7 +256,9 @@ const words = copy.tagline.split(" ");
 
       let cinematic = 0;
       if (stage && cinematicQuery.matches) {
-        cinematic = Math.min(1, Math.max(0, (scrollY - stageTop) / stageSpan));
+        // Se completa en los primeros ~240 px, con la card todavía en pantalla.
+        const distance = Math.min(190, Math.max(160, window.innerHeight * 0.19));
+        cinematic = Math.min(1, Math.max(0, scrollY / distance));
       }
       stage?.style.setProperty("--hero-progress", cinematic.toFixed(4));
 
@@ -279,18 +272,11 @@ const words = copy.tagline.split(" ");
       if (!frame) frame = window.requestAnimationFrame(update);
     };
 
-    const remeasure = (): void => {
-      measure();
-      schedule();
-    };
-
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", remeasure);
-    cinematicQuery.addEventListener("change", remeasure);
-    reduceMotion.addEventListener("change", remeasure);
-    document.fonts?.ready.then(remeasure).catch(() => {});
+    window.addEventListener("resize", schedule);
+    cinematicQuery.addEventListener("change", schedule);
+    reduceMotion.addEventListener("change", schedule);
 
-    measure();
     update();
   }
 

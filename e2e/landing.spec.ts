@@ -121,7 +121,7 @@ test.describe("landing", () => {
       .not.toBe(before);
   });
 
-  test("el hero se fija y el stream se completa al scrollear", async ({ page }) => {
+  test("el monto sube al scrollear sin frenar la página", async ({ page }) => {
     await page.goto("/");
 
     if ((page.viewportSize()?.width ?? 0) < 1024) {
@@ -137,8 +137,8 @@ test.describe("landing", () => {
       document.documentElement.style.scrollBehavior = "auto";
       const target = document.querySelector<HTMLElement>("[data-hero-stage]");
       if (!target) return;
-      const top = target.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + target.offsetHeight - window.innerHeight + 4);
+      const distance = Math.min(190, Math.max(160, window.innerHeight * 0.19));
+      window.scrollTo(0, distance + 4);
     });
 
     await expect
