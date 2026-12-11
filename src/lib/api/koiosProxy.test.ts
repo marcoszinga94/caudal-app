@@ -15,14 +15,21 @@ const ok = (body = "[]") =>
   });
 
 describe("proxy de Koios", () => {
-  it("reenvía GET con query y devuelve el cuerpo del upstream", async () => {
-    const fetchImpl = vi.fn(async () => ok('[{"tip":1}]'));
+  it("reenvía GET con query y descarta el catch-all de Vercel", async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      ok('[{"tip":1}]'),
+    );
     const handlers = createKoiosHandlers({
       baseUrl: "https://koios.test/api/v1/",
       fetchImpl,
     });
+    const url = new URL("https://caudal.test/api/koios/tip");
+    url.searchParams.set("...path", "tip");
+    url.searchParams.set("limit", "2");
 
-    const response = await handlers.GET(request("tip?limit=2"));
+    const response = await handlers.GET(
+      new Request(url, { headers: { "x-forwarded-for": "203.0.113.7" } }),
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([{ tip: 1 }]);

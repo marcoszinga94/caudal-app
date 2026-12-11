@@ -101,6 +101,9 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
 
     const url = new URL(`${baseUrl}/${endpoint}`);
     new URL(request.url).searchParams.forEach((value, key) => {
+      // Vercel agrega el catch-all de la ruta como query (`...path=tip`); no es
+      // parte de la API de Koios y PostgREST lo interpreta como tree path.
+      if (key.startsWith("...")) return;
       url.searchParams.append(key, value);
     });
 
@@ -126,7 +129,6 @@ export function createKoiosHandlers(options: KoiosProxyOptions = {}) {
         status: upstream.status,
         headers: {
           ...limitHeaders,
-          "x-koios-upstream": url.toString(),
           "content-type":
             upstream.headers.get("content-type") ?? "application/octet-stream",
           "cache-control": "no-store",
