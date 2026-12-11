@@ -374,6 +374,7 @@ const en: DocsCopy = {
           items: [
             "Demo and MVP on Cardano Preprod; mainnet is not active.",
             "This build includes the audit fixes: the pause stops new streams only, ClaimFinal closes without the company and receipt NFTs are unique.",
+            "The security review in the repository is internal and static; it is not an external audit.",
             "Shared aliases require running the Supabase migration; the button hides itself when the table is not available.",
             "Aliases are local to each browser and are not synced between admins.",
             "CSV exports are generated in the browser from the loaded state.",
@@ -858,6 +859,7 @@ const es: DocsCopy = {
           items: [
             "Demo y MVP sobre Cardano Preprod; mainnet no está activo.",
             "Esta versión incluye los fixes de la auditoría: la pausa solo frena aperturas, ClaimFinal cierra sin depender de la empresa y los NFT de recibo son únicos.",
+            "La revisión de seguridad del repositorio es interna y estática; no es una auditoría externa formal.",
             "Los alias compartidos requieren correr la migración de Supabase; el botón se oculta si la tabla no está disponible.",
             "Los alias son locales a cada navegador y no se sincronizan entre admins.",
             "Los CSV se generan en el navegador a partir del estado cargado.",
