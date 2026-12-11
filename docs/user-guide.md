@@ -107,15 +107,15 @@ Notas:
 
 ## 6. Admin: panel y dashboard
 
-### 6.1 Panel del protocolo
+### 6.1 Vista exclusiva
 
-Muestra:
+Cuando la wallet es admin, la app muestra **solo** el dashboard: no aparecen el
+formulario de empresa, las tarjetas de stream ni los paneles de otros roles.
 
-- **Dirección del script** (con botón para copiar).
-- **Comisión**: 0,75 % al abrir.
-- **Tesorería**.
-- **Pausa**: `activo`, `pausado` o `desconocida`.
-- **Actualizar** para releer la cadena.
+El resumen superior trae ocho tarjetas: empresas, trabajadores, streams activas,
+pausa, bloqueado, a cobrar ahora, cobrado y comisión de creación. Debajo, una
+fila fija con la comisión al abrir, la tesorería y la dirección del script con
+botón para copiar. **Actualizar** relee la cadena.
 
 La pausa se cambia desde el CLI del proyecto principal, no desde la app:
 
@@ -124,9 +124,9 @@ just -f off-chain/Justfile pause
 just -f off-chain/Justfile unpause
 ```
 
-### 6.2 Dashboard
+### 6.2 Solapas
 
-Debajo del panel principal aparecen tres solapas:
+El dashboard tiene tres solapas:
 
 **Empresas**
 

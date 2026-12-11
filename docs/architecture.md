@@ -208,6 +208,11 @@ La última siempre es válida, aunque no tenga stake key.
 
 ### 5.9 Dashboard admin
 
+- Para el rol admin es la única vista: no se renderizan los paneles de empresa
+  ni de trabajador, ni las tarjetas de stream.
+- **Resumen:** ocho tarjetas con empresas, trabajadores, streams activas, pausa,
+  bloqueado, a cobrar, cobrado y comisión de creación.
+- **Protocolo:** comisión al abrir, tesorería y dirección del script con copia.
 - **Empresas:** agrupa las streams visibles por `sender`; cuenta streams,
   activas, trabajadores, total, cobrado y rango de fechas.
 - **Trabajadores por empresa:** agrupa por `recipient` dentro de cada empresa.
