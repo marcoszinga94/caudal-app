@@ -1,0 +1,43 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  locale="en"
+  title="Caudal · Page not found"
+  description="The page you are looking for does not exist or has moved."
+  noindex
+>
+  <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-6 py-16">
+    <p class="text-sm font-semibold tracking-widest text-neon">404</p>
+    <h1 class="mt-2 text-4xl font-semibold tracking-tight text-ink text-balance">Page not found</h1>
+    <p class="mt-4 max-w-xl text-base text-muted text-pretty">
+      The page you are looking for does not exist or has moved. Check the address or go back to the
+      app.
+    </p>
+    <p class="mt-2 max-w-xl text-sm text-muted text-pretty" lang="es">
+      La página que buscás no existe o se movió. Revisá la dirección o volvé a la app.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a
+        href="/"
+        class="btn-neon inline-flex min-h-11 items-center justify-center rounded-xl bg-money px-4 py-2 text-sm font-semibold text-void transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        Back home
+      </a>
+      <a
+        href="/app"
+        class="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        Open the app
+      </a>
+      <a
+        href="/es/"
+        class="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-muted underline decoration-line underline-offset-4 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        lang="es"
+      >
+        Ir al inicio en español
+      </a>
+    </div>
+  </main>
+</Layout>

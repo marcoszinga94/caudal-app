@@ -45,9 +45,10 @@ Si el proyecto tiene Supabase configurado:
 3. **Link de email** sigue disponible: te llega un mail y abrís el link en el
    mismo dispositivo.
 4. Si olvidaste la contraseña (o tu cuenta se creó con magic link y nunca tuvo
-   una), usá **“¿Olvidaste tu contraseña?”**: te llega un link para definir una
-   nueva. Si ya tenés la sesión abierta, **“Definir contraseña”** la cambia sin
-   mandar ningún mail.
+   una), usá **“¿Olvidaste tu contraseña?”** en `/app`: te lleva a
+   `/forgot-password` y te envía un link que abre `/reset-password` para definir
+   una nueva. Si ya tenés la sesión abierta, **“Definir contraseña”** abre
+   `/change-password` y la cambia sin mandar ningún mail.
 5. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
    después se pide para desbloquearlo. Es distinta de la contraseña de la
    cuenta.

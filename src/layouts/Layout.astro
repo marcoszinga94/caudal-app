@@ -9,9 +9,10 @@ interface Props {
   title: string;
   description: string;
   locale: Locale;
+  noindex?: boolean;
 }
 
-const { title, description, locale } = Astro.props;
+const { title, description, locale, noindex = false } = Astro.props;
 const copy = commonCopy[locale];
 
 const pathname = Astro.url.pathname;
@@ -42,6 +43,7 @@ const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
     <meta property="og:locale" content={ogLocale} />
     <meta property="og:locale:alternate" content={ogLocaleAlternate} />
     <meta name="theme-color" content="#000000" />
+    {noindex ? <meta name="robots" content="noindex" /> : null}
     <script is:inline src="/has-js.js"></script>
     <script is:inline src="/pwa.js"></script>
   </head>

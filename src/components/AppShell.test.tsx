@@ -239,22 +239,17 @@ describe("AppShell", () => {
     expect(submit).toBeEnabled();
   });
 
-  it("define la contraseña de la cuenta con la sesión activa", async () => {
-    const user = userEvent.setup();
+  it("enlaza a la página para definir la contraseña", () => {
     mocks.cloud.configured = true;
     mocks.cloud.status = "locked";
     mocks.cloud.email = "vos@ejemplo.com";
-    mocks.cloud.updatePassword.mockResolvedValue(true);
 
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "Definir contraseña" }));
-    await user.type(screen.getByLabelText("Nueva contraseña"), "clave-2026");
-    await user.type(screen.getByLabelText("Repita la contraseña"), "clave-2026");
-    await user.click(screen.getByRole("button", { name: "Guardar contraseña" }));
-
-    await waitFor(() => expect(mocks.cloud.updatePassword).toHaveBeenCalledWith("clave-2026"));
-    expect(await screen.findByText(/Contraseña actualizada/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Definir contraseña" })).toHaveAttribute(
+      "href",
+      "/es/change-password",
+    );
   });
 
   it("permite mostrar y ocultar la contraseña", async () => {

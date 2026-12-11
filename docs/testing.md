@@ -152,6 +152,7 @@ npm run test:e2e
 - Playwright usa Chromium; el proyecto mobile es Pixel 7 (Chromium), no WebKit.
 - `e2e/pwa.spec.ts` verifica manifest, icono 192 y registro del service worker.
 - `e2e/a11y.spec.ts` corre axe A/AA en landing/app (desktop y mobile) y falla ante critical/serious.
+- `e2e/auth-pages.spec.ts` verifica forgot/reset/change y las páginas 404 en/en-es.
 
 ## 7. Cobertura actual
 

@@ -120,6 +120,17 @@ local, el proxy de Vite usa `KOIOS_TARGET` (default preprod):
 KOIOS_TARGET=https://api.koios.rest/api/v1 npm run dev
 ```
 
+## Páginas de autenticación
+
+- `/forgot-password` (y `/es/forgot-password`): pide el email y envía el link de
+  recuperación.
+- `/reset-password` (y `/es/reset-password`): destino del link de Supabase;
+  permite definir la contraseña nueva.
+- `/change-password` (y `/es/change-password`): cambio de contraseña con sesión
+  iniciada.
+- `404.astro` y `es/404.astro`: páginas de error con navegación de vuelta.
+- Las páginas de auth llevan `noindex` y no se cachean en el service worker.
+
 ## PWA y exportación
 
 - `public/manifest.webmanifest` + iconos 192/512/maskable: app instalable.
@@ -197,9 +208,12 @@ compartido o el WAF del hosting.
 2. Ejecutar [`supabase/schema.sql`](../supabase/schema.sql) en el SQL Editor.
 3. En Authentication → URL Configuration, agregar **solo** orígenes exactos:
    - Site URL: `https://<tu-app>`
-   - Redirect URLs: `https://<tu-app>/app` y `http://localhost:4321/app`
+   - Redirect URLs: `https://<tu-app>/app`, `https://<tu-app>/reset-password`,
+     `https://<tu-app>/es/reset-password`, `http://localhost:4321/app` y
+     `http://localhost:4321/reset-password`.
    - Evitar wildcards de preview. El cliente usa PKCE; el link debe abrirse en
-     el mismo navegador.
+     el mismo navegador. Las páginas `/forgot-password` y `/change-password`
+     usan la sesión de Supabase, no necesitan redirect propio.
 4. Copiar Project URL y anon public key.
 5. Cargar `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` y redeployar.
 

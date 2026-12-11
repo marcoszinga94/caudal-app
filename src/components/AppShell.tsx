@@ -522,7 +522,6 @@ function Login(props: {
   const [authMode, setAuthMode] = useState<"signIn" | "signUp" | "link" | "reset">("signIn");
   const [notice, setNotice] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
-  const [changingPassword, setChangingPassword] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
 
@@ -639,7 +638,6 @@ function Login(props: {
       if (!ok) return;
       setPassword("");
       setConfirmPassword("");
-      setChangingPassword(false);
       setNotice(t.login.passwordUpdated);
     });
   };
@@ -647,13 +645,6 @@ function Login(props: {
   const submitPassword: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
     savePassword();
-  };
-
-  const cancelPassword = (): void => {
-    setChangingPassword(false);
-    setPassword("");
-    setConfirmPassword("");
-    setRecoveryError(null);
   };
 
   const passwordFields = () => (
@@ -678,26 +669,6 @@ function Login(props: {
         </p>
       ) : null}
     </>
-  );
-
-  const passwordForm = () => (
-    <form
-      onSubmit={submitPassword}
-      className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
-    >
-      <p className="text-sm font-semibold text-ink">{t.login.passwordFormTitle}</p>
-      {passwordFields()}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
-          <LockOpenIcon size={16} aria-hidden="true" />
-          {props.cloud.busy ? t.login.saving : t.login.savePassword}
-        </button>
-        <button type="button" className={ghostButton} onClick={cancelPassword}>
-          {t.login.cancel}
-        </button>
-      </div>
-      <p className="text-xs text-faint text-pretty">{t.login.passwordFormHint}</p>
-    </form>
   );
 
   const submitUnlock: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
@@ -1043,13 +1014,12 @@ function Login(props: {
                       : t.login.signUpHint(MIN_ACCOUNT_PASSWORD)}
                   </p>
                   {authMode === "signIn" ? (
-                    <button
-                      type="button"
+                    <a
+                      href={localizePath("/forgot-password", locale)}
                       className="text-xs text-faint underline underline-offset-4 hover:text-ink"
-                      onClick={() => switchAuth("reset")}
                     >
                       {t.login.forgotPassword}
-                    </button>
+                    </a>
                   ) : null}
                 </form>
               )}
@@ -1087,21 +1057,15 @@ function Login(props: {
                     <LockOpenIcon size={16} aria-hidden="true" />
                     {props.cloud.busy ? t.login.unlocking : t.login.unlock}
                   </button>
-                  <button
-                    type="button"
-                    className={ghostButton}
-                    onClick={() => setChangingPassword(true)}
-                    disabled={props.cloud.busy}
-                  >
+                  <a href={localizePath("/change-password", locale)} className={ghostButton}>
                     {t.login.definePassword}
-                  </button>
+                  </a>
                   <button type="button" className={ghostButton} onClick={signOut}>
                     {t.login.exit}
                   </button>
                 </div>
                 <p className="text-xs text-faint text-pretty">{t.login.vaultFirstTime}</p>
               </form>
-              {changingPassword ? passwordForm() : null}
             </>
           ) : (
             <div className="mt-4">
@@ -1171,19 +1135,13 @@ function Login(props: {
                     {t.login.importLocal(props.accounts.length)}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className={ghostButton}
-                  onClick={() => setChangingPassword(true)}
-                  disabled={props.cloud.busy}
-                >
+                <a href={localizePath("/change-password", locale)} className={ghostButton}>
                   {t.login.definePassword}
-                </button>
+                </a>
                 <button type="button" className={ghostButton} onClick={signOut}>
                   {t.login.exit}
                 </button>
               </div>
-              {changingPassword ? passwordForm() : null}
             </div>
           )}
 

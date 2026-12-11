@@ -2,7 +2,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { friendlyError, UserFacingError } from "./errors";
-import type { Locale } from "../../i18n";
+import { localizePath, type Locale } from "../../i18n";
 import type { LocalAccount } from "./session";
 import { decrypt, deriveKey, encrypt, newSalt, VAULT_CHECK } from "./vault-crypto";
 
@@ -162,7 +162,7 @@ export function useCloudVault(locale: Locale = "en") {
       setError(null);
       try {
         const { error: authError } = await supabase().auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/app`,
+          redirectTo: `${window.location.origin}${localizePath("/reset-password", locale)}`,
         });
         if (authError) throw authError;
         return true;

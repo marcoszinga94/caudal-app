@@ -394,7 +394,8 @@ proyecto. Los labels de las cuentas se guardan en texto plano.
 **Evidencia actual.**
 
 - `src/lib/app/cloud.ts`: `flowType: "pkce"` y `encodePayload`/`decodePayload`.
-- `src/lib/app/cloud.ts`: `emailRedirectTo: ${window.location.origin}/app`.
+- `src/lib/app/cloud.ts`: el magic link usa `/app` y el reset usa
+  `/reset-password` (o `/es/reset-password`).
 - `supabase/schema.sql`: `label` sigue existiendo, pero las filas nuevas guardan
   `"Cuenta"`; el label real está en el ciphertext.
 
