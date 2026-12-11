@@ -20,6 +20,7 @@ export interface AppCopy {
     pauseUnknown: string;
     pausePaused: string;
     pauseActive: string;
+    yourStreams: string;
   };
   worker: {
     title: string;
@@ -156,6 +157,9 @@ export interface AppCopy {
   emptyState: {
     title: string;
     empresa: string;
+    empresaStep1: string;
+    empresaStep2: string;
+    empresaStep3: string;
     trabajador: string;
     admin: string;
   };
@@ -267,6 +271,7 @@ const en: AppCopy = {
     pauseUnknown: "unknown",
     pausePaused: "protocol paused",
     pauseActive: "protocol active",
+    yourStreams: "Your streams",
   },
   worker: {
     title: "Your claim",
@@ -417,6 +422,9 @@ const en: AppCopy = {
   emptyState: {
     title: "Nothing here yet",
     empresa: "No stream has been opened yet. Use the form to create the first one.",
+    empresaStep1: "Enter the employee wallet address.",
+    empresaStep2: "Choose the amount and duration.",
+    empresaStep3: "Sign and the stream starts accruing.",
     trabajador: "This wallet is not the recipient of any stream.",
     admin: "There are no streams in the script.",
   },
@@ -532,6 +540,7 @@ const es: AppCopy = {
     pauseUnknown: "pausa desconocida",
     pausePaused: "protocolo pausado",
     pauseActive: "protocolo activo",
+    yourStreams: "Tus streams",
   },
   worker: {
     title: "Su cobro",
@@ -683,6 +692,9 @@ const es: AppCopy = {
   emptyState: {
     title: "Sin datos por ahora",
     empresa: "Todavía no se abrió ningún stream. Utilice el formulario para crear el primero.",
+    empresaStep1: "Ingresá la dirección de la wallet del trabajador.",
+    empresaStep2: "Elegí el monto y la duración.",
+    empresaStep3: "Firmá y el stream empieza a devengarse.",
     trabajador: "Esta wallet no es destinataria de ningún stream.",
     admin: "No hay streams en el script.",
   },

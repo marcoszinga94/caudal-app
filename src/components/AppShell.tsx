@@ -483,6 +483,12 @@ function Shell(props: { alternateHref: string }) {
             </div>
 
             <div className="min-w-0 space-y-3">
+              {visible.length > 0 ? (
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-ink">{t.dashboard.yourStreams}</h2>
+                  <span className="text-xs text-faint">{visible.length}</span>
+                </div>
+              ) : null}
               {role === "empresa" && store.pendingCreate ? (
                 <PendingStreamCard pending={store.pendingCreate} now={now} />
               ) : null}
@@ -790,8 +796,7 @@ function Login(props: {
           href={localizePath("/", locale)}
           className="inline-flex min-h-11 items-center gap-2 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span aria-hidden="true">←</span>
-          <CaudalLogo markClassName="h-4 w-4" />
+          <CaudalLogo markClassName="h-5 w-5" />
         </a>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
@@ -801,7 +806,7 @@ function Login(props: {
         </div>
       </div>
 
-      <div className="mt-5 grid min-h-0 gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+      <div className="mt-5 grid min-h-0 gap-6 lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:content-center lg:items-start">
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             {t.login.title}
@@ -1635,14 +1640,34 @@ function StreamCard(props: {
 
 function EmptyState(props: { role: Role }) {
   const { t } = useI18n();
-  const copy =
-    props.role === "empresa"
-      ? t.emptyState.empresa
-      : props.role === "trabajador"
-        ? t.emptyState.trabajador
-        : t.emptyState.admin;
+
+  if (props.role === "empresa") {
+    return (
+      <div className="neon-frame flex flex-col rounded-3xl p-5">
+        <div className="flex items-center gap-2">
+          <BuildingsIcon size={18} className="text-money" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-ink">{t.dashboard.yourStreams}</h2>
+        </div>
+        <p className="mt-2 text-sm text-muted text-pretty">{t.emptyState.empresa}</p>
+        <ol className="mt-4 space-y-2">
+          {[t.emptyState.empresaStep1, t.emptyState.empresaStep2, t.emptyState.empresaStep3].map(
+            (step, index) => (
+              <li key={step} className="flex items-start gap-2.5">
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 text-xs font-semibold text-muted">
+                  {index + 1}
+                </span>
+                <p className="text-sm text-muted text-pretty">{step}</p>
+              </li>
+            ),
+          )}
+        </ol>
+      </div>
+    );
+  }
+
+  const copy = props.role === "trabajador" ? t.emptyState.trabajador : t.emptyState.admin;
   return (
-    <div className="neon-frame rounded-2xl p-6">
+    <div className="neon-frame flex flex-col rounded-3xl p-5">
       <p className="text-base font-semibold text-ink">{t.emptyState.title}</p>
       <p className="mt-1 text-sm text-muted text-pretty">{copy}</p>
     </div>
