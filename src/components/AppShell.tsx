@@ -1231,9 +1231,9 @@ function Login(props: {
         {editing?.scope === "local" ? accountForm() : null}
       </div>
 
-      <p className="mt-6 text-xs text-faint text-pretty">
-        {isChainReady() ? t.login.chainReady : t.login.chainMissing}
-      </p>
+      {!isChainReady() ? (
+        <p className="mt-6 text-xs text-warn text-pretty">{t.login.chainMissing}</p>
+      ) : null}
     </div>
   );
 }

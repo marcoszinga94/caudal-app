@@ -29,11 +29,6 @@ const words = copy.tagline.split(" ");
       <FlowField />
       <div class="relative z-10 grid w-full items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div data-hero-copy class="hero-copy">
-          <p class="hero-enter flex items-center gap-3 text-sm text-muted" data-enter-delay="0">
-            <span class="neon-rule w-12 shrink-0" aria-hidden="true"></span>
-            {copy.hero.eyebrow}
-          </p>
-
           <div class="hero-enter hero-enter-no-blur mt-4" data-enter-delay="1">
             <h1 class="max-w-2xl bg-gradient-to-r from-white to-[#9b9b9b] bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl lg:text-6xl">
               {copy.hero.title}
@@ -61,10 +56,6 @@ const words = copy.tagline.split(" ");
               {copy.hero.secondary}
             </a>
           </div>
-
-          <p class="hero-enter mt-6 text-sm text-faint" data-enter-delay="4">
-            {copy.hero.finePrint}
-          </p>
         </div>
 
         <div data-hero-card class="hero-card">

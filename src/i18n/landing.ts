@@ -15,12 +15,10 @@ export interface LandingCopy {
     language: string;
   };
   hero: {
-    eyebrow: string;
     title: string;
     body: string;
     primary: string;
     secondary: string;
-    finePrint: string;
   };
   stats: {
     feeLabel: string;
@@ -57,7 +55,6 @@ export interface LandingCopy {
     withdrawn: string;
     withdrawnValue: string;
     claim: string;
-    caption: string;
     progressLabel: string;
   };
 }
@@ -81,12 +78,10 @@ const en: LandingCopy = {
     language: "Language",
   },
   hero: {
-    eyebrow: "Per-second payments on Cardano",
     title: "Your salary unlocks second by second.",
     body: "The company deposits the full amount once and the money releases automatically. The employee signs in, checks the available balance, and claims whenever they choose. If the contract ends early, they keep what has accrued and the rest returns to the company.",
     primary: "Open the app",
     secondary: "See how it works",
-    finePrint: "Built on cardano-init and ContractsLibrary · 0.75% opening fee · emergency pause",
   },
   stats: {
     feeLabel: "Opening fee",
@@ -175,7 +170,6 @@ const en: LandingCopy = {
     withdrawn: "Claimed",
     withdrawnValue: "0.0000 ADA",
     claim: "Claim",
-    caption: "Preview with sample data.",
     progressLabel: "Stream progress: eleven of thirty days",
   },
 };
@@ -199,13 +193,10 @@ const es: LandingCopy = {
     language: "Idioma",
   },
   hero: {
-    eyebrow: "Pagos por segundo sobre Cardano",
     title: "El sueldo se libera segundo a segundo.",
     body: "La empresa deposita el monto una sola vez y el dinero se libera de forma automática. El trabajador ingresa, consulta el saldo disponible y cobra cuando lo decide. Si el contrato finaliza antes de tiempo, cobra lo devengado y el resto regresa a la empresa.",
     primary: "Abrir la aplicación",
     secondary: "Ver cómo funciona",
-    finePrint:
-      "Construido sobre cardano-init y ContractsLibrary · comisión del 0,75 % al abrir · pausa de emergencia",
   },
   stats: {
     feeLabel: "Comisión al abrir",
@@ -294,7 +285,6 @@ const es: LandingCopy = {
     withdrawn: "Cobrado",
     withdrawnValue: "0,0000 ADA",
     claim: "Cobrar",
-    caption: "Vista previa con datos de ejemplo.",
     progressLabel: "Progreso del stream: once de treinta días",
   },
 };

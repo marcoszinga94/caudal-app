@@ -11,7 +11,6 @@ test.describe("landing", () => {
     const cta = page.getByRole("link", { name: "Open the app" }).first();
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute("href", "/app");
-    await expect(page.getByText("Per-second payments on Cardano").first()).toBeVisible();
 
     const switcher = page.locator('[data-language-switch] a[hreflang="es"]');
     await expect(switcher).toBeVisible();

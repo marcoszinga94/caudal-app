@@ -91,7 +91,6 @@ export interface AppCopy {
     localBody: string;
     add: string;
     noLocalAccounts: string;
-    chainReady: string;
     chainMissing: string;
     newAccount: string;
     editAccount: string;
@@ -348,7 +347,6 @@ const en: AppCopy = {
       "To switch between admin, company, and employee without going through the wallet window. They live in the current tab; if you check “Remember”, they stay in localStorage unencrypted. Use them only on Preprod.",
     add: "Add",
     noLocalAccounts: "No accounts have been added yet.",
-    chainReady: "Preprod is configured: actions sign real transactions.",
     chainMissing:
       "Preprod configuration is missing (Settings and treasury). Actions stay disabled until it is completed.",
     newAccount: "New account",
@@ -613,7 +611,6 @@ const es: AppCopy = {
       "Para alternar entre administrador, empresa y trabajador sin pasar por la ventana de la wallet. Se guardan en la pestaña actual; si marca «Recordar», quedan en localStorage sin cifrar. Úselas solo en Preprod.",
     add: "Agregar",
     noLocalAccounts: "Todavía no se agregó ninguna.",
-    chainReady: "Preprod configurado: las acciones firman transacciones reales.",
     chainMissing:
       "Falta la configuración de Preprod (Settings y tesorería). Las acciones quedan deshabilitadas hasta completarla.",
     newAccount: "Nueva cuenta",
