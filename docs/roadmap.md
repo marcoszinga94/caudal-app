@@ -12,7 +12,7 @@ dependencia principal. La auditoría completa está en
 | Fix | Estado |
 |---|---|
 | S-01 | **Hecho** |
-| S-02 | **Parcial** |
+| S-02 | **Hecho** |
 | S-03 | **Hecho** |
 | S-04 | **Hecho** |
 | S-05 | **Hecho** |
@@ -55,16 +55,16 @@ funciona; `.env.example` advierte que `PUBLIC_*` es público. **Cumplido.**
 
 ### 3. S-02 · Cerrar el proxy Koios
 
-**Severidad:** Alta · **Esfuerzo:** M · **Estado:** Parcial.
+**Severidad:** Alta · **Esfuerzo:** M · **Estado:** Hecho.
 
 `/api/koios/*` lo atiende una función (`api/koios/[...path].ts`) con allowlist,
 solo GET/POST y rate limit de 120 req/min, 40 cada 10 s y 10 envíos/min
-por IP; el exceso devuelve 429. El WAF
-de Vercel no está disponible en el plan actual (403), así que el límite es
-best-effort por instancia. Netlify mantiene redirects sin rate limit.
+por IP; el exceso devuelve 429. El WAF tiene una regla activa de 120/min por IP
+sobre `/api/koios/`; Hobby permite una sola regla, por eso el burst y los envíos
+se aplican en la función.
 
 **Aceptación:** endpoints fuera de la allowlist devuelven 404/405; hay límite de
-requests; la app sigue funcionando. **Parcial:** falta WAF de perímetro.
+requests; la app sigue funcionando. **Cumplido.**
 
 ### 4. S-04 · Endurecer CI
 

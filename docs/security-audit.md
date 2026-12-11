@@ -19,16 +19,15 @@ directa de fondos:
    una empresa; **mitigado** con `stream_nft` (S-03).
 2. El soporte de Blockfrost/Demeter en el cliente exponía la key en el bundle;
    **mitigado** al removerlo (S-01).
-3. El proxy de Koios tiene allowlist, solo GET/POST y rate limit por IP; el WAF
-   de perímetro sigue pendiente (S-02 parcial).
+3. El proxy de Koios tiene allowlist, solo GET/POST, WAF de 120/min por IP y
+   límites de burst/envíos en código (S-02).
 4. El CI no fijaba permisos mínimos ni credenciales no persistidas; **mitigado**
    (S-04).
 5. Las cuentas locales son efímeras por defecto; recordarlas en localStorage es
    un opt-in con advertencia. La passphrase del vault tiene mínimo y confirmación
    de cuenta de prueba (S-05 mitigado).
 
-> Estado de remediación: S-01, S-03, S-04, S-05, S-06, S-07, S-09, S-10, S-11,
-> S-12 y S-13 mitigados; S-02 parcial. El orden está en
+> Estado de remediación: S-01 a S-13 mitigados. El orden está en
 > [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
@@ -88,7 +87,7 @@ proveedor comprometido y atacante de red.
 | ID | Severidad | Área | Hallazgo |
 |---|---|---|---|
 | S-01 | **Alta** (condicional) | Config | Claves de Blockfrost/Demeter en el bundle (mitigado). |
-| S-02 | **Alta** | Red | Proxy Koios con allowlist y rate limit por IP; WAF pendiente (parcial). |
+| S-02 | **Alta** | Red | WAF 120/min + burst/envíos en código; allowlist (hecho). |
 | S-03 | **Alta** | Protocolo | Creación permissionless: bypass de comisión y sender spoofing (mitigado). |
 | S-04 | **Alta/Media** | CI | Permisos mínimos, checkout sin credenciales y audit gate (hecho). |
 | S-05 | **Alta/Media** | Seeds | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
@@ -142,15 +141,16 @@ cliente solo acepta Koios y no hay keys de provider en el bundle.
 
 ### S-02 — Proxy Koios abierto
 
-**Estado: parcial.** La app ya no reescribe un comodín a Koios: `/api/koios/*`
+**Estado: mitigado.** La app ya no reescribe un comodín a Koios: `/api/koios/*`
 lo atiende `api/koios/[...path].ts`, que usa `createKoiosHandlers`
 (`src/lib/api/koiosProxy.ts`). El proxy aplica una allowlist de endpoints
 (`KOIOS_ENDPOINTS`), solo acepta GET/POST y limita a **120 requests por minuto
-por IP** (120/min, 40 cada 10 s y 10 envíos `submittx`/min) con ventanas
-fijas en memoria; al exceder devuelve `429` con `Retry-After`. El WAF de Vercel no está disponible en el plan actual (la API
-responde 403), así que el límite es **best-effort por instancia**: frena ráfagas
-contra una misma instancia, no un ataque distribuido. Netlify mantiene redirects
-sin rate limit como fallback.
+por IP**, 40 cada 10 s y 10 envíos `submittx`/min; al exceder devuelve `429` con
+`Retry-After`. El WAF de Vercel tiene una regla activa `Rate limit Koios proxy`
+(120/min por IP sobre `/api/koios/`), así que el perímetro ya no depende solo
+de la memoria de cada instancia. El plan Hobby permite **una sola** regla de
+rate limit; por eso el burst y los envíos se aplican en la función. Netlify
+mantiene redirects sin rate limit como fallback.
 
 **Descripción original.** `/api/koios/*` se reescribía a la API pública de Koios
 sin allowlist, autenticación ni rate limit. Cualquiera podía usar el dominio como
@@ -168,6 +168,8 @@ relay gratuito.
   rate limit.
 - `src/lib/api/rateLimit.ts`: ventana fija con poda de claves vencidas.
 - `vercel.json`: sin rewrites de `/api/koios/*`.
+- WAF del proyecto: regla `Rate limit Koios proxy`, `fixed_window` 60 s, 120
+  req, key `ip`, activa y válida.
 - `netlify.toml`: redirects de fallback, sin rate limit.
 
 **Impacto.** Abuso de rate limits compartidos, degradación del servicio para los
@@ -175,17 +177,18 @@ usuarios reales, posibilidad de que Koios bloquee el dominio/IP y consumo de
 recursos. No expone datos privados (Koios es público). La allowlist y el límite
 reducen la superficie; el perímetro real sigue dependiendo del hosting.
 
-**Probabilidad.** Alta: es trivial de abusar con `curl`. El rate limit sube el
-costo, pero un atacante con muchas IPs todavía puede saturar.
+**Probabilidad.** Media: el WAF corta a 120/min por IP y la función agrega
+burst/envíos; un atacante con muchas IPs todavía puede generar carga, pero el
+abuso trivial con `curl` queda acotado.
 
 **Fix.** Allowlist de endpoints y métodos usados por la app, rate limit por IP y
-WAF del hosting. **Hecho:** allowlist, métodos y límite en código. **Pendiente:**
-WAF/rate limit de perímetro (requiere plan Pro/Enterprise o mover el proxy a un
-servicio con almacenamiento compartido, por ejemplo Redis).
+WAF del hosting. **Hecho:** allowlist, métodos, límites en código y WAF de
+120/min. **Hardening opcional:** en Pro/Enterprise, agregar reglas WAF para el
+burst y `submittx` (Hobby permite una sola regla).
 
 **Aceptación.** Endpoints fuera de la allowlist devuelven 404/405; hay límite de
-requests; la app sigue funcionando; se monitorea el uso anómalo. **Parcial:**
-allowlist y rate limit por instancia; WAF de perímetro pendiente.
+requests; la app sigue funcionando; se monitorea el uso anómalo. **Cumplido:**
+WAF 120/min, burst/envíos en código y 404 para endpoints fuera de la allowlist.
 
 ---
 
