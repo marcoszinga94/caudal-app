@@ -14,6 +14,13 @@ const en = {
   signupsDisabled: "Registration is disabled. Ask the team for access.",
   invalidEmail: "That email does not look valid. Check it and try again.",
   emailRateLimit: "Too many emails were sent. Wait a few minutes and try again.",
+  emailRecipientNotAllowed:
+    "With the test sender you can only send to your own Resend email. Verify a domain or use another recipient.",
+  emailAuthFailed:
+    "The email server rejected the SMTP credentials. Check the Resend API key and SMTP settings.",
+  emailSenderRejected:
+    "The sender address is not verified. Verify the domain or use the test sender.",
+  emailSendFailed: "We could not send the email. The team needs to check the SMTP configuration.",
   linkExpired: "The access link is invalid or has expired. Request a new one.",
   sessionExpired: "Your session expired or you do not have permission. Sign in again.",
   cloudMissing: "The cloud vault is not configured. Notify the team.",
@@ -76,6 +83,13 @@ const es: Record<ErrorKey, string> = {
   signupsDisabled: "El registro está deshabilitado. Solicite acceso al equipo.",
   invalidEmail: "Ese email no parece válido. Revíselo e intente de nuevo.",
   emailRateLimit: "Se enviaron demasiados emails. Espere unos minutos e intente de nuevo.",
+  emailRecipientNotAllowed:
+    "Con el remitente de prueba solo puede enviar a su propio email de Resend. Verifique un dominio o use otro destinatario.",
+  emailAuthFailed:
+    "El servidor de email rechazó las credenciales SMTP. Revise la API key de Resend y la configuración SMTP.",
+  emailSenderRejected:
+    "El remitente no está verificado. Verifique el dominio o use el remitente de prueba.",
+  emailSendFailed: "No pudimos enviar el email. El equipo tiene que revisar la configuración SMTP.",
   linkExpired: "El enlace de acceso no es válido o expiró. Solicite uno nuevo.",
   sessionExpired: "Su sesión expiró o no tiene permiso. Vuelva a ingresar.",
   cloudMissing: "Falta configurar el vault en la nube. Avise al equipo.",

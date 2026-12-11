@@ -55,6 +55,22 @@ const RULES: Rule[] = [
     key: "emailRateLimit",
   },
   {
+    when: /only send testing emails|testing emails|own email address|not authorized.*recipient|recipient.*not authorized/i,
+    key: "emailRecipientNotAllowed",
+  },
+  {
+    when: /535|authentication failed|invalid login|smtp.*auth|auth.*smtp|invalid.*credentials.*smtp/i,
+    key: "emailAuthFailed",
+  },
+  {
+    when: /550|sender.*not verified|not verified.*sender|from address|domain.*not verified|not verified.*domain/i,
+    key: "emailSenderRejected",
+  },
+  {
+    when: /error sending.*email|failed to send.*email|smtp|mailer|email provider/i,
+    key: "emailSendFailed",
+  },
+  {
     when: /invalid login|email link is invalid|link.*expir|otp.*expir|token.*expir|invalid or has expired/i,
     key: "linkExpired",
   },

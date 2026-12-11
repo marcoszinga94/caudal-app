@@ -39,6 +39,22 @@ describe("friendlyError", () => {
       "The wallet does not have enough tADA on Preprod to pay the fee and collateral.",
     ],
     ["email rate limit exceeded", "Too many emails were sent. Wait a few minutes and try again."],
+    [
+      "You can only send testing emails to your own email address",
+      "With the test sender you can only send to your own Resend email. Verify a domain or use another recipient.",
+    ],
+    [
+      "Error sending recovery email: 535 Authentication failed",
+      "The email server rejected the SMTP credentials. Check the Resend API key and SMTP settings.",
+    ],
+    [
+      "Error sending recovery email: 550 Sender address is not verified",
+      "The sender address is not verified. Verify the domain or use the test sender.",
+    ],
+    [
+      "Error sending recovery email",
+      "We could not send the email. The team needs to check the SMTP configuration.",
+    ],
     ["Invalid login credentials", "Incorrect email or password. Check them and try again."],
     ["User already registered", "That email already has an account. Sign in with your password."],
     [
