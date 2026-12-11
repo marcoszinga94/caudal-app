@@ -52,6 +52,14 @@ describe("friendlyError", () => {
       "La contraseña de la cuenta es demasiado corta. Usá al menos 6 caracteres.",
     ],
     [
+      "New password should be different from the old password.",
+      "La nueva contraseña tiene que ser distinta de la anterior.",
+    ],
+    [
+      "Auth session missing!",
+      "Tu sesión expiró. Volvé a iniciar sesión.",
+    ],
+    [
       "Email not confirmed",
       "Confirmá tu email antes de entrar. Revisá tu casilla.",
     ],

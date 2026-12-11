@@ -25,6 +25,14 @@ const RULES: Rule[] = [
     message: "La contraseña de la cuenta es demasiado corta. Usá al menos 6 caracteres.",
   },
   {
+    when: /new password should be different|same password|different from the old password/i,
+    message: "La nueva contraseña tiene que ser distinta de la anterior.",
+  },
+  {
+    when: /auth session missing|session.*missing|not authenticated/i,
+    message: "Tu sesión expiró. Volvé a iniciar sesión.",
+  },
+  {
     when: /email not confirmed|email address not confirmed/i,
     message: "Confirmá tu email antes de entrar. Revisá tu casilla.",
   },

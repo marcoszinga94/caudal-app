@@ -73,6 +73,7 @@ export function useCloudVault() {
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(false);
   const userIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -82,13 +83,15 @@ export function useCloudVault() {
       userIdRef.current = data.session?.user.id ?? null;
       setSession(data.session);
     });
-    const { data } = sb.auth.onAuthStateChange((_event, next) => {
+    const { data } = sb.auth.onAuthStateChange((event, next) => {
       const nextId = next?.user.id ?? null;
       if (nextId !== userIdRef.current) {
         userIdRef.current = nextId;
         setKey(null);
         setAccounts([]);
       }
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "SIGNED_OUT") setRecovery(false);
       setSession(next);
     });
     return () => data.subscription.unsubscribe();
@@ -144,6 +147,44 @@ export function useCloudVault() {
     }
   }, []);
 
+  const resetPassword = useCallback(async (email: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: authError } = await supabase().auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/app`,
+      });
+      if (authError) throw authError;
+      return true;
+    } catch (err) {
+      setError(friendlyError(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const updatePassword = useCallback(async (password: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (password.length < MIN_ACCOUNT_PASSWORD) {
+        throw new UserFacingError(
+          `La contraseña de la cuenta tiene que tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres.`,
+        );
+      }
+      const { error: authError } = await supabase().auth.updateUser({ password });
+      if (authError) throw authError;
+      setRecovery(false);
+      return true;
+    } catch (err) {
+      setError(friendlyError(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
   const sendLink = useCallback(async (email: string): Promise<boolean> => {
     setBusy(true);
     setError(null);
@@ -170,6 +211,7 @@ export function useCloudVault() {
     } finally {
       setKey(null);
       setAccounts([]);
+      setRecovery(false);
     }
   }, []);
 
@@ -375,9 +417,12 @@ export function useCloudVault() {
     accounts,
     busy,
     error,
+    recovery,
     sendLink,
     signIn,
     signUp,
+    resetPassword,
+    updatePassword,
     signOut,
     lock,
     unlock,

@@ -430,8 +430,10 @@ function Login(props: {
   const [remember, setRemember] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"signIn" | "signUp" | "link">("signIn");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signIn" | "signUp" | "link" | "reset">("signIn");
   const [notice, setNotice] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
 
@@ -519,16 +521,51 @@ function Login(props: {
     });
   };
 
-  const switchAuth = (mode: "signIn" | "signUp" | "link"): void => {
+  const switchAuth = (mode: "signIn" | "signUp" | "link" | "reset"): void => {
     setAuthMode(mode);
     setPassword("");
+    setConfirmPassword("");
+    setRecoveryError(null);
     setNotice(null);
     setLinkSent(false);
   };
 
+  const submitReset: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    setNotice(null);
+    void props.cloud.resetPassword(email).then((ok) => {
+      if (ok) {
+        setNotice(
+          `Te mandamos un mail a ${email} con un link para definir tu contraseña. Abrilo en este dispositivo.`,
+        );
+      }
+    });
+  };
+
+  const submitNewPassword: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    if (password !== confirmPassword) {
+      setRecoveryError("Las contraseñas no coinciden.");
+      return;
+    }
+    setRecoveryError(null);
+    void props.cloud.updatePassword(password).then((ok) => {
+      if (!ok) return;
+      setPassword("");
+      setConfirmPassword("");
+      setNotice("Contraseña actualizada. Ya podés entrar con ella.");
+    });
+  };
+
   const submitUnlock: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
+    setNotice(null);
     void props.cloud.unlock(passphrase).then(() => setPassphrase(""));
+  };
+
+  const signOut = (): void => {
+    setNotice(null);
+    void props.cloud.signOut();
   };
 
   const accountForm = () => (
@@ -694,7 +731,60 @@ function Login(props: {
             distintas: esta última nunca sale de este navegador.
           </p>
 
-          {props.cloud.status === "signedOut" ? (
+          {notice ? (
+            <p
+              className="mt-4 rounded-xl border border-line bg-surface-3 px-3 py-2 text-sm text-money text-pretty"
+              role="status"
+            >
+              {notice}
+            </p>
+          ) : null}
+
+          {props.cloud.recovery ? (
+            <form
+              onSubmit={submitNewPassword}
+              className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
+            >
+              <p className="text-sm font-semibold text-ink">Definí tu nueva contraseña</p>
+              <label className="block">
+                <span className="text-xs text-faint">Nueva contraseña</span>
+                <input
+                  type="password"
+                  required
+                  minLength={MIN_ACCOUNT_PASSWORD}
+                  className={inputClass + " mt-1"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="new-password"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs text-faint">Repetí la contraseña</span>
+                <input
+                  type="password"
+                  required
+                  minLength={MIN_ACCOUNT_PASSWORD}
+                  className={inputClass + " mt-1"}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  autoComplete="new-password"
+                />
+              </label>
+              {recoveryError ? (
+                <p className="text-sm text-danger" role="alert">
+                  {recoveryError}
+                </p>
+              ) : null}
+              <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                <LockOpenIcon size={16} aria-hidden="true" />
+                {props.cloud.busy ? "Guardando…" : "Guardar contraseña"}
+              </button>
+              <p className="text-xs text-faint text-pretty">
+                Mínimo {MIN_ACCOUNT_PASSWORD} caracteres. Es la contraseña de la cuenta, distinta de
+                la passphrase del vault.
+              </p>
+            </form>
+          ) : props.cloud.status === "signedOut" ? (
             <div className="mt-4">
               <div className="flex flex-wrap gap-2">
                 <button
@@ -725,15 +815,6 @@ function Login(props: {
                   Link de email
                 </button>
               </div>
-
-              {notice ? (
-                <p
-                  className="mt-3 rounded-xl border border-line bg-surface-3 px-3 py-2 text-sm text-money text-pretty"
-                  role="status"
-                >
-                  {notice}
-                </p>
-              ) : null}
 
               {authMode === "link" ? (
                 linkSent ? (
@@ -774,6 +855,35 @@ function Login(props: {
                     </p>
                   </form>
                 )
+              ) : authMode === "reset" ? (
+                <form onSubmit={submitReset} className="mt-4 space-y-3">
+                  <label className="block">
+                    <span className="text-xs text-faint">Email</span>
+                    <input
+                      type="email"
+                      required
+                      className={inputClass + " mt-1"}
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="vos@ejemplo.com"
+                      autoComplete="email"
+                    />
+                  </label>
+                  <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+                    <EnvelopeSimpleIcon size={16} aria-hidden="true" />
+                    {props.cloud.busy ? "Enviando…" : "Enviar link para cambiar contraseña"}
+                  </button>
+                  <button
+                    type="button"
+                    className={ghostButton}
+                    onClick={() => switchAuth("signIn")}
+                  >
+                    Volver a iniciar sesión
+                  </button>
+                  <p className="text-xs text-faint text-pretty">
+                    Te llega un mail de Supabase. Abrilo para definir una contraseña nueva.
+                  </p>
+                </form>
               ) : (
                 <form
                   onSubmit={authMode === "signIn" ? submitSignIn : submitSignUp}
@@ -822,6 +932,15 @@ function Login(props: {
                       ? "Usá la contraseña de tu cuenta en la nube, no la del vault. Si no tenés cuenta, creá una."
                       : `La contraseña debe tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres. Supabase puede pedirte confirmar el mail antes de entrar.`}
                   </p>
+                  {authMode === "signIn" ? (
+                    <button
+                      type="button"
+                      className="text-xs text-faint underline underline-offset-4 hover:text-ink"
+                      onClick={() => switchAuth("reset")}
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  ) : null}
                 </form>
               )}
             </div>
@@ -864,7 +983,7 @@ function Login(props: {
                 <button
                   type="button"
                   className={ghostButton}
-                  onClick={() => void props.cloud.signOut()}
+                  onClick={signOut}
                 >
                   Salir
                 </button>
@@ -945,7 +1064,7 @@ function Login(props: {
                 <button
                   type="button"
                   className={ghostButton}
-                  onClick={() => void props.cloud.signOut()}
+                  onClick={signOut}
                 >
                   Salir
                 </button>

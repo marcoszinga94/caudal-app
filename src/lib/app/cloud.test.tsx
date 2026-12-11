@@ -21,6 +21,10 @@ const fake = vi.hoisted(() => {
     signUpSession: null as null | { user: { id: string; email?: string } },
     signInCalls: 0,
     signUpCalls: 0,
+    resetError: null as Error | null,
+    updateError: null as Error | null,
+    resetCalls: 0,
+    updateCalls: 0,
     insertError: null as Error | null,
     deleteError: null as Error | null,
     listener: null as null | ((event: string, session: unknown) => void),
@@ -139,6 +143,14 @@ const fake = vi.hoisted(() => {
           error: null,
         };
       },
+      resetPasswordForEmail: async () => {
+        state.resetCalls += 1;
+        return { data: {}, error: state.resetError };
+      },
+      updateUser: async () => {
+        state.updateCalls += 1;
+        return { data: { user: null }, error: state.updateError };
+      },
       signOut: async () => {
         state.signOutCalls += 1;
         state.session = null;
@@ -200,6 +212,10 @@ beforeEach(() => {
   fake.state.signUpSession = null;
   fake.state.signInCalls = 0;
   fake.state.signUpCalls = 0;
+  fake.state.resetError = null;
+  fake.state.updateError = null;
+  fake.state.resetCalls = 0;
+  fake.state.updateCalls = 0;
   fake.state.insertError = null;
   fake.state.deleteError = null;
   fake.state.listener = null;
@@ -329,6 +345,76 @@ describe("useCloudVault", () => {
       await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe("error");
     });
     expect(result.current.error).toBe("Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.");
+  });
+
+  it("manda el link para cambiar la contraseña", async () => {
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.resetPassword("vos@ejemplo.com")).resolves.toBe(true);
+    });
+    expect(result.current.error).toBeNull();
+    expect(fake.state.resetCalls).toBe(1);
+  });
+
+  it("muestra el error si el link de recuperación falla", async () => {
+    fake.state.resetError = new Error("email rate limit exceeded");
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    await act(async () => {
+      await expect(result.current.resetPassword("vos@ejemplo.com")).resolves.toBe(false);
+    });
+    expect(result.current.error).toBe(
+      "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
+    );
+  });
+
+  it("activa la recuperación y actualiza la contraseña", async () => {
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+
+    act(() => {
+      fake.state.listener?.("PASSWORD_RECOVERY", {
+        user: { id: "user-1", email: "vos@ejemplo.com" },
+      });
+    });
+    expect(result.current.recovery).toBe(true);
+    expect(result.current.status).toBe("locked");
+
+    await act(async () => {
+      await expect(result.current.updatePassword("nueva-clave-2026")).resolves.toBe(true);
+    });
+    expect(result.current.recovery).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(fake.state.updateCalls).toBe(1);
+  });
+
+  it("rechaza una contraseña nueva corta y muestra el error de Supabase", async () => {
+    fake.state.session = { user: { id: "user-1" } };
+    fake.state.updateError = new Error("New password should be different from the old password.");
+    const { useCloudVault } = await loadCloud();
+    const { result } = renderHook(() => useCloudVault());
+    await waitFor(() => expect(result.current.status).toBe("locked"));
+
+    await act(async () => {
+      await expect(result.current.updatePassword("123")).resolves.toBe(false);
+    });
+    expect(result.current.error).toBe(
+      "La contraseña de la cuenta tiene que tener al menos 6 caracteres.",
+    );
+    expect(fake.state.updateCalls).toBe(0);
+
+    await act(async () => {
+      await expect(result.current.updatePassword("nueva-clave-2026")).resolves.toBe(false);
+    });
+    expect(result.current.error).toBe(
+      "La nueva contraseña tiene que ser distinta de la anterior.",
+    );
   });
 
   it("crea el vault la primera vez y queda desbloqueado", async () => {

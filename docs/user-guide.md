@@ -44,10 +44,13 @@ Si el proyecto tiene Supabase configurado:
    caracteres). Supabase puede pedirte confirmar el mail antes de entrar.
 3. **Link de email** sigue disponible: te llega un mail y abrís el link en el
    mismo dispositivo.
-4. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
+4. Si olvidaste la contraseña (o tu cuenta se creó con magic link y nunca tuvo
+   una), usá **“¿Olvidaste tu contraseña?”**: te llega un link para definir una
+   nueva.
+5. La primera vez, la passphrase del vault lo crea (mínimo 12 caracteres);
    después se pide para desbloquearlo. Es distinta de la contraseña de la
    cuenta.
-5. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
+6. Las cuentas se pueden agregar, editar, borrar, bloquear e importar desde las
    locales.
 
 El servidor guarda solo ciphertext; la passphrase nunca se envía. Si se olvida,
