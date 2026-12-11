@@ -1,5 +1,8 @@
 import type { UTxO } from "@meshsdk/core";
 
+import type { Locale } from "../../i18n";
+import { defaultLocale, intlLocale } from "../../i18n";
+
 // Modelo de la app: todo en lovelace (enteros) y con los key hashes visibles,
 // para poder filtrar por rol sin adivinar.
 
@@ -33,15 +36,26 @@ export type ViewStream = {
   utxo?: UTxO;
 };
 
-const adaFormat = new Intl.NumberFormat("es-AR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const adaFormats = new Map<string, Intl.NumberFormat>();
+
+const adaFormat = (locale: Locale): Intl.NumberFormat => {
+  const tag = intlLocale[locale];
+  let formatter = adaFormats.get(tag);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(tag, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    adaFormats.set(tag, formatter);
+  }
+  return formatter;
+};
 
 export const toAda = (lovelace: number): number => lovelace / LOVELACE;
 export const toLovelace = (ada: number): number => Math.round(ada * LOVELACE);
 
-export const formatAda = (lovelace: number): string => adaFormat.format(toAda(lovelace));
+export const formatAda = (lovelace: number, locale: Locale = defaultLocale): string =>
+  adaFormat(locale).format(toAda(lovelace));
 
 export function progress(stream: ViewStream, now: number): number {
   const span = stream.end - stream.start;
@@ -72,11 +86,11 @@ export function creationFeeLovelace(total: number, feeBps: number): number {
   return fee >= MIN_TREASURY_OUTPUT ? fee : 0;
 }
 
-export function formatDuration(ms: number): string {
+export function formatDuration(ms: number, locale: Locale = defaultLocale): string {
   const safe = Math.max(ms, 0);
   const days = Math.floor(safe / DAY_MS);
   const hours = Math.floor((safe % DAY_MS) / 3_600_000);
-  if (days > 0) return `${days} d ${hours} h`;
+  if (days > 0) return locale === "es" ? `${days} d ${hours} h` : `${days}d ${hours}h`;
   const minutes = Math.floor((safe % 3_600_000) / 60_000);
-  return `${hours} h ${minutes} min`;
+  return locale === "es" ? `${hours} h ${minutes} min` : `${hours}h ${minutes}m`;
 }

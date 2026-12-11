@@ -51,6 +51,27 @@ const mocks = vi.hoisted(() => ({
   saveLocalAccount: vi.fn(),
   updateLocalAccount: vi.fn(),
   removeLocalAccount: vi.fn(),
+  cloud: {
+    configured: false,
+    status: "disabled" as string,
+    email: null as string | null,
+    accounts: [] as Array<{ id: string; label: string; words: string }>,
+    busy: false,
+    error: null as string | null,
+    recovery: false,
+    sendLink: vi.fn(),
+    signIn: vi.fn(),
+    signUp: vi.fn(),
+    resetPassword: vi.fn(),
+    updatePassword: vi.fn(),
+    signOut: vi.fn(),
+    lock: vi.fn(),
+    unlock: vi.fn(),
+    add: vi.fn(),
+    edit: vi.fn(),
+    remove: vi.fn(),
+    importLocal: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/app/useStreams", () => ({
@@ -82,28 +103,10 @@ vi.mock("../lib/app/useProtocolActivity", () => ({
 }));
 
 vi.mock("../lib/app/cloud", () => ({
-  useCloudVault: () => ({
-    configured: false,
-    status: "disabled",
-    email: null,
-    accounts: [],
-    busy: false,
-    error: null,
-    recovery: false,
-    sendLink: vi.fn(),
-    signIn: vi.fn(),
-    signUp: vi.fn(),
-    resetPassword: vi.fn(),
-    updatePassword: vi.fn(),
-    signOut: vi.fn(),
-    lock: vi.fn(),
-    unlock: vi.fn(),
-    add: vi.fn(),
-    edit: vi.fn(),
-    remove: vi.fn(),
-    importLocal: vi.fn(),
-  }),
+  useCloudVault: () => mocks.cloud,
   isCloudConfigured: false,
+  MIN_PASSPHRASE: 12,
+  MIN_ACCOUNT_PASSWORD: 6,
 }));
 
 vi.mock("@meshsdk/core", () => ({
@@ -111,6 +114,7 @@ vi.mock("@meshsdk/core", () => ({
 }));
 
 import AppShell from "./AppShell";
+import { I18nProvider } from "../i18n/context";
 
 const sessionFor = (pkh: string, address: string, roles: string[]) => ({
   wallet: {},
@@ -118,6 +122,13 @@ const sessionFor = (pkh: string, address: string, roles: string[]) => ({
   pkh,
   roles,
 });
+
+const renderApp = () =>
+  render(
+    <I18nProvider locale="es">
+      <AppShell locale="es" alternateHref="/app" />
+    </I18nProvider>,
+  );
 
 const now = Date.now();
 
@@ -130,6 +141,14 @@ beforeEach(() => {
   mocks.store.paused = false;
   mocks.session = null;
   mocks.accounts = [];
+  mocks.cloud.configured = false;
+  mocks.cloud.status = "disabled";
+  mocks.cloud.email = null;
+  mocks.cloud.accounts = [];
+  mocks.cloud.busy = false;
+  mocks.cloud.error = null;
+  mocks.cloud.recovery = false;
+  mocks.cloud.updatePassword.mockReset();
   mocks.connectWallet.mockReset();
   mocks.connectLocalAccount.mockReset();
   mocks.listLocalAccounts.mockReturnValue([]);
@@ -150,15 +169,15 @@ beforeEach(() => {
 
 describe("AppShell", () => {
   it("muestra el login con la wallet instalada", () => {
-    render(<AppShell />);
-    expect(screen.getByText("Entrá con tu wallet")).toBeInTheDocument();
+    renderApp();
+    expect(screen.getByText("Ingrese con su wallet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /lace/i })).toBeInTheDocument();
     expect(screen.queryByText("Cuentas en la nube")).not.toBeInTheDocument();
   });
 
   it("permite agregar y listar una cuenta de prueba", async () => {
     const user = userEvent.setup();
-    render(<AppShell />);
+    renderApp();
 
     await user.click(screen.getByRole("button", { name: "Agregar" }));
     await user.type(
@@ -182,7 +201,7 @@ describe("AppShell", () => {
 
   it("exige confirmar que la cuenta es de prueba antes de guardar", async () => {
     const user = userEvent.setup();
-    render(<AppShell />);
+    renderApp();
 
     await user.click(screen.getByRole("button", { name: "Agregar" }));
     await user.type(
@@ -200,13 +219,49 @@ describe("AppShell", () => {
     expect(submit).toBeEnabled();
   });
 
+  it("define la contraseña de la cuenta con la sesión activa", async () => {
+    const user = userEvent.setup();
+    mocks.cloud.configured = true;
+    mocks.cloud.status = "locked";
+    mocks.cloud.email = "vos@ejemplo.com";
+    mocks.cloud.updatePassword.mockResolvedValue(true);
+
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "Definir contraseña" }));
+    await user.type(screen.getByLabelText("Nueva contraseña"), "clave-2026");
+    await user.type(screen.getByLabelText("Repita la contraseña"), "clave-2026");
+    await user.click(screen.getByRole("button", { name: "Guardar contraseña" }));
+
+    await waitFor(() => expect(mocks.cloud.updatePassword).toHaveBeenCalledWith("clave-2026"));
+    expect(await screen.findByText(/Contraseña actualizada/)).toBeInTheDocument();
+  });
+
+  it("permite mostrar y ocultar la contraseña", async () => {
+    const user = userEvent.setup();
+    mocks.cloud.configured = true;
+    mocks.cloud.status = "locked";
+    mocks.cloud.email = "vos@ejemplo.com";
+
+    renderApp();
+
+    const input = screen.getByLabelText("Contraseña del vault");
+    expect(input).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(input).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(input).toHaveAttribute("type", "password");
+  });
+
   it("como trabajador muestra el cobro y llama a claim", async () => {
     const user = userEvent.setup();
     mocks.session = sessionFor(WORKER_PKH, WORKER_ADDRESS, ["trabajador"]);
     mocks.connectWallet.mockResolvedValue(mocks.session);
     mocks.store.streams = [makeViewStream({ start: now - 43_200_000, end: now + 43_200_000 })];
 
-    render(<AppShell />);
+    renderApp();
     await user.click(screen.getByRole("button", { name: /lace/i }));
 
     await waitFor(() => expect(screen.getByText("Disponible ahora")).toBeInTheDocument());
@@ -220,7 +275,7 @@ describe("AppShell", () => {
     mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
     mocks.connectWallet.mockResolvedValue(mocks.session);
 
-    render(<AppShell />);
+    renderApp();
     await user.click(screen.getByRole("button", { name: /lace/i }));
     await screen.findByRole("heading", { name: "Abrir un stream" });
 
@@ -242,7 +297,7 @@ describe("AppShell", () => {
       makeViewStream({ sender: COMPANY_PKH, start: now - 43_200_000, end: now + 43_200_000 }),
     ];
 
-    render(<AppShell />);
+    renderApp();
     await user.click(screen.getByRole("button", { name: /lace/i }));
 
     const cancel = await screen.findByRole("button", { name: "Cancelar" });
@@ -258,7 +313,7 @@ describe("AppShell", () => {
       makeViewStream({ sender: COMPANY_PKH, start: now - 43_200_000, end: now + 43_200_000 }),
     ];
 
-    render(<AppShell />);
+    renderApp();
     await user.click(screen.getByRole("button", { name: /lace/i }));
 
     await waitFor(() =>
@@ -277,7 +332,7 @@ describe("AppShell", () => {
     mocks.store.errorDetail = "TxBuildError: boom";
     mocks.store.progress = "Preparando tu wallet para recibir el contrato…";
 
-    render(<AppShell />);
+    renderApp();
     await user.click(screen.getByRole("button", { name: /lace/i }));
 
     await waitFor(() => {

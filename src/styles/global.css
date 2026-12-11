@@ -543,6 +543,7 @@ body::after {
 [data-word-delay="11"] { --word-delay: 660ms; }
 [data-word-delay="12"] { --word-delay: 720ms; }
 [data-word-delay="13"] { --word-delay: 780ms; }
+[data-word-delay="14"] { --word-delay: 840ms; }
 
 [data-reveal-delay="0"] { --reveal-delay: 0ms; }
 [data-reveal-delay="1"] { --reveal-delay: 80ms; }
@@ -554,6 +555,7 @@ body::after {
 .menu-panel a[data-index="0"] { --i: 0; }
 .menu-panel a[data-index="1"] { --i: 1; }
 .menu-panel a[data-index="2"] { --i: 2; }
+.menu-panel a[data-index="3"] { --i: 3; }
 
 .tilt-layer[data-depth="12"] { --z: 12px; --shift: 3px; }
 .tilt-layer[data-depth="14"] { --z: 14px; --shift: 3px; }

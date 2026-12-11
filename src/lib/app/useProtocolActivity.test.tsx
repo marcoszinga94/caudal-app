@@ -79,7 +79,7 @@ describe("useProtocolActivity", () => {
     const { result } = renderHook(() => useProtocolActivity("addr_test1wscript", "nftpolicy", true));
     await waitFor(() =>
       expect(result.current.error).toBe(
-        "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
+        "We could not reach the network. Check your connection and try again.",
       ),
     );
     expect(result.current.loading).toBe(false);

@@ -263,7 +263,7 @@ describe("useCloudVault", () => {
       await expect(result.current.sendLink("vos@ejemplo.com")).resolves.toBe(false);
     });
     expect(result.current.error).toBe(
-      "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
+      "Too many emails were sent. Wait a few minutes and try again.",
     );
   });
 
@@ -289,7 +289,7 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.signIn("vos@ejemplo.com", "mala")).resolves.toBe(false);
     });
-    expect(result.current.error).toBe("Email o contraseña incorrectos. Revisalos e intentá de nuevo.");
+    expect(result.current.error).toBe("Incorrect email or password. Check them and try again.");
     expect(result.current.status).toBe("signedOut");
   });
 
@@ -330,7 +330,7 @@ describe("useCloudVault", () => {
       await expect(result.current.signUp("vos@ejemplo.com", "123")).resolves.toBe("error");
     });
     expect(result.current.error).toBe(
-      "La contraseña de la cuenta tiene que tener al menos 6 caracteres.",
+      "The account password is too short. Use at least 6 characters.",
     );
     expect(fake.state.signUpCalls).toBe(0);
   });
@@ -344,7 +344,7 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.signUp("vos@ejemplo.com", "clave-2026")).resolves.toBe("error");
     });
-    expect(result.current.error).toBe("Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.");
+    expect(result.current.error).toBe("That email already has an account. Sign in with your password.");
   });
 
   it("manda el link para cambiar la contraseña", async () => {
@@ -369,7 +369,7 @@ describe("useCloudVault", () => {
       await expect(result.current.resetPassword("vos@ejemplo.com")).resolves.toBe(false);
     });
     expect(result.current.error).toBe(
-      "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
+      "Too many emails were sent. Wait a few minutes and try again.",
     );
   });
 
@@ -405,7 +405,7 @@ describe("useCloudVault", () => {
       await expect(result.current.updatePassword("123")).resolves.toBe(false);
     });
     expect(result.current.error).toBe(
-      "La contraseña de la cuenta tiene que tener al menos 6 caracteres.",
+      "The account password is too short. Use at least 6 characters.",
     );
     expect(fake.state.updateCalls).toBe(0);
 
@@ -413,7 +413,7 @@ describe("useCloudVault", () => {
       await expect(result.current.updatePassword("nueva-clave-2026")).resolves.toBe(false);
     });
     expect(result.current.error).toBe(
-      "La nueva contraseña tiene que ser distinta de la anterior.",
+      "The new password must be different from the previous one.",
     );
   });
 
@@ -444,7 +444,7 @@ describe("useCloudVault", () => {
     });
 
     expect(result.current.error).toBe(
-      "La contraseña del vault tiene que tener al menos 12 caracteres.",
+      "The vault password must be at least 12 characters.",
     );
     expect(fake.state.vault).toBeNull();
   });
@@ -482,7 +482,7 @@ describe("useCloudVault", () => {
     });
 
     expect(result.current.status).toBe("locked");
-    expect(result.current.error).toBe("La contraseña del vault no es correcta.");
+    expect(result.current.error).toBe("The vault password is incorrect.");
   });
 
   it("agrega, edita y borra cuentas", async () => {
@@ -529,7 +529,7 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.add("Corta", "abandon abandon abandon")).resolves.toBe(false);
     });
-    expect(result.current.error).toBe("La frase semilla tiene que tener al menos 12 palabras.");
+    expect(result.current.error).toBe("The seed phrase must have at least 12 words.");
     expect(result.current.accounts).toEqual([]);
   });
 
@@ -571,7 +571,7 @@ describe("useCloudVault", () => {
     await act(async () => {
       await expect(result.current.add("Admin", WORDS)).resolves.toBe(false);
     });
-    expect(result.current.error).toBe("Tu sesión expiró o no tenés permiso. Volvé a entrar.");
+    expect(result.current.error).toBe("Your session expired or you do not have permission. Sign in again.");
 
     fake.state.insertError = null;
     fake.state.deleteError = new Error("Network Error");
@@ -579,7 +579,7 @@ describe("useCloudVault", () => {
       await result.current.remove("acc-1");
     });
     expect(result.current.error).toBe(
-      "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
+      "We could not reach the network. Check your connection and try again.",
     );
   });
 

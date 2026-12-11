@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPANY_PKH, WORKER_PKH, makeViewStream } from "../test/fixtures";
 import { shortPkh } from "../lib/app/admin";
 import AdminDashboard from "./AdminDashboard";
+import { I18nProvider } from "../i18n/context";
+import type { ReactElement } from "react";
+
+const renderAdmin = (ui: ReactElement) =>
+  render(<I18nProvider locale="es">{ui}</I18nProvider>);
 
 const OTHER_COMPANY = "cc".repeat(28);
 const OTHER_WORKER = "dd".repeat(28);
@@ -74,7 +79,7 @@ beforeEach(() => {
 
 describe("AdminDashboard", () => {
   it("muestra el resumen y las empresas", () => {
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -93,7 +98,7 @@ describe("AdminDashboard", () => {
 
   it("despliega los trabajadores de una empresa", async () => {
     const user = userEvent.setup();
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -110,7 +115,7 @@ describe("AdminDashboard", () => {
 
   it("lista los trabajadores por empresa en su solapa", async () => {
     const user = userEvent.setup();
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -135,7 +140,7 @@ describe("AdminDashboard", () => {
     ];
     mocks.activity.hasMore = true;
 
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -160,7 +165,7 @@ describe("AdminDashboard", () => {
     const user = userEvent.setup();
     mocks.activity.error = "La red no respondió.";
 
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -175,7 +180,7 @@ describe("AdminDashboard", () => {
 
   it("guarda un alias local para una empresa", async () => {
     const user = userEvent.setup();
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -200,7 +205,7 @@ describe("AdminDashboard", () => {
   it("avisa si el protocolo está pausado y refresca", async () => {
     const user = userEvent.setup();
     const onRefresh = vi.fn(async () => {});
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -221,7 +226,7 @@ describe("AdminDashboard", () => {
       configurable: true,
     });
 
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={streams}
         scriptAddress="addr_test1wscript"
@@ -237,7 +242,7 @@ describe("AdminDashboard", () => {
   });
 
   it("muestra el estado vacío sin empresas", () => {
-    render(
+    renderAdmin(
       <AdminDashboard
         streams={[]}
         scriptAddress={null}

@@ -8,6 +8,14 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   integrations: [react()],
 
+  site: "https://caudalapp.vercel.app",
+
+  i18n: {
+    defaultLocale: "en",
+    locales: ["en", "es"],
+    routing: { prefixDefaultLocale: false },
+  },
+
   // La barra de desarrollo de Astro tapa el panel de la demo en las capturas.
   devToolbar: { enabled: false },
 

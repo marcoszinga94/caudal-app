@@ -13,54 +13,63 @@ test.beforeEach(async ({ page }) => {
 test("la app muestra el login con la wallet instalada", async ({ page }) => {
   await page.goto("/app");
 
-  await expect(page.getByRole("heading", { name: "Entrá con tu wallet" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /lace/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Cuentas en este navegador" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: "Sign in with your wallet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "lace", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Accounts in this browser" })).toBeVisible();
+});
+
+test("la app en español mantiene el registro formal", async ({ page }) => {
+  await page.goto("/es/app");
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("heading", { name: "Ingrese con su wallet" })).toBeVisible();
+  await expect(page.locator('a[aria-label="Cambiar a inglés"]')).toHaveAttribute("href", "/app");
 });
 
 test("conecta la wallet y muestra los permisos derivados", async ({ page }) => {
   await page.goto("/app");
 
-  await page.getByRole("button", { name: /lace/i }).click();
+  await page.getByRole("button", { name: "lace", exact: true }).click();
 
-  await expect(page.getByText("Disponible ahora")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Empresa");
-  await expect(page.getByRole("heading", { name: "Abrir un stream" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Panel del protocolo" })).toHaveCount(0);
+  await expect(page.getByText("Available now")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Company");
+  await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Protocol panel" })).toHaveCount(0);
 });
 
 test("agrega una cuenta de prueba al navegador", async ({ page }) => {
   await page.goto("/app");
 
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await page.getByPlaceholder("Admin, Empresa, Trabajador").fill("Admin local");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByPlaceholder("Admin, Company, Employee").fill("Admin local");
   await page
-    .getByPlaceholder("doce o veinticuatro palabras separadas por espacios")
+    .getByPlaceholder("twelve or twenty-four words separated by spaces")
     .fill(MNEMONIC);
-  await page.getByRole("checkbox", { name: /cuenta de prueba/i }).check();
-  await page.getByRole("button", { name: "Agregar cuenta" }).click();
+  await page.getByRole("checkbox", { name: /Preprod test account/i }).check();
+  await page.getByRole("button", { name: "Add account" }).click();
 
   await expect(page.getByRole("button", { name: "Admin local", exact: true })).toBeVisible();
-  await expect(page.getByText("Todavía no agregaste ninguna.")).toBeHidden();
+  await expect(page.getByText("No accounts have been added yet.")).toBeHidden();
 });
 
 test("entra con una cuenta de prueba sin wallet externa", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/app");
 
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await page.getByPlaceholder("Admin, Empresa, Trabajador").fill("Trabajador local");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByPlaceholder("Admin, Company, Employee").fill("Trabajador local");
   await page
-    .getByPlaceholder("doce o veinticuatro palabras separadas por espacios")
+    .getByPlaceholder("twelve or twenty-four words separated by spaces")
     .fill(MNEMONIC);
-  await page.getByRole("checkbox", { name: /cuenta de prueba/i }).check();
-  await page.getByRole("button", { name: "Agregar cuenta" }).click();
+  await page.getByRole("checkbox", { name: /Preprod test account/i }).check();
+  await page.getByRole("button", { name: "Add account" }).click();
   await page.getByRole("button", { name: "Trabajador local", exact: true }).click();
 
-  await expect(page.getByText("Disponible ahora")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Empresa");
+  await expect(page.getByText("Available now")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("navigation", { name: "Roles" })).toContainText("Company");
 
-  await page.getByRole("button", { name: "Salir de la wallet" }).click();
-  await expect(page.getByRole("heading", { name: "Entrá con tu wallet" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in with your wallet" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Trabajador local", exact: true })).toBeVisible();
 });

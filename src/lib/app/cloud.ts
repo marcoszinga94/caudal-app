@@ -2,6 +2,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { friendlyError, UserFacingError } from "./errors";
+import type { Locale } from "../../i18n";
 import type { LocalAccount } from "./session";
 import { decrypt, deriveKey, encrypt, newSalt, VAULT_CHECK } from "./vault-crypto";
 
@@ -31,7 +32,7 @@ function supabase(): SupabaseClient {
 function normalizeWords(mnemonic: string): string {
   const words = mnemonic.trim().split(/\s+/).filter(Boolean);
   if (words.length < 12) {
-    throw new UserFacingError("La frase semilla tiene que tener al menos 12 palabras.");
+    throw new UserFacingError("seedTooShort");
   }
   return words.join(" ");
 }
@@ -67,7 +68,7 @@ export type CloudStatus = "disabled" | "signedOut" | "locked" | "unlocked";
 /** `confirmEmail`: Supabase exige confirmar el mail antes de abrir sesión. */
 export type SignUpOutcome = "signedIn" | "confirmEmail" | "error";
 
-export function useCloudVault() {
+export function useCloudVault(locale: Locale = "en") {
   const [session, setSession] = useState<Session | null>(null);
   const [key, setKey] = useState<CryptoKey | null>(null);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
@@ -95,7 +96,7 @@ export function useCloudVault() {
       setSession(next);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [locale]);
 
   const status: CloudStatus = !isCloudConfigured
     ? "disabled"
@@ -116,21 +117,19 @@ export function useCloudVault() {
       if (authError) throw authError;
       return true;
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
       return false;
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [locale]);
 
   const signUp = useCallback(async (email: string, password: string): Promise<SignUpOutcome> => {
     setBusy(true);
     setError(null);
     try {
       if (password.length < MIN_ACCOUNT_PASSWORD) {
-        throw new UserFacingError(
-          `La contraseña de la cuenta tiene que tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres.`,
-        );
+        throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
       }
       const { data, error: authError } = await supabase().auth.signUp({
         email: email.trim(),
@@ -140,12 +139,12 @@ export function useCloudVault() {
       if (authError) throw authError;
       return data.session ? "signedIn" : "confirmEmail";
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
       return "error";
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [locale]);
 
   const resetPassword = useCallback(async (email: string): Promise<boolean> => {
     setBusy(true);
@@ -157,33 +156,31 @@ export function useCloudVault() {
       if (authError) throw authError;
       return true;
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
       return false;
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [locale]);
 
   const updatePassword = useCallback(async (password: string): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
       if (password.length < MIN_ACCOUNT_PASSWORD) {
-        throw new UserFacingError(
-          `La contraseña de la cuenta tiene que tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres.`,
-        );
+        throw new UserFacingError("passwordTooShort", { min: MIN_ACCOUNT_PASSWORD });
       }
       const { error: authError } = await supabase().auth.updateUser({ password });
       if (authError) throw authError;
       setRecovery(false);
       return true;
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
       return false;
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [locale]);
 
   const sendLink = useCallback(async (email: string): Promise<boolean> => {
     setBusy(true);
@@ -196,29 +193,29 @@ export function useCloudVault() {
       if (authError) throw authError;
       return true;
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
       return false;
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [locale]);
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
       await supabase().auth.signOut();
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
     } finally {
       setKey(null);
       setAccounts([]);
       setRecovery(false);
     }
-  }, []);
+  }, [locale]);
 
   const lock = useCallback((): void => {
     setKey(null);
     setAccounts([]);
-  }, []);
+  }, [locale]);
 
   const loadAccounts = useCallback(async (derived: CryptoKey, userId: string): Promise<LocalAccount[]> => {
     const { data, error: rowsError } = await supabase()
@@ -251,7 +248,7 @@ export function useCloudVault() {
         return { id: row.id, label: payload.label, words: payload.words };
       }),
     );
-  }, []);
+  }, [locale]);
 
   const unlock = useCallback(
     async (passphrase: string): Promise<void> => {
@@ -272,9 +269,7 @@ export function useCloudVault() {
         let derived: CryptoKey;
         if (!vault) {
           if (passphrase.length < MIN_PASSPHRASE) {
-            throw new UserFacingError(
-              `La contraseña del vault tiene que tener al menos ${MIN_PASSPHRASE} caracteres.`,
-            );
+            throw new UserFacingError("vaultPassphraseShort", { min: MIN_PASSPHRASE });
           }
           const salt = newSalt();
           derived = await deriveKey(passphrase, salt);
@@ -290,19 +285,19 @@ export function useCloudVault() {
           derived = await deriveKey(passphrase, vault.salt);
           const check = await decrypt(derived, vault.verifier, vault.verifier_iv);
           if (check !== VAULT_CHECK) {
-            throw new UserFacingError("La contraseña del vault no es correcta.");
+            throw new UserFacingError("vaultPasswordWrong");
           }
         }
 
         setAccounts(await loadAccounts(derived, userId));
         setKey(derived);
       } catch (err) {
-        setError(friendlyError(err));
+        setError(friendlyError(err, locale));
       } finally {
         setBusy(false);
       }
     },
-    [session, loadAccounts],
+    [session, loadAccounts, locale],
   );
 
   const add = useCallback(
@@ -329,11 +324,11 @@ export function useCloudVault() {
         setAccounts((prev) => [...prev, { id: row.id, label: nextLabel, words: normalized }]);
         return true;
       } catch (err) {
-        setError(friendlyError(err));
+        setError(friendlyError(err, locale));
         return false;
       }
     },
-    [key, session],
+    [key, session, locale],
   );
 
   const edit = useCallback(
@@ -356,11 +351,11 @@ export function useCloudVault() {
         );
         return true;
       } catch (err) {
-        setError(friendlyError(err));
+        setError(friendlyError(err, locale));
         return false;
       }
     },
-    [key],
+    [key, locale],
   );
 
   const remove = useCallback(async (id: string): Promise<void> => {
@@ -370,9 +365,9 @@ export function useCloudVault() {
       if (deleteError) throw deleteError;
       setAccounts((prev) => prev.filter((account) => account.id !== id));
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, locale));
     }
-  }, []);
+  }, [locale]);
 
   const importLocal = useCallback(
     async (local: LocalAccount[]): Promise<boolean> => {
@@ -403,11 +398,11 @@ export function useCloudVault() {
         }
         return true;
       } catch (err) {
-        setError(friendlyError(err));
+        setError(friendlyError(err, locale));
         return false;
       }
     },
-    [key, session],
+    [key, session, locale],
   );
 
   return {

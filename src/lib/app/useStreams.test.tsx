@@ -138,7 +138,7 @@ describe("useStreams", () => {
 
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.error).toBe(
-      "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
+      "We could not reach the network. Check your connection and try again.",
     );
     expect(result.current.errorDetail).toContain("TypeError: Network Error");
   });
@@ -186,7 +186,7 @@ describe("useStreams", () => {
       });
     });
 
-    expect(result.current.error).toBe("El monto de la stream está fuera de rango.");
+    expect(result.current.error).toBe("The stream amount is out of range.");
     expect(mocks.createStreamTx).not.toHaveBeenCalled();
   });
 
@@ -203,7 +203,7 @@ describe("useStreams", () => {
     });
 
     expect(result.current.error).toBe(
-      "La dirección del trabajador no es válida. Copiala de su wallet en preprod.",
+      "The address is not valid. Copy it from the employee's wallet; it must start with addr_test1.",
     );
     expect(mocks.createStreamTx).not.toHaveBeenCalled();
   });
@@ -222,7 +222,7 @@ describe("useStreams", () => {
     });
 
     expect(result.current.error).toBe(
-      "No pudimos completar la operación. Intentá de nuevo en unos segundos.",
+      "We could not complete the operation. Try again in a few seconds.",
     );
     expect(result.current.errorDetail).toContain("Error: boom");
   });
@@ -256,7 +256,7 @@ describe("useStreams", () => {
       await result.current.claim(viewStream({ utxo: undefined }));
     });
 
-    expect(result.current.error).toBe("Este stream no viene de la cadena.");
+    expect(result.current.error).toBe("This stream does not come from the chain.");
     expect(mocks.claimStreamTx).not.toHaveBeenCalled();
   });
 
@@ -320,7 +320,7 @@ describe("useStreams", () => {
     });
 
     expect(result.current.error).toBe(
-      "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo.",
+      "We could not reach the network. Check your connection and try again.",
     );
   });
 });

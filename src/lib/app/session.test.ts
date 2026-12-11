@@ -64,7 +64,7 @@ describe("cuentas locales", () => {
 
   it("rechaza frases con menos de 12 palabras", () => {
     expect(() => saveLocalAccount("Corta", "abandon abandon abandon")).toThrow(
-      "La frase semilla tiene que tener al menos 12 palabras.",
+      "seedTooShort",
     );
   });
 

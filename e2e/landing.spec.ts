@@ -1,16 +1,35 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("landing", () => {
-  test("muestra el hero y el CTA a la app", async ({ page }) => {
+  test("sirve inglés por defecto y enlaza a la versión en español", async ({ page }) => {
     await page.goto("/");
 
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "El sueldo se suelta segundo a segundo",
+      "Your salary unlocks second by second",
     );
-    const cta = page.getByRole("link", { name: "Abrir la app" }).first();
+    const cta = page.getByRole("link", { name: "Open the app" }).first();
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute("href", "/app");
-    await expect(page.getByText("Pagos por segundo sobre Cardano").first()).toBeVisible();
+    await expect(page.getByText("Per-second payments on Cardano").first()).toBeVisible();
+
+    const switcher = page.locator('a[aria-label="View this page in Spanish"]').first();
+    await expect(switcher).toBeAttached();
+    await expect(switcher).toHaveAttribute("href", "/es");
+  });
+
+  test("la versión en español mantiene el contenido formal", async ({ page }) => {
+    await page.goto("/es");
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "El sueldo se libera segundo a segundo",
+    );
+    await expect(page.getByRole("link", { name: "Abrir la aplicación" }).first()).toBeVisible();
+
+    const switcher = page.locator('a[hreflang="en"]').first();
+    await expect(switcher).toBeAttached();
+    await expect(switcher).toHaveAttribute("href", "/");
   });
 
   test("navega a las secciones desde el menú de escritorio", async ({ page }) => {
@@ -23,9 +42,9 @@ test.describe("landing", () => {
       return;
     }
 
-    const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link", { name: "Cómo funciona" })).toBeVisible();
-    await nav.getByRole("link", { name: "Seguridad" }).click();
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "How it works" })).toBeVisible();
+    await nav.getByRole("link", { name: "Security" }).click();
     await expect(page.locator("#seguridad")).toBeInViewport();
   });
 
@@ -37,24 +56,25 @@ test.describe("landing", () => {
       return;
     }
 
-    const toggle = page.getByRole("button", { name: "Abrir menú" });
+    const toggle = page.getByRole("button", { name: "Open menu" });
     await expect(toggle).toBeVisible();
     await toggle.click();
 
     const panel = page.locator("#mobile-menu");
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("link", { name: "Preguntas" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "FAQ" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "View this page in Spanish" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Cerrar menú" }).click();
+    await page.getByRole("button", { name: "Close menu" }).click();
     await expect(panel).toBeHidden();
   });
 
   test("las preguntas frecuentes despliegan la respuesta", async ({ page }) => {
     await page.goto("/");
-    const faq = page.locator("details").filter({ hasText: "¿Se puede cobrar dos veces lo mismo?" });
+    const faq = page.locator("details").filter({ hasText: "Can the same amount be claimed twice?" });
     await expect(faq).toBeVisible();
 
-    const answer = faq.getByText("No. Cada cobro reescribe el estado del stream", {
+    const answer = faq.getByText("No. Every claim rewrites the stream state", {
       exact: false,
     });
     await expect(answer).toBeHidden();
@@ -129,12 +149,14 @@ test.describe("landing", () => {
   });
 
   test("no desborda horizontalmente", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    for (const path of ["/", "/es"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBeLessThanOrEqual(1);
+    }
   });
 });

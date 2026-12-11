@@ -27,6 +27,8 @@ import { claimableLovelace, creationFeeLovelace, formatAda, type ViewStream } fr
 import { useProtocolActivity } from "../lib/app/useProtocolActivity";
 import { config } from "../lib/cardano/config";
 import type { ProtocolEvent } from "../lib/cardano/activity";
+import type { Locale } from "../i18n";
+import { useI18n } from "../i18n/context";
 
 const ghostButton =
   "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40";
@@ -37,17 +39,25 @@ const tabBase =
 const inputClass =
   "min-h-9 w-36 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-const dateFormat = new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
-const formatTime = (ms: number): string => (ms > 0 ? dateFormat.format(new Date(ms)) : "—");
+const dateFormatFor = (locale: Locale): Intl.DateTimeFormat => {
+  const tag = locale === "es" ? "es-AR" : "en-US";
+  let formatter = dateFormats.get(tag);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short" });
+    dateFormats.set(tag, formatter);
+  }
+  return formatter;
+};
 
-const ACTION_LABEL = {
-  create: { label: "Apertura", className: "border-money/30 bg-money/10 text-money" },
-  claim: { label: "Cobro", className: "border-accent/40 bg-accent/10 text-accent" },
-  cancel: { label: "Cierre", className: "border-warn/40 bg-warn/10 text-warn" },
+const formatTime = (ms: number, locale: Locale): string =>
+  ms > 0 ? dateFormatFor(locale).format(new Date(ms)) : "—";
+
+const ACTION_CLASS = {
+  create: "border-money/30 bg-money/10 text-money",
+  claim: "border-accent/40 bg-accent/10 text-accent",
+  cancel: "border-warn/40 bg-warn/10 text-warn",
 } as const;
 
 type Tab = "companies" | "workers" | "activity";
@@ -62,6 +72,7 @@ export default function AdminDashboard(props: {
   paused: boolean | null;
   onRefresh: () => Promise<void>;
 }) {
+  const { locale, t } = useI18n();
   const [tab, setTab] = useState<Tab>("companies");
   const [aliases, setAliases] = useState<Aliases>({});
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -94,13 +105,14 @@ export default function AdminDashboard(props: {
     props.scriptAddress,
     props.nftPolicyId ?? null,
     tab === "activity",
+    locale,
   );
 
   const commitAlias = (): void => {
     if (!editing) return;
     setAliases(saveAlias(editing.pkh, editing.value));
     setEditing(null);
-    setNotice("Alias guardado en este navegador.");
+    setNotice(t.admin.aliasSaved);
     window.setTimeout(() => setNotice(null), 2500);
   };
 
@@ -119,7 +131,7 @@ export default function AdminDashboard(props: {
   };
 
   const pauseLabel =
-    props.paused === null ? "Desconocida" : props.paused ? "Pausado" : "Activo";
+    props.paused === null ? t.admin.unknown : props.paused ? t.admin.paused : t.admin.active;
 
   const aliasControl = (pkh: string) =>
     editing?.pkh === pkh ? (
@@ -128,18 +140,18 @@ export default function AdminDashboard(props: {
           className={inputClass}
           value={editing.value}
           onChange={(event) => setEditing({ pkh, value: event.target.value })}
-          placeholder="Nombre"
-          aria-label={`Alias para ${shortPkh(pkh)}`}
+          placeholder={t.admin.aliasPlaceholder}
+          aria-label={t.admin.aliasFor(shortPkh(pkh))}
           autoFocus
         />
-        <button type="button" className={ghostButton} onClick={commitAlias} aria-label="Guardar alias">
+        <button type="button" className={ghostButton} onClick={commitAlias} aria-label={t.admin.aliasSave}>
           <CheckIcon size={14} aria-hidden="true" />
         </button>
         <button
           type="button"
           className={ghostButton}
           onClick={() => setEditing(null)}
-          aria-label="Cancelar alias"
+          aria-label={t.admin.aliasCancel}
         >
           <XIcon size={14} aria-hidden="true" />
         </button>
@@ -149,7 +161,7 @@ export default function AdminDashboard(props: {
         type="button"
         className={ghostButton}
         onClick={() => setEditing({ pkh, value: aliases[pkh] ?? "" })}
-        aria-label={`Editar alias de ${shortPkh(pkh)}`}
+        aria-label={t.admin.aliasEdit(shortPkh(pkh))}
       >
         <PencilSimpleIcon size={14} aria-hidden="true" />
       </button>
@@ -160,50 +172,54 @@ export default function AdminDashboard(props: {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="admin-dashboard-title" className="text-lg font-semibold text-ink">
-            Administración
+            {t.admin.title}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted text-pretty">
-            Empresas y trabajadores derivados de las streams en el script. Los alias se guardan
-            solo en este navegador.
-          </p>
+          <p className="mt-1 max-w-2xl text-sm text-muted text-pretty">{t.admin.subtitle}</p>
         </div>
         <button type="button" className={ghostButton} onClick={() => void props.onRefresh()}>
           <ArrowClockwiseIcon size={14} aria-hidden="true" />
-          Actualizar
+          {t.admin.refresh}
         </button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label="Empresas" value={String(protocol.companies)} />
-        <SummaryCard label="Trabajadores" value={String(protocol.workers)} />
-        <SummaryCard label="Streams activas" value={String(protocol.active)} />
+        <SummaryCard label={t.admin.companies} value={String(protocol.companies)} />
+        <SummaryCard label={t.admin.workers} value={String(protocol.workers)} />
+        <SummaryCard label={t.admin.activeStreams} value={String(protocol.active)} />
         <SummaryCard
-          label="Pausa"
+          label={t.admin.pause}
           value={pauseLabel}
           tone={props.paused === null ? undefined : props.paused ? "warn" : "money"}
         />
-        <SummaryCard label="Bloqueado" value={`${formatAda(protocol.total)} ADA`} />
-        <SummaryCard label="A cobrar ahora" value={`${formatAda(claimable)} ADA`} tone="money" />
-        <SummaryCard label="Cobrado" value={`${formatAda(protocol.withdrawn)} ADA`} />
-        <SummaryCard label="Comisión de creación" value={`${formatAda(commission)} ADA`} />
+        <SummaryCard label={t.admin.locked} value={`${formatAda(protocol.total, locale)} ADA`} />
+        <SummaryCard
+          label={t.admin.claimableNow}
+          value={`${formatAda(claimable, locale)} ADA`}
+          tone="money"
+        />
+        <SummaryCard label={t.admin.claimed} value={`${formatAda(protocol.withdrawn, locale)} ADA`} />
+        <SummaryCard
+          label={t.admin.creationFee}
+          value={`${formatAda(commission, locale)} ADA`}
+        />
       </div>
 
       <div
         role="tablist"
-        aria-label="Vistas de administración"
+        aria-label={t.admin.viewsAria}
         className="mt-4 flex gap-2 overflow-x-auto pb-1"
       >
         <TabButton active={tab === "companies"} onClick={() => setTab("companies")}>
           <BuildingsIcon size={16} aria-hidden="true" />
-          Empresas ({companies.length})
+          {t.admin.tabCompanies(companies.length)}
         </TabButton>
         <TabButton active={tab === "workers"} onClick={() => setTab("workers")}>
           <UsersIcon size={16} aria-hidden="true" />
-          Trabajadores ({protocol.workers})
+          {t.admin.tabWorkers(protocol.workers)}
         </TabButton>
         <TabButton active={tab === "activity"} onClick={() => setTab("activity")}>
           <ClockCounterClockwiseIcon size={16} aria-hidden="true" />
-          Actividad
+          {t.admin.tabActivity}
         </TabButton>
       </div>
 
@@ -218,15 +234,15 @@ export default function AdminDashboard(props: {
 
       {props.paused ? (
         <p className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
-          El protocolo está pausado: no se pueden cobrar streams nuevas.
+          {t.admin.pausedNote}
         </p>
       ) : null}
 
       <div className="mt-4">
         {tab === "companies" ? (
-          <div role="tabpanel" aria-label="Empresas" className="space-y-3">
+          <div role="tabpanel" aria-label={t.admin.companiesAria} className="space-y-3">
             {companies.length === 0 ? (
-              <EmptyState>No hay empresas con streams en el script.</EmptyState>
+              <EmptyState>{t.admin.noCompanies}</EmptyState>
             ) : (
               companies.map((company) => (
                 <CompanyCard
@@ -246,15 +262,15 @@ export default function AdminDashboard(props: {
         ) : null}
 
         {tab === "workers" ? (
-          <div role="tabpanel" aria-label="Trabajadores por empresa" className="space-y-3">
+          <div role="tabpanel" aria-label={t.admin.workersPanelAria} className="space-y-3">
             {companies.length === 0 ? (
-              <EmptyState>No hay trabajadores para mostrar todavía.</EmptyState>
+              <EmptyState>{t.admin.noWorkers}</EmptyState>
             ) : (
               companies.map((company) => (
                 <article key={company.pkh} className="neon-frame rounded-2xl p-4">
                   <header className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs text-faint">Empresa</p>
+                      <p className="text-xs text-faint">{t.admin.company}</p>
                       <p className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-ink">
                         <span className="truncate">{labelFor(company.pkh, aliases)}</span>
                         {aliasControl(company.pkh)}
@@ -262,8 +278,7 @@ export default function AdminDashboard(props: {
                       <p className="mt-0.5 truncate text-xs text-faint">{company.pkh}</p>
                     </div>
                     <p className="text-xs text-faint">
-                      {company.workers} trabajador{company.workers === 1 ? "" : "es"} ·{" "}
-                      {company.streams} stream{company.streams === 1 ? "" : "s"}
+                      {t.admin.companyCounts(company.workers, company.streams)}
                     </p>
                   </header>
                   <WorkerTable
@@ -282,11 +297,8 @@ export default function AdminDashboard(props: {
             <div className="neon-frame rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">Historial on-chain</h3>
-                  <p className="mt-1 text-xs text-faint text-pretty">
-                    Transacciones de la dirección actual del script. Los cierres se muestran con
-                    los datos que expone la cadena.
-                  </p>
+                  <h3 className="text-sm font-semibold text-ink">{t.admin.historyTitle}</h3>
+                  <p className="mt-1 text-xs text-faint text-pretty">{t.admin.historyBody}</p>
                 </div>
                 <button
                   type="button"
@@ -295,7 +307,7 @@ export default function AdminDashboard(props: {
                   disabled={activity.loading}
                 >
                   <ArrowClockwiseIcon size={14} aria-hidden="true" />
-                  {activity.loading ? "Cargando…" : "Actualizar"}
+                  {activity.loading ? t.admin.loading : t.admin.refresh}
                 </button>
               </div>
 
@@ -306,7 +318,7 @@ export default function AdminDashboard(props: {
               ) : null}
 
               {!activity.loading && activity.events.length === 0 && !activity.error ? (
-                <p className="mt-4 text-sm text-faint">Todavía no hay transacciones.</p>
+                <p className="mt-4 text-sm text-faint">{t.admin.noTransactions}</p>
               ) : null}
 
               {activity.events.length > 0 ? (
@@ -321,7 +333,7 @@ export default function AdminDashboard(props: {
                     onClick={activity.loadMore}
                     disabled={activity.loading}
                   >
-                    {activity.loading ? "Cargando…" : "Cargar más"}
+                    {activity.loading ? t.admin.loading : t.admin.loadMore}
                   </button>
                 </div>
               ) : null}
@@ -332,33 +344,37 @@ export default function AdminDashboard(props: {
 
       <dl className="mt-4 grid gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-xs sm:grid-cols-3">
         <div className="min-w-0">
-          <dt className="text-faint">Comisión al abrir</dt>
+          <dt className="text-faint">{t.admin.openingFee}</dt>
           <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
             {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} %
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-faint">Tesorería</dt>
-          <dd className="mt-0.5 truncate text-muted">{config.treasuryAddress || "sin configurar"}</dd>
+          <dt className="text-faint">{t.admin.treasury}</dt>
+          <dd className="mt-0.5 truncate text-muted">
+            {config.treasuryAddress || t.admin.notConfigured}
+          </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-faint">Dirección del script</dt>
+          <dt className="text-faint">{t.admin.scriptAddress}</dt>
           <dd className="mt-0.5 flex min-w-0 items-center gap-2">
-            <code className="min-w-0 truncate text-muted">{props.scriptAddress ?? "sin configurar"}</code>
+            <code className="min-w-0 truncate text-muted">
+              {props.scriptAddress ?? t.admin.notConfigured}
+            </code>
             {props.scriptAddress ? (
               <button
                 type="button"
                 className={ghostButton}
                 onClick={() => void copyScript()}
-                aria-label="Copiar dirección del script"
+                aria-label={t.admin.copyAria}
               >
                 <CopyIcon size={14} aria-hidden="true" />
-                {copied ? "Copiada" : "Copiar"}
+                {copied ? t.admin.copied : t.admin.copy}
               </button>
             ) : null}
             {copyError ? (
               <span className="text-xs text-danger" role="alert">
-                No se pudo copiar
+                {t.admin.copyError}
               </span>
             ) : null}
           </dd>
@@ -417,12 +433,13 @@ function CompanyCard(props: {
   onToggle: () => void;
   aliasControl: (pkh: string) => ReactNode;
 }) {
+  const { locale, t } = useI18n();
   const { company } = props;
   return (
     <article className="neon-frame rounded-2xl p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs text-faint">Empresa</p>
+          <p className="text-xs text-faint">{t.admin.company}</p>
           <p className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-ink">
             <span className="truncate">{labelFor(company.pkh, props.aliases)}</span>
             {props.aliasControl(company.pkh)}
@@ -430,21 +447,21 @@ function CompanyCard(props: {
           <p className="mt-0.5 truncate text-xs text-faint">{company.pkh}</p>
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <Badge>{company.streams} streams</Badge>
-          <Badge>{company.active} activas</Badge>
-          <Badge>{company.workers} trabajadores</Badge>
+          <Badge>{t.admin.badgeStreams(company.streams)}</Badge>
+          <Badge>{t.admin.badgeActive(company.active)}</Badge>
+          <Badge>{t.admin.badgeWorkers(company.workers)}</Badge>
         </div>
       </header>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <Stat label="Bloqueado" value={`${formatAda(company.total)} ADA`} />
-        <Stat label="Cobrado" value={`${formatAda(company.withdrawn)} ADA`} />
-        <Stat label="Desde" value={formatTime(company.start)} />
-        <Stat label="Hasta" value={formatTime(company.end)} />
+        <Stat label={t.admin.locked} value={`${formatAda(company.total, locale)} ADA`} />
+        <Stat label={t.admin.claimed} value={`${formatAda(company.withdrawn, locale)} ADA`} />
+        <Stat label={t.admin.statFrom} value={formatTime(company.start, locale)} />
+        <Stat label={t.admin.statTo} value={formatTime(company.end, locale)} />
       </dl>
 
       <button type="button" className={ghostButton + " mt-4"} onClick={props.onToggle}>
-        {props.expanded ? "Ocultar trabajadores" : `Ver trabajadores (${company.workers})`}
+        {props.expanded ? t.admin.hideWorkers : t.admin.showWorkers(company.workers)}
       </button>
 
       {props.expanded ? (
@@ -463,20 +480,21 @@ function WorkerTable(props: {
   aliases: Aliases;
   aliasControl: (pkh: string) => ReactNode;
 }) {
+  const { locale, t } = useI18n();
   if (props.workers.length === 0) {
-    return <p className="mt-4 text-sm text-faint">Sin trabajadores.</p>;
+    return <p className="mt-4 text-sm text-faint">{t.admin.noWorkersTable}</p>;
   }
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[42rem] text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs text-faint">
-            <th className="py-2 pr-3 font-medium">Trabajador</th>
-            <th className="py-2 pr-3 font-medium">Streams</th>
-            <th className="py-2 pr-3 font-medium">Activas</th>
-            <th className="py-2 pr-3 font-medium">Total</th>
-            <th className="py-2 pr-3 font-medium">Cobrado</th>
-            <th className="py-2 font-medium">Termina</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableWorker}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableStreams}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableActive}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableTotal}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableClaimed}</th>
+            <th className="py-2 font-medium">{t.admin.tableEnds}</th>
           </tr>
         </thead>
         <tbody>
@@ -493,9 +511,13 @@ function WorkerTable(props: {
               </td>
               <td className="py-2 pr-3 tabular-nums text-muted">{worker.streams}</td>
               <td className="py-2 pr-3 tabular-nums text-muted">{worker.active}</td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{formatAda(worker.total)}</td>
-              <td className="py-2 pr-3 tabular-nums text-ink">{formatAda(worker.withdrawn)}</td>
-              <td className="py-2 tabular-nums text-muted">{formatTime(worker.end)}</td>
+              <td className="py-2 pr-3 tabular-nums text-ink">
+                {formatAda(worker.total, locale)}
+              </td>
+              <td className="py-2 pr-3 tabular-nums text-ink">
+                {formatAda(worker.withdrawn, locale)}
+              </td>
+              <td className="py-2 tabular-nums text-muted">{formatTime(worker.end, locale)}</td>
             </tr>
           ))}
         </tbody>
@@ -505,33 +527,44 @@ function WorkerTable(props: {
 }
 
 function ActivityTable(props: { events: ProtocolEvent[]; aliases: Aliases }) {
+  const { locale, t } = useI18n();
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[54rem] text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs text-faint">
-            <th className="py-2 pr-3 font-medium">Fecha</th>
-            <th className="py-2 pr-3 font-medium">Acción</th>
-            <th className="py-2 pr-3 font-medium">Empresa</th>
-            <th className="py-2 pr-3 font-medium">Trabajador</th>
-            <th className="py-2 pr-3 font-medium">Total</th>
-            <th className="py-2 pr-3 font-medium">Acumulado</th>
-            <th className="py-2 pr-3 font-medium">Restante</th>
-            <th className="py-2 pr-3 font-medium">Fee</th>
-            <th className="py-2 font-medium">Tx</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableDate}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableAction}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableCompany}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableEmployee}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableTotal}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableAccrued}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableRemaining}</th>
+            <th className="py-2 pr-3 font-medium">{t.admin.tableFee}</th>
+            <th className="py-2 font-medium">{t.admin.tableTx}</th>
           </tr>
         </thead>
         <tbody>
           {props.events.map((event) => {
-            const action = ACTION_LABEL[event.action];
+            const actionLabel =
+              event.action === "create"
+                ? t.admin.actionCreate
+                : event.action === "claim"
+                  ? t.admin.actionClaim
+                  : t.admin.actionCancel;
             return (
               <tr key={event.txHash} className="border-b border-line/60 last:border-0">
                 <td className="whitespace-nowrap py-2 pr-3 text-xs text-muted">
-                  {formatTime(event.time)}
+                  {formatTime(event.time, locale)}
                 </td>
                 <td className="py-2 pr-3">
-                  <span className={"inline-flex rounded-full border px-2 py-0.5 text-xs " + action.className}>
-                    {action.label}
+                  <span
+                    className={
+                      "inline-flex rounded-full border px-2 py-0.5 text-xs " +
+                      ACTION_CLASS[event.action]
+                    }
+                  >
+                    {actionLabel}
                   </span>
                 </td>
                 <td className="py-2 pr-3 text-xs text-ink">
@@ -541,16 +574,18 @@ function ActivityTable(props: { events: ProtocolEvent[]; aliases: Aliases }) {
                   {event.recipient ? labelFor(event.recipient, props.aliases) : "—"}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-ink">
-                  {event.total > 0 ? `${formatAda(event.total)} ADA` : "—"}
+                  {event.total > 0 ? `${formatAda(event.total, locale)} ADA` : "—"}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-ink">
-                  {event.action === "cancel" ? "—" : `${formatAda(event.withdrawn)} ADA`}
+                  {event.action === "cancel" ? "—" : `${formatAda(event.withdrawn, locale)} ADA`}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-ink">
-                  {event.action === "cancel" ? "—" : `${formatAda(event.remaining)} ADA`}
+                  {event.action === "cancel"
+                    ? "—"
+                    : `${formatAda(event.remaining, locale)} ADA`}
                 </td>
                 <td className="py-2 pr-3 tabular-nums text-xs text-muted">
-                  {event.fee > 0 ? `${formatAda(event.fee)} ADA` : "—"}
+                  {event.fee > 0 ? `${formatAda(event.fee, locale)} ADA` : "—"}
                 </td>
                 <td className="py-2">
                   <a
@@ -558,7 +593,7 @@ function ActivityTable(props: { events: ProtocolEvent[]; aliases: Aliases }) {
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
-                    aria-label={`Ver transacción ${event.txHash} en Cardanoscan`}
+                    aria-label={t.admin.txAria(event.txHash)}
                   >
                     {event.txHash.slice(0, 8)}…
                     <ArrowSquareOutIcon size={12} aria-hidden="true" />

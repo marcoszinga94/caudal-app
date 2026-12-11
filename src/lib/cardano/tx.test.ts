@@ -96,7 +96,7 @@ describe("createStreamParts", () => {
         FIXED_NOW,
         75,
       ),
-    ).toThrow("monto");
+    ).toThrow("streamAmountRange");
 
     expect(() =>
       createStreamParts(
@@ -110,7 +110,7 @@ describe("createStreamParts", () => {
         FIXED_NOW,
         75,
       ),
-    ).toThrow("duración");
+    ).toThrow("streamDurationRange");
   });
 
   it("cobra la comisión de creación cuando supera el min-UTxO", () => {
@@ -200,7 +200,7 @@ describe("claimStreamParts", () => {
     });
     expect(() =>
       claimStreamParts(tiny, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW),
-    ).toThrow("Todavía no hay suficiente devengado");
+    ).toThrow("payoutNotEnough");
   });
 
   it("rechaza cobrar si la continuación queda por debajo del mínimo", () => {
@@ -211,7 +211,7 @@ describe("claimStreamParts", () => {
     });
     expect(() =>
       claimStreamParts(almostDone, SCRIPT, SETTINGS_UTXO, WORKER_ADDRESS, FIXED_NOW),
-    ).toThrow("Queda menos del mínimo de ADA");
+    ).toThrow("payoutBelowMin");
   });
 });
 

@@ -94,8 +94,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("el admin ve empresas, trabajadores y actividad", async ({ page }) => {
-  await page.goto("/app");
-  await page.getByRole("button", { name: /lace/i }).click();
+  await page.goto("/es/app");
+  await page.getByRole("button", { name: "lace", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Administración" })).toBeVisible({
     timeout: 20_000,
@@ -117,8 +117,8 @@ test("el admin ve empresas, trabajadores y actividad", async ({ page }) => {
 });
 
 test("el admin puede ponerle un alias a una empresa", async ({ page }) => {
-  await page.goto("/app");
-  await page.getByRole("button", { name: /lace/i }).click();
+  await page.goto("/es/app");
+  await page.getByRole("button", { name: "lace", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Administración" })).toBeVisible({
     timeout: 20_000,
   });
@@ -138,8 +138,8 @@ test("sin streams el panel muestra el estado vacío", async ({ page }) => {
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
 
-  await page.goto("/app");
-  await page.getByRole("button", { name: /lace/i }).click();
+  await page.goto("/es/app");
+  await page.getByRole("button", { name: "lace", exact: true }).click();
 
   // Sin streams la wallet arranca como empresa: el admin se elige a mano.
   await clickCentered(page.getByRole("button", { name: "Admin" }));

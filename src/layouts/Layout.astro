@@ -1,31 +1,49 @@
 ---
 import "@fontsource-variable/manrope";
 import "../styles/global.css";
+import type { Locale } from "../i18n";
+import { localizePath } from "../i18n";
+import { commonCopy } from "../i18n/common";
 
 interface Props {
   title: string;
   description: string;
+  locale: Locale;
 }
 
-const { title, description } = Astro.props;
+const { title, description, locale } = Astro.props;
+const copy = commonCopy[locale];
+
+const pathname = Astro.url.pathname;
+const enPath = localizePath(pathname, "en");
+const esPath = localizePath(pathname, "es");
+const absolute = (path: string): string => new URL(path, Astro.site ?? Astro.url).toString();
+const ogLocale = locale === "en" ? "en_US" : "es_AR";
+const ogLocaleAlternate = locale === "en" ? "es_AR" : "en_US";
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={absolute(pathname)} />
+    <link rel="alternate" hreflang="en" href={absolute(enPath)} />
+    <link rel="alternate" hreflang="es" href={absolute(esPath)} />
+    <link rel="alternate" hreflang="x-default" href={absolute(enPath)} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={ogLocaleAlternate} />
     <meta name="theme-color" content="#000000" />
     <script is:inline src="/has-js.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <a class="skip-link" href="#main">{copy.skipToContent}</a>
     <slot />
 
     <script>

@@ -129,7 +129,7 @@ describe("claimStreamTx", () => {
 
     await expect(
       claimStreamTx(fundedWallet() as never, makeStream(), WORKER_ADDRESS, { script: SCRIPT }),
-    ).rejects.toThrow("No encontré el UTxO de Settings en preprod.");
+    ).rejects.toThrow("settingsMissing");
     expect(mocks.getProvider).not.toHaveBeenCalled();
   });
 
@@ -159,8 +159,8 @@ describe("claimStreamTx", () => {
       onProgress: progress,
     });
 
-    expect(progress).toHaveBeenCalledWith("Preparando tu wallet para recibir el contrato…");
-    expect(progress).toHaveBeenCalledWith("Wallet lista. Ahora se firma la operación…");
+    expect(progress).toHaveBeenCalledWith("preparingClaim");
+    expect(progress).toHaveBeenCalledWith("walletReady");
     expect(built.partialTx).toBeTruthy();
   }, 30_000);
 
@@ -183,7 +183,7 @@ describe("claimStreamTx", () => {
         script: SCRIPT,
         settingsUtxo: SETTINGS_UTXO,
       }),
-    ).rejects.toThrow("La wallet necesita al menos ~8 tADA");
+    ).rejects.toThrow("walletCollateralNeeded");
   });
 
   it("falla si el split no deja un UTxO de colateral", async () => {
@@ -205,7 +205,7 @@ describe("claimStreamTx", () => {
         script: SCRIPT,
         settingsUtxo: SETTINGS_UTXO,
       }),
-    ).rejects.toThrow("No pudimos preparar la wallet todavía.");
+    ).rejects.toThrow("walletNotReady");
   }, 30_000);
 });
 

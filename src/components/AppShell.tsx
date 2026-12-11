@@ -1,13 +1,15 @@
 // Debe ir primero: completa Buffer antes de que se evalúe @meshsdk/core.
 import "../lib/polyfills";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import {
   BuildingsIcon,
   CloudArrowUpIcon,
   CloudIcon,
   EnvelopeSimpleIcon,
+  EyeIcon,
+  EyeSlashIcon,
   KeyIcon,
   LockKeyIcon,
   LockOpenIcon,
@@ -54,12 +56,9 @@ import { streamTotals, useStreams } from "../lib/app/useStreams";
 import { friendlyError } from "../lib/app/errors";
 import { MIN_ACCOUNT_PASSWORD, MIN_PASSPHRASE, useCloudVault, type CloudVault } from "../lib/app/cloud";
 import AdminDashboard from "./AdminDashboard";
-
-const ROLE_LABEL: Record<Role, string> = {
-  admin: "Admin",
-  empresa: "Empresa",
-  trabajador: "Trabajador",
-};
+import type { Locale } from "../i18n";
+import { localizePath } from "../i18n";
+import { I18nProvider, useI18n } from "../i18n/context";
 
 const inputClass =
   "field-neon w-full min-h-11 rounded-xl px-3 py-2 text-base text-ink placeholder:text-faint";
@@ -70,7 +69,69 @@ const primaryButton =
 const ghostButton =
   "btn-ghost-neon inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
 
-export default function AppShell() {
+// Input de contraseña con botón para alternar entre texto y puntos.
+function PasswordField(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  minLength?: number;
+  placeholder?: string;
+}) {
+  const { t } = useI18n();
+  const [visible, setVisible] = useState(false);
+  const id = useId();
+
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs text-faint">
+        {props.label}
+      </label>
+      <div className="relative mt-1">
+        <input
+          id={id}
+          type={visible ? "text" : "password"}
+          required
+          minLength={props.minLength}
+          className={inputClass + " pr-12"}
+          value={props.value}
+          onChange={(event) => props.onChange(event.target.value)}
+          autoComplete={props.autoComplete}
+          placeholder={props.placeholder}
+        />
+        <button
+          type="button"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+          aria-label={visible ? t.login.hidePassword : t.login.showPassword}
+          aria-pressed={visible}
+          onClick={() => setVisible((current) => !current)}
+        >
+          {visible ? (
+            <EyeSlashIcon size={18} aria-hidden="true" />
+          ) : (
+            <EyeIcon size={18} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const formatPercent = (bps: number, locale: Locale): string => {
+  const value = (bps / 100).toFixed(2);
+  return locale === "es" ? value.replace(".", ",") : value;
+};
+
+export default function AppShell(props: { locale: Locale; alternateHref: string }) {
+  return (
+    <I18nProvider locale={props.locale}>
+      <Shell alternateHref={props.alternateHref} />
+    </I18nProvider>
+  );
+}
+
+function Shell(props: { alternateHref: string }) {
+  const { locale, t } = useI18n();
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
@@ -79,8 +140,8 @@ export default function AppShell() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
 
-  const store = useStreams(session);
-  const cloud = useCloudVault();
+  const store = useStreams(session, locale);
+  const cloud = useCloudVault(locale);
 
   useEffect(() => {
     setWallets(listWallets());
@@ -189,6 +250,7 @@ export default function AppShell() {
         onUpdateLocal={editAccount}
         onRemoveLocal={dropAccount}
         onImportLocal={importLocalAccounts}
+        alternateHref={props.alternateHref}
       />
     );
   }
@@ -201,7 +263,10 @@ export default function AppShell() {
             className="neon-dot h-2 w-2 shrink-0 rounded-full bg-money"
             aria-hidden="true"
           />
-          <a href="/" className="text-sm font-semibold text-ink hover:underline">
+          <a
+            href={localizePath("/", locale)}
+            className="text-sm font-semibold text-ink hover:underline"
+          >
             Caudal
           </a>
           <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80 sm:inline">
@@ -214,28 +279,39 @@ export default function AppShell() {
             <WalletIcon size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-xs text-faint">{shortAddress(session.address)}</p>
-              <p className="hidden text-sm font-semibold text-ink sm:block">wallet conectada</p>
+              <p className="hidden text-sm font-semibold text-ink sm:block">
+                {t.header.walletConnected}
+              </p>
             </div>
           </div>
+          <a
+            href={props.alternateHref}
+            hrefLang={locale === "en" ? "es" : "en"}
+            lang={locale === "en" ? "es" : "en"}
+            aria-label={t.switch.to}
+            className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-accent/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {t.switch.short}
+          </a>
           <button
             type="button"
             className={ghostButton}
             onClick={() => setSession(null)}
-            aria-label="Salir de la wallet"
+            aria-label={t.header.signOut}
           >
             <SignOutIcon size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">Salir</span>
+            <span className="hidden sm:inline">{t.header.signOut}</span>
           </button>
         </div>
       </header>
 
       <nav
         className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
-        aria-label="Roles"
+        aria-label={t.header.rolesNav}
       >
         {!store.loaded ? (
           <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm text-faint">
-            Detectando permisos…
+            {t.header.detecting}
           </span>
         ) : (
           roles.map((item) => {
@@ -256,19 +332,19 @@ export default function AppShell() {
                 }
               >
                 <Icon size={16} aria-hidden="true" />
-                {ROLE_LABEL[item]}
+                {t.roles[item]}
               </button>
             );
           })
         )}
         <span className="ml-auto hidden self-center text-xs text-faint sm:inline">
-          Permisos derivados de la wallet y de la cadena
+          {t.header.permissions}
         </span>
       </nav>
 
       {store.missing.length > 0 ? (
         <p className="mt-6 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
-          Falta configuración para operar en preprod: {store.missing.join(", ")}. Completala en{" "}
+          {t.header.missingConfig(store.missing.join(", "))}{" "}
           <code className="text-warn">.env</code>.
         </p>
       ) : null}
@@ -281,7 +357,7 @@ export default function AppShell() {
           <p>{store.error}</p>
           {store.errorDetail ? (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs opacity-80">Detalle técnico</summary>
+              <summary className="cursor-pointer text-xs opacity-80">{t.header.technicalDetail}</summary>
               <pre className="mt-2 whitespace-pre-wrap break-words text-xs opacity-80">
                 {store.errorDetail}
               </pre>
@@ -316,29 +392,29 @@ export default function AppShell() {
         <>
           <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
-              <p className="text-xs text-faint">Disponible ahora</p>
+              <p className="text-xs text-faint">{t.dashboard.availableNow}</p>
               <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
-                {formatAda(totals.available)} ADA
+                {formatAda(totals.available, locale)} ADA
               </p>
             </div>
             <div className="neon-frame rounded-2xl p-4">
-              <p className="text-xs text-faint">Streams activos</p>
+              <p className="text-xs text-faint">{t.dashboard.activeStreams}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
               <p className="text-xs text-faint">
-                comisión {(config.createFeeBps / 100).toFixed(2).replace(".", ",")} % al abrir
+                {t.dashboard.feeAtOpen(`${formatPercent(config.createFeeBps, locale)} %`)}
               </p>
             </div>
             <div className="neon-frame rounded-2xl p-4">
-              <p className="text-xs text-faint">Comisión de creación</p>
+              <p className="text-xs text-faint">{t.dashboard.creationFee}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-                {formatAda(totals.fee)} ADA
+                {formatAda(totals.fee, locale)} ADA
               </p>
               <p className="text-xs text-faint">
                 {store.paused === null
-                  ? "pausa desconocida"
+                  ? t.dashboard.pauseUnknown
                   : store.paused
-                    ? "protocolo pausado"
-                    : "protocolo activo"}
+                    ? t.dashboard.pausePaused
+                    : t.dashboard.pauseActive}
               </p>
             </div>
           </section>
@@ -361,15 +437,12 @@ export default function AppShell() {
               ) : null}
               {role === "trabajador" ? (
                 <div className="neon-frame rounded-2xl p-6">
-                  <h2 className="text-lg font-semibold text-ink">Tu cobro</h2>
-                  <p className="mt-2 text-sm text-muted text-pretty">
-                    Entrás, ves cuánto tenés disponible y cobrás cuando querés. Cada cobro deja el
-                    resto corriendo.
-                  </p>
+                  <h2 className="text-lg font-semibold text-ink">{t.worker.title}</h2>
+                  <p className="mt-2 text-sm text-muted text-pretty">{t.worker.body}</p>
                   <p className="mt-4 text-xs text-faint">
                     {store.streams.length === 0
-                      ? "Todavía no hay streams para esta wallet."
-                      : `${visible.length} stream${visible.length === 1 ? "" : "s"} a tu nombre.`}
+                      ? t.worker.noStreams
+                      : t.worker.streamsFor(visible.length)}
                   </p>
                 </div>
               ) : null}
@@ -419,7 +492,9 @@ function Login(props: {
   onUpdateLocal: (id: string, label: string, words: string, remember: boolean) => void;
   onRemoveLocal: (id: string) => void;
   onImportLocal: () => Promise<void>;
+  alternateHref: string;
 }) {
+  const { locale, t } = useI18n();
   const [editing, setEditing] = useState<{ scope: "local" | "cloud"; id: string | null } | null>(
     null,
   );
@@ -434,6 +509,7 @@ function Login(props: {
   const [authMode, setAuthMode] = useState<"signIn" | "signUp" | "link" | "reset">("signIn");
   const [notice, setNotice] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [linkSent, setLinkSent] = useState(false);
 
@@ -467,7 +543,7 @@ function Login(props: {
   const saveAccount = async (): Promise<void> => {
     if (!editing) return;
     if (!testOnly) {
-      setAccountError("Confirmá que es una cuenta de prueba de Preprod y no una wallet real.");
+      setAccountError(t.login.confirmError);
       return;
     }
     setAccountError(null);
@@ -535,17 +611,14 @@ function Login(props: {
     setNotice(null);
     void props.cloud.resetPassword(email).then((ok) => {
       if (ok) {
-        setNotice(
-          `Te mandamos un mail a ${email} con un link para definir tu contraseña. Abrilo en este dispositivo.`,
-        );
+        setNotice(`${t.login.resetSentBefore}${email}${t.login.resetSentAfter}`);
       }
     });
   };
 
-  const submitNewPassword: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
-    event.preventDefault();
+  const savePassword = (): void => {
     if (password !== confirmPassword) {
-      setRecoveryError("Las contraseñas no coinciden.");
+      setRecoveryError(t.login.passwordsDontMatch);
       return;
     }
     setRecoveryError(null);
@@ -553,9 +626,68 @@ function Login(props: {
       if (!ok) return;
       setPassword("");
       setConfirmPassword("");
-      setNotice("Contraseña actualizada. Ya podés entrar con ella.");
+      setChangingPassword(false);
+      setNotice(t.login.passwordUpdated);
     });
   };
+
+  const submitPassword: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
+    event.preventDefault();
+    savePassword();
+  };
+
+  const cancelPassword = (): void => {
+    setChangingPassword(false);
+    setPassword("");
+    setConfirmPassword("");
+    setRecoveryError(null);
+  };
+
+  const passwordFields = () => (
+    <>
+      <PasswordField
+        label={t.login.newPassword}
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+        minLength={MIN_ACCOUNT_PASSWORD}
+      />
+      <PasswordField
+        label={t.login.repeatPassword}
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+        minLength={MIN_ACCOUNT_PASSWORD}
+      />
+      {recoveryError ? (
+        <p className="text-sm text-danger" role="alert">
+          {recoveryError}
+        </p>
+      ) : null}
+    </>
+  );
+
+  const passwordForm = () => (
+    <form
+      onSubmit={submitPassword}
+      className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
+    >
+      <p className="text-sm font-semibold text-ink">{t.login.passwordFormTitle}</p>
+      {passwordFields()}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
+          <LockOpenIcon size={16} aria-hidden="true" />
+          {props.cloud.busy ? t.login.saving : t.login.savePassword}
+        </button>
+        <button type="button" className={ghostButton} onClick={cancelPassword}>
+          {t.login.cancel}
+        </button>
+      </div>
+      <p className="text-xs text-faint text-pretty">
+        {t.login.passwordFormHint}
+      </p>
+    </form>
+  );
 
   const submitUnlock: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
     event.preventDefault();
@@ -574,25 +706,25 @@ function Login(props: {
       className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
     >
       <p className="text-sm font-semibold text-ink">
-        {editing?.id ? "Editar cuenta" : "Nueva cuenta"}
+        {editing?.id ? t.login.editAccount : t.login.newAccount}
       </p>
       <label className="block">
-        <span className="text-xs text-faint">Nombre</span>
+        <span className="text-xs text-faint">{t.login.name}</span>
         <input
           className={inputClass + " mt-1"}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          placeholder="Admin, Empresa, Trabajador"
+          placeholder={t.login.namePlaceholder}
           autoComplete="off"
         />
       </label>
       <label className="block">
-        <span className="text-xs text-faint">Frase semilla</span>
+        <span className="text-xs text-faint">{t.login.seed}</span>
         <textarea
           className={inputClass + " mt-1 resize-none"}
           value={words}
           onChange={(event) => setWords(event.target.value)}
-          placeholder="doce o veinticuatro palabras separadas por espacios"
+          placeholder={t.login.seedPlaceholder}
           rows={3}
           autoComplete="off"
           spellCheck={false}
@@ -605,7 +737,7 @@ function Login(props: {
           onChange={(event) => setTestOnly(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-money"
         />
-        <span>Confirmo que es una cuenta de prueba de Preprod y no una wallet real.</span>
+        <span>{t.login.confirmTest}</span>
       </label>
       <label className="flex items-start gap-2 text-xs text-faint">
         <input
@@ -614,7 +746,7 @@ function Login(props: {
           onChange={(event) => setRemember(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
         />
-        <span>Recordar en este navegador (queda en localStorage, sin cifrar).</span>
+        <span>{t.login.remember}</span>
       </label>
       {accountError ? (
         <p className="text-sm text-danger" role="alert">
@@ -622,14 +754,14 @@ function Login(props: {
         </p>
       ) : null}
       <p className="text-xs text-warn text-pretty">
-        Solo para pruebas en Preprod. No uses una frase de mainnet NI una wallet con fondos reales.
+        {t.login.warning}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="submit" className={primaryButton} disabled={props.connecting !== null || !testOnly}>
-          {editing?.id ? "Guardar cambios" : "Agregar cuenta"}
+          {editing?.id ? t.login.saveChanges : t.login.addAccount}
         </button>
         <button type="button" className={ghostButton} onClick={resetForm}>
-          Cancelar
+          {t.login.cancel}
         </button>
       </div>
     </form>
@@ -639,42 +771,49 @@ function Login(props: {
     <div className="mx-auto w-full max-w-2xl px-6 py-12 sm:py-16">
       <div className="flex items-center justify-between gap-3">
         <a
-          href="/"
+          href={localizePath("/", locale)}
           className="inline-flex min-h-11 items-center gap-2 text-sm text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           ← Caudal
         </a>
-        <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
-          preprod
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-neon/80">
+            preprod
+          </span>
+          <a
+            href={props.alternateHref}
+            hrefLang={locale === "en" ? "es" : "en"}
+            lang={locale === "en" ? "es" : "en"}
+            aria-label={t.switch.to}
+            className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-accent/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {t.switch.short}
+          </a>
+        </div>
       </div>
 
       <h1 className="mt-8 text-4xl font-semibold tracking-tight text-balance">
-        Entrá con tu wallet
+        {t.login.title}
       </h1>
-      <p className="mt-4 text-base text-muted text-pretty">
-        La identidad es la wallet y los permisos salen de la cadena. Admin ve el protocolo,
-        empresa abre streams, trabajador cobra. Las cuentas en la nube son opcionales: suman
-        un login con email.
-      </p>
+      <p className="mt-4 text-base text-muted text-pretty">{t.login.body}</p>
 
       <div className="neon-frame mt-8 rounded-3xl p-6">
         <div className="flex items-center gap-2">
           <WalletIcon size={18} className="text-money" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-ink">Wallet CIP-30 en preprod</h2>
+          <h2 className="text-lg font-semibold text-ink">{t.login.walletTitle}</h2>
         </div>
 
         {props.wallets.length === 0 ? (
           <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
             <p className="text-sm text-muted text-pretty">
-              No detecté wallets instaladas. Instalá Lace o Eternl y recargá la página.
+              {t.login.noWallets}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <a href="https://www.lace.io" target="_blank" rel="noreferrer" className={ghostButton}>
-                Descargar Lace
+                {t.login.download("Lace")}
               </a>
               <a href="https://eternl.io" target="_blank" rel="noreferrer" className={ghostButton}>
-                Descargar Eternl
+                {t.login.download("Eternl")}
               </a>
             </div>
           </div>
@@ -694,13 +833,12 @@ function Login(props: {
                   ) : (
                     <WalletIcon size={16} aria-hidden="true" />
                   )}
-                  {props.connecting === wallet.name ? "Conectando…" : wallet.name}
+                  {props.connecting === wallet.name ? t.login.connecting : wallet.name}
                 </button>
               ))}
             </div>
             <p className="mt-3 text-xs text-faint text-pretty">
-              La cuenta la elegís en el popup de la wallet. Para cambiar de cuenta, salí y volvé a
-              conectar.
+              {t.login.accountPick}
             </p>
           </>
         )}
@@ -717,18 +855,17 @@ function Login(props: {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CloudIcon size={18} className="text-money" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-ink">Cuentas en la nube</h2>
+              <h2 className="text-lg font-semibold text-ink">{t.login.cloudTitle}</h2>
             </div>
             {props.cloud.status === "unlocked" ? (
               <button type="button" className={ghostButton} onClick={() => props.cloud.lock()}>
                 <LockKeyIcon size={16} aria-hidden="true" />
-                Bloquear
+                {t.login.lock}
               </button>
             ) : null}
           </div>
           <p className="mt-2 text-sm text-muted text-pretty">
-            Cifradas en Supabase. La contraseña de la cuenta y la passphrase del vault son
-            distintas: esta última nunca sale de este navegador.
+            {t.login.cloudBody}
           </p>
 
           {notice ? (
@@ -742,46 +879,17 @@ function Login(props: {
 
           {props.cloud.recovery ? (
             <form
-              onSubmit={submitNewPassword}
+              onSubmit={submitPassword}
               className="neon-frame neon-frame-2 mt-4 space-y-3 rounded-2xl p-4"
             >
-              <p className="text-sm font-semibold text-ink">Definí tu nueva contraseña</p>
-              <label className="block">
-                <span className="text-xs text-faint">Nueva contraseña</span>
-                <input
-                  type="password"
-                  required
-                  minLength={MIN_ACCOUNT_PASSWORD}
-                  className={inputClass + " mt-1"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs text-faint">Repetí la contraseña</span>
-                <input
-                  type="password"
-                  required
-                  minLength={MIN_ACCOUNT_PASSWORD}
-                  className={inputClass + " mt-1"}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  autoComplete="new-password"
-                />
-              </label>
-              {recoveryError ? (
-                <p className="text-sm text-danger" role="alert">
-                  {recoveryError}
-                </p>
-              ) : null}
+              <p className="text-sm font-semibold text-ink">{t.login.resetTitle}</p>
+              {passwordFields()}
               <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                 <LockOpenIcon size={16} aria-hidden="true" />
-                {props.cloud.busy ? "Guardando…" : "Guardar contraseña"}
+                {props.cloud.busy ? t.login.saving : t.login.savePassword}
               </button>
               <p className="text-xs text-faint text-pretty">
-                Mínimo {MIN_ACCOUNT_PASSWORD} caracteres. Es la contraseña de la cuenta, distinta de
-                la passphrase del vault.
+                {t.login.resetPasswordHint(MIN_ACCOUNT_PASSWORD)}
               </p>
             </form>
           ) : props.cloud.status === "signedOut" ? (
@@ -794,7 +902,7 @@ function Login(props: {
                   onClick={() => switchAuth("signIn")}
                 >
                   <SignInIcon size={16} aria-hidden="true" />
-                  Iniciar sesión
+                  {t.login.signIn}
                 </button>
                 <button
                   type="button"
@@ -803,7 +911,7 @@ function Login(props: {
                   onClick={() => switchAuth("signUp")}
                 >
                   <UserPlusIcon size={16} aria-hidden="true" />
-                  Crear cuenta
+                  {t.login.signUp}
                 </button>
                 <button
                   type="button"
@@ -812,7 +920,7 @@ function Login(props: {
                   onClick={() => switchAuth("link")}
                 >
                   <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                  Link de email
+                  {t.login.emailLink}
                 </button>
               </div>
 
@@ -820,68 +928,68 @@ function Login(props: {
                 linkSent ? (
                   <div className="neon-frame neon-frame-2 mt-4 rounded-2xl p-4">
                     <p className="text-sm text-muted text-pretty">
-                      Te mandamos un link a <span className="text-ink">{email}</span>. Abrilo en este
-                      dispositivo para entrar.
+                      {t.login.linkSentBefore}
+                      <span className="text-ink">{email}</span>
+                      {t.login.linkSentAfter}
                     </p>
                     <button
                       type="button"
                       className={ghostButton + " mt-3"}
                       onClick={() => setLinkSent(false)}
                     >
-                      Usar otro email
+                      {t.login.useOtherEmail}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={submitLink} className="mt-4 space-y-3">
                     <label className="block">
-                      <span className="text-xs text-faint">Email</span>
+                      <span className="text-xs text-faint">{t.login.email}</span>
                       <input
                         type="email"
                         required
                         className={inputClass + " mt-1"}
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="vos@ejemplo.com"
+                        placeholder={t.login.emailPlaceholder}
                         autoComplete="email"
                       />
                     </label>
                     <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                       <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                      {props.cloud.busy ? "Enviando…" : "Enviar link de acceso"}
+                      {props.cloud.busy ? t.login.sending : t.login.sendLink}
                     </button>
                     <p className="text-xs text-faint text-pretty">
-                      Te llega un mail de Supabase con un link. La passphrase del vault se pide
-                      después.
+                      {t.login.linkHint}
                     </p>
                   </form>
                 )
               ) : authMode === "reset" ? (
                 <form onSubmit={submitReset} className="mt-4 space-y-3">
                   <label className="block">
-                    <span className="text-xs text-faint">Email</span>
+                    <span className="text-xs text-faint">{t.login.email}</span>
                     <input
                       type="email"
                       required
                       className={inputClass + " mt-1"}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
-                      placeholder="vos@ejemplo.com"
+                      placeholder={t.login.emailPlaceholder}
                       autoComplete="email"
                     />
                   </label>
                   <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                     <EnvelopeSimpleIcon size={16} aria-hidden="true" />
-                    {props.cloud.busy ? "Enviando…" : "Enviar link para cambiar contraseña"}
+                    {props.cloud.busy ? t.login.sending : t.login.sendResetLink}
                   </button>
                   <button
                     type="button"
                     className={ghostButton}
                     onClick={() => switchAuth("signIn")}
                   >
-                    Volver a iniciar sesión
+                    {t.login.backToSignIn}
                   </button>
                   <p className="text-xs text-faint text-pretty">
-                    Te llega un mail de Supabase. Abrilo para definir una contraseña nueva.
+                    {t.login.resetHint}
                   </p>
                 </form>
               ) : (
@@ -890,29 +998,24 @@ function Login(props: {
                   className="mt-4 space-y-3"
                 >
                   <label className="block">
-                    <span className="text-xs text-faint">Email</span>
+                    <span className="text-xs text-faint">{t.login.email}</span>
                     <input
                       type="email"
                       required
                       className={inputClass + " mt-1"}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
-                      placeholder="vos@ejemplo.com"
+                      placeholder={t.login.emailPlaceholder}
                       autoComplete="email"
                     />
                   </label>
-                  <label className="block">
-                    <span className="text-xs text-faint">Contraseña de la cuenta</span>
-                    <input
-                      type="password"
-                      required
-                      minLength={authMode === "signUp" ? MIN_ACCOUNT_PASSWORD : undefined}
-                      className={inputClass + " mt-1"}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      autoComplete={authMode === "signIn" ? "current-password" : "new-password"}
-                    />
-                  </label>
+                  <PasswordField
+                    label={t.login.accountPassword}
+                    value={password}
+                    onChange={setPassword}
+                    minLength={authMode === "signUp" ? MIN_ACCOUNT_PASSWORD : undefined}
+                    autoComplete={authMode === "signIn" ? "current-password" : "new-password"}
+                  />
                   <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                     {authMode === "signIn" ? (
                       <SignInIcon size={16} aria-hidden="true" />
@@ -921,16 +1024,16 @@ function Login(props: {
                     )}
                     {props.cloud.busy
                       ? authMode === "signIn"
-                        ? "Entrando…"
-                        : "Creando…"
+                        ? t.login.entering
+                        : t.login.creating
                       : authMode === "signIn"
-                        ? "Iniciar sesión"
-                        : "Crear cuenta"}
+                        ? t.login.enter
+                        : t.login.create}
                   </button>
                   <p className="text-xs text-faint text-pretty">
                     {authMode === "signIn"
-                      ? "Usá la contraseña de tu cuenta en la nube, no la del vault. Si no tenés cuenta, creá una."
-                      : `La contraseña debe tener al menos ${MIN_ACCOUNT_PASSWORD} caracteres. Supabase puede pedirte confirmar el mail antes de entrar.`}
+                      ? t.login.signInHint
+                      : t.login.signUpHint(MIN_ACCOUNT_PASSWORD)}
                   </p>
                   {authMode === "signIn" ? (
                     <button
@@ -938,31 +1041,26 @@ function Login(props: {
                       className="text-xs text-faint underline underline-offset-4 hover:text-ink"
                       onClick={() => switchAuth("reset")}
                     >
-                      ¿Olvidaste tu contraseña?
+                      {t.login.forgotPassword}
                     </button>
                   ) : null}
                 </form>
               )}
             </div>
           ) : props.cloud.status === "locked" ? (
-            <form onSubmit={submitUnlock} className="mt-4 space-y-3">
+            <>
+              <form onSubmit={submitUnlock} className="mt-4 space-y-3">
               <p className="text-sm text-muted">
-                Sesión: <span className="text-ink">{props.cloud.email}</span>
+                {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
               </p>
-              <label className="block">
-                <span className="text-xs text-faint">Contraseña del vault</span>
-                <input
-                  type="password"
-                  required
-                  className={inputClass + " mt-1"}
-                  value={passphrase}
-                  onChange={(event) => setPassphrase(event.target.value)}
-                  autoComplete="current-password"
-                />
-              </label>
+              <PasswordField
+                label={t.login.vaultPassword}
+                value={passphrase}
+                onChange={setPassphrase}
+                autoComplete="current-password"
+              />
               <p className="text-xs text-faint text-pretty">
-                Mínimo {MIN_PASSPHRASE} caracteres si es la primera vez. Las bóvedas existentes
-                conservan su contraseña.
+                {t.login.vaultHint(MIN_PASSPHRASE)}
               </p>
               {passphrase.length > 0 ? (
                 <p
@@ -971,32 +1069,41 @@ function Login(props: {
                   }
                 >
                   {passphrase.length >= MIN_PASSPHRASE
-                    ? "Largo aceptable"
-                    : `Faltan ${MIN_PASSPHRASE - passphrase.length} caracteres`}
+                    ? t.login.lengthOk
+                    : t.login.missingChars(MIN_PASSPHRASE - passphrase.length)}
                 </p>
               ) : null}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="submit" className={primaryButton} disabled={props.cloud.busy}>
                   <LockOpenIcon size={16} aria-hidden="true" />
-                  {props.cloud.busy ? "Abriendo…" : "Desbloquear"}
+                  {props.cloud.busy ? t.login.unlocking : t.login.unlock}
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => setChangingPassword(true)}
+                  disabled={props.cloud.busy}
+                >
+                  {t.login.definePassword}
                 </button>
                 <button
                   type="button"
                   className={ghostButton}
                   onClick={signOut}
                 >
-                  Salir
+                  {t.login.exit}
                 </button>
               </div>
               <p className="text-xs text-faint text-pretty">
-                La primera vez, esta contraseña crea el vault. Si la olvidás, las cuentas no se
-                pueden recuperar.
+                {t.login.vaultFirstTime}
               </p>
             </form>
+            {changingPassword ? passwordForm() : null}
+            </>
           ) : (
             <div className="mt-4">
               <p className="text-sm text-muted">
-                Sesión: <span className="text-ink">{props.cloud.email}</span>
+                {t.login.session}: <span className="text-ink">{props.cloud.email}</span>
               </p>
 
               {props.cloud.accounts.length > 0 ? (
@@ -1011,13 +1118,13 @@ function Login(props: {
                       >
                         <UserIcon size={16} aria-hidden="true" />
                         <span className="truncate">
-                          {props.connecting === account.id ? "Conectando…" : account.label}
+                          {props.connecting === account.id ? t.login.connecting : account.label}
                         </span>
                       </button>
                       <button
                         type="button"
                         className={ghostButton + " px-3"}
-                        aria-label={`Editar ${account.label}`}
+                        aria-label={t.login.editAria(account.label)}
                         onClick={() => startEdit("cloud", account)}
                       >
                         <PencilSimpleIcon size={16} aria-hidden="true" />
@@ -1025,7 +1132,7 @@ function Login(props: {
                       <button
                         type="button"
                         className={ghostButton + " px-3"}
-                        aria-label={`Borrar ${account.label}`}
+                        aria-label={t.login.deleteAria(account.label)}
                         onClick={() => void props.cloud.remove(account.id)}
                       >
                         <TrashIcon size={16} aria-hidden="true" />
@@ -1034,7 +1141,7 @@ function Login(props: {
                   ))}
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-faint">Todavía no hay cuentas en la nube.</p>
+                <p className="mt-4 text-sm text-faint">{t.login.noCloudAccounts}</p>
               )}
 
               {editing?.scope === "cloud" ? accountForm() : null}
@@ -1047,7 +1154,7 @@ function Login(props: {
                     onClick={() => startAdd("cloud")}
                     disabled={props.cloud.busy}
                   >
-                    Agregar cuenta
+                    {t.login.addAccount}
                   </button>
                 ) : null}
                 {props.accounts.length > 0 ? (
@@ -1058,17 +1165,26 @@ function Login(props: {
                     disabled={props.cloud.busy}
                   >
                     <CloudArrowUpIcon size={16} aria-hidden="true" />
-                    Importar locales ({props.accounts.length})
+                    {t.login.importLocal(props.accounts.length)}
                   </button>
                 ) : null}
                 <button
                   type="button"
                   className={ghostButton}
+                  onClick={() => setChangingPassword(true)}
+                  disabled={props.cloud.busy}
+                >
+                  {t.login.definePassword}
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton}
                   onClick={signOut}
                 >
-                  Salir
+                  {t.login.exit}
                 </button>
               </div>
+              {changingPassword ? passwordForm() : null}
             </div>
           )}
 
@@ -1084,7 +1200,7 @@ function Login(props: {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <KeyIcon size={18} className="text-money" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">Cuentas en este navegador</h2>
+            <h2 className="text-lg font-semibold text-ink">{t.login.localTitle}</h2>
           </div>
           {editing?.scope !== "local" ? (
             <button
@@ -1093,15 +1209,13 @@ function Login(props: {
               onClick={() => startAdd("local")}
               disabled={props.connecting !== null}
             >
-              Agregar
+              {t.login.add}
             </button>
           ) : null}
         </div>
 
         <p className="mt-2 text-sm text-muted text-pretty">
-          Para alternar entre admin, empresa y trabajador sin pasar por el popup. Viven
-          en la pestaña actual; si marcás “Recordar”, quedan en localStorage sin
-          cifrar. Usalas solo en Preprod.
+          {t.login.localBody}
         </p>
 
         {props.accounts.length > 0 ? (
@@ -1122,7 +1236,7 @@ function Login(props: {
                 <button
                   type="button"
                   className={ghostButton + " px-3"}
-                  aria-label={`Editar ${account.label}`}
+                  aria-label={t.login.editAria(account.label)}
                   onClick={() => startEdit("local", account)}
                 >
                   <PencilSimpleIcon size={16} aria-hidden="true" />
@@ -1130,7 +1244,7 @@ function Login(props: {
                 <button
                   type="button"
                   className={ghostButton + " px-3"}
-                  aria-label={`Borrar ${account.label}`}
+                  aria-label={t.login.deleteAria(account.label)}
                   onClick={() => props.onRemoveLocal(account.id)}
                 >
                   <TrashIcon size={16} aria-hidden="true" />
@@ -1139,7 +1253,7 @@ function Login(props: {
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-faint">Todavía no agregaste ninguna.</p>
+          <p className="mt-4 text-sm text-faint">{t.login.noLocalAccounts}</p>
         )}
 
         {editing?.scope === "local" ? accountForm() : null}
@@ -1147,8 +1261,8 @@ function Login(props: {
 
       <p className="mt-6 text-xs text-faint text-pretty">
         {isChainReady()
-          ? "Preprod configurado: las acciones firman transacciones reales."
-          : "Falta la configuración de preprod (Settings y tesorería). Las acciones quedan deshabilitadas hasta completarla."}
+          ? t.login.chainReady
+          : t.login.chainMissing}
       </p>
     </div>
   );
@@ -1161,6 +1275,7 @@ function CreateForm(props: {
   pending: boolean;
   disabled: boolean;
 }) {
+  const { locale, t } = useI18n();
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("600");
   const [days, setDays] = useState("30");
@@ -1181,26 +1296,26 @@ function CreateForm(props: {
     const duration = Number(days);
 
     if (address.length < 10) {
-      setError("Pegá la dirección de la wallet del trabajador.");
+      setError(t.create.recipientRequired);
       return;
     }
     try {
       deserializeAddress(address);
     } catch {
-      setError("Esa dirección no es válida. Copiala de la wallet del trabajador y que empiece con addr_test1.");
+      setError(t.create.recipientInvalid);
       return;
     }
     if (!Number.isFinite(ada) || ada < toAda(MIN_STREAM_LOVELACE)) {
-      setError("El monto mínimo es 10 ADA.");
+      setError(t.create.amountMinimum);
       return;
     }
     const totalLovelace = toLovelace(ada);
     if (!Number.isSafeInteger(totalLovelace) || totalLovelace > MAX_STREAM_LOVELACE) {
-      setError(`El monto máximo es ${formatAda(MAX_STREAM_LOVELACE)} ADA.`);
+      setError(t.create.amountMaximum(formatAda(MAX_STREAM_LOVELACE, locale)));
       return;
     }
     if (!Number.isFinite(duration) || duration < 1 || duration > 365) {
-      setError("La duración va de 1 a 365 días.");
+      setError(t.create.durationRange);
       return;
     }
     setError(null);
@@ -1213,14 +1328,12 @@ function CreateForm(props: {
 
   return (
     <form onSubmit={(event) => void submit(event)} className="neon-frame rounded-2xl p-6">
-      <h2 className="text-lg font-semibold text-ink">Abrir un stream</h2>
-      <p className="mt-1 text-sm text-muted text-pretty">
-        Bloquea el monto en el script y empieza a devengarse ahora.
-      </p>
+      <h2 className="text-lg font-semibold text-ink">{t.create.title}</h2>
+      <p className="mt-1 text-sm text-muted text-pretty">{t.create.body}</p>
 
       <div className="mt-6 space-y-4">
         <label className="block">
-          <span className="text-xs text-faint">Dirección del trabajador</span>
+          <span className="text-xs text-faint">{t.create.recipientLabel}</span>
           <input
             className={inputClass + " mt-1"}
             value={recipient}
@@ -1231,20 +1344,23 @@ function CreateForm(props: {
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs text-faint">Monto total (ADA)</span>
+            <span className="text-xs text-faint">{t.create.amountLabel}</span>
             <input className={inputClass + " mt-1"} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" />
           </label>
           <label className="block">
-            <span className="text-xs text-faint">Duración (días)</span>
+            <span className="text-xs text-faint">{t.create.daysLabel}</span>
             <input className={inputClass + " mt-1"} value={days} onChange={(event) => setDays(event.target.value)} inputMode="numeric" />
           </label>
         </div>
         <p className="text-xs text-faint">
           {totalLovelace > 0 && createFee > 0
-            ? `Comisión de apertura: ${formatAda(createFee)} ADA (${(config.createFeeBps / 100).toFixed(2).replace(".", ",")} %). Se paga además del monto.`
-            : "Comisión de apertura: sin cargo para este monto."}
+            ? t.create.fee(
+                formatAda(createFee, locale),
+                formatPercent(config.createFeeBps, locale),
+              )
+            : t.create.noFee}
         </p>
-        <p className="text-xs text-faint">Máximo: {formatAda(MAX_STREAM_LOVELACE)} ADA.</p>
+        <p className="text-xs text-faint">{t.create.max(formatAda(MAX_STREAM_LOVELACE, locale))}</p>
       </div>
       {error ? (
         <p className="mt-4 text-sm text-danger" role="alert">
@@ -1257,13 +1373,12 @@ function CreateForm(props: {
         className={primaryButton + " mt-6 w-full"}
         disabled={props.pending || props.disabled}
       >
-        {props.pending ? "Firmando…" : "Abrir stream"}
+        {props.pending ? t.create.signing : t.create.submit}
       </button>
 
       {props.disabled ? (
         <p className="mt-3 text-xs text-warn text-pretty">
-          Falta configurar Settings y la tesorería en <code>.env</code>. Sin eso el
-          contrato no tiene parámetros y la transacción no se puede construir.
+          {t.create.disabledHint}
         </p>
       ) : null}
     </form>
@@ -1279,6 +1394,7 @@ function StreamCard(props: {
   onClaim: () => void;
   onCancel: () => void;
 }) {
+  const { locale, t } = useI18n();
   const { stream, now } = props;
   const available = claimableLovelace(stream, now);
   const done = progress(stream, now);
@@ -1300,7 +1416,7 @@ function StreamCard(props: {
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
 
-  const counterpartyLabel = props.role === "empresa" ? "Para" : "De";
+  const counterpartyLabel = props.role === "empresa" ? t.streamCard.to : t.streamCard.from;
   const counterparty = props.role === "empresa" ? stream.recipient : stream.sender;
 
   return (
@@ -1312,7 +1428,7 @@ function StreamCard(props: {
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-faint">
-            {props.role === "admin" ? "Stream" : counterpartyLabel}
+            {props.role === "admin" ? t.streamCard.stream : counterpartyLabel}
           </p>
           <p className="mt-0.5 truncate text-sm font-semibold text-ink">
             {props.role === "admin"
@@ -1329,19 +1445,19 @@ function StreamCard(props: {
             (stream.status === "active" ? "border-money/30 bg-money/10 text-money" : "border-line bg-surface-2 text-muted")
           }
         >
-          {stream.status === "active" ? "activo" : "cancelado"}
+          {stream.status === "active" ? t.streamCard.active : t.streamCard.cancelled}
         </span>
       </header>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-xs text-faint">Disponible</p>
+          <p className="text-xs text-faint">{t.streamCard.available}</p>
           <p className="text-3xl font-semibold tabular-nums text-ink">
-            {formatAda(available)} <span className="text-base font-normal text-muted">ADA</span>
+            {formatAda(available, locale)} <span className="text-base font-normal text-muted">ADA</span>
           </p>
         </div>
         <p className="text-xs text-muted">
-          {formatAda(stream.withdrawn)} cobrado de {formatAda(stream.total)} ADA
+          {t.streamCard.claimedOf(formatAda(stream.withdrawn, locale), formatAda(stream.total, locale))}
         </p>
       </div>
 
@@ -1354,7 +1470,7 @@ function StreamCard(props: {
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-faint">
-          {stream.status === "active" ? `termina en ${formatDuration(stream.end - now)}` : "cancelado"}
+          {stream.status === "active" ? t.streamCard.endsIn(formatDuration(stream.end - now, locale)) : t.streamCard.cancelled}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {props.role === "empresa" ? (
@@ -1364,7 +1480,7 @@ function StreamCard(props: {
               disabled={!canCancel || props.pending}
               onClick={props.onCancel}
             >
-              {props.pending ? "Firmando…" : "Cancelar"}
+              {props.pending ? t.streamCard.signing : t.streamCard.cancel}
             </button>
           ) : null}
           {props.role === "trabajador" ? (
@@ -1374,7 +1490,7 @@ function StreamCard(props: {
               disabled={!canClaim || props.pending}
               onClick={props.onClaim}
             >
-              {props.pending ? "Firmando…" : `Cobrar ${formatAda(available)} ADA`}
+              {props.pending ? t.streamCard.signing : t.streamCard.claim(formatAda(available, locale))}
             </button>
           ) : null}
         </div>
@@ -1382,34 +1498,37 @@ function StreamCard(props: {
 
       {props.role === "empresa" && stream.status === "active" ? (
         <p className="mt-2 text-xs text-faint">
-          Al cancelar, el trabajador recibe lo devengado hasta ese momento.
+          {t.streamCard.cancelNote}
         </p>
       ) : null}
 
       {props.role === "trabajador" && available > 0 && available < MIN_PAYOUT_LOVELACE ? (
         <p className="mt-2 text-xs text-faint">
-          Mínimo para cobrar: {formatAda(MIN_PAYOUT_LOVELACE)} ADA. Faltan{" "}
-          {formatAda(MIN_PAYOUT_LOVELACE - available)} ADA.
+          {t.streamCard.minPayout(
+            formatAda(MIN_PAYOUT_LOVELACE, locale),
+            formatAda(MIN_PAYOUT_LOVELACE - available, locale),
+          )}
         </p>
       ) : null}
 
       {props.role === "trabajador" && props.paused ? (
-        <p className="mt-2 text-xs text-warn">Protocolo pausado: los cobros están bloqueados.</p>
+        <p className="mt-2 text-xs text-warn">{t.streamCard.pausedNote}</p>
       ) : null}
     </article>
   );
 }
 
 function EmptyState(props: { role: Role }) {
+  const { t } = useI18n();
   const copy =
     props.role === "empresa"
-      ? "Todavía no abriste ningún stream. Usá el formulario para crear el primero."
+      ? t.emptyState.empresa
       : props.role === "trabajador"
-        ? "Esta wallet no es destinataria de ningún stream."
-        : "No hay streams en el script.";
+        ? t.emptyState.trabajador
+        : t.emptyState.admin;
   return (
     <div className="neon-frame rounded-2xl p-6">
-      <p className="text-base font-semibold text-ink">Nada por acá</p>
+      <p className="text-base font-semibold text-ink">{t.emptyState.title}</p>
       <p className="mt-1 text-sm text-muted text-pretty">{copy}</p>
     </div>
   );

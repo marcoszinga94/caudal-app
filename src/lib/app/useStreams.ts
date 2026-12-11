@@ -18,6 +18,9 @@ import {
 } from "./model";
 import type { Session } from "./session";
 import { friendlyError, UserFacingError } from "./errors";
+import type { Locale } from "../../i18n";
+import { appCopy } from "../../i18n/app";
+import { errorMessages } from "../../i18n/errors";
 import { recipientPaymentAddress, rememberRecipientAddress } from "./recipients";
 
 export type StreamStore = {
@@ -78,7 +81,11 @@ function describeError(error: unknown, depth = 0): string {
 // la cadena para no reportar como fallo algo que sí se envió.
 const AMBIGUOUS_DELIVERY = "the ledger refused the transaction";
 
-export function useStreams(session: Session | null): StreamStore {
+export function useStreams(
+  session: Session | null,
+  locale: Locale = "en",
+): StreamStore {
+  const copy = appCopy[locale];
   const [streams, setStreams] = useState<ViewStream[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -115,15 +122,18 @@ export function useStreams(session: Session | null): StreamStore {
     setErrorDetail(null);
   }, []);
 
-  const setFailure = useCallback((err: unknown): void => {
-    setError(friendlyError(err));
-    setErrorDetail(describeError(err));
-  }, []);
+  const setFailure = useCallback(
+    (err: unknown): void => {
+      setError(friendlyError(err, locale));
+      setErrorDetail(describeError(err));
+    },
+    [locale],
+  );
 
   const refresh = useCallback(async () => {
     if (!session) return;
     if (!isChainReady() || !scriptAddress) {
-      setError("La app no está configurada para Preprod. Avisale al equipo.");
+      setError(errorMessages[locale].configMissing);
       setErrorDetail(null);
       setLoaded(true);
       return;
@@ -213,20 +223,18 @@ export function useStreams(session: Session | null): StreamStore {
           input.totalLovelace < MIN_STREAM_LOVELACE ||
           input.totalLovelace > MAX_STREAM_LOVELACE
         ) {
-          throw new UserFacingError("El monto de la stream está fuera de rango.");
+          throw new UserFacingError("streamAmountRange");
         }
         if (!Number.isInteger(input.days) || input.days < 1 || input.days > 365) {
-          throw new UserFacingError("La duración de la stream está fuera de rango.");
+          throw new UserFacingError("streamDurationRange");
         }
         let recipientPkh: string;
         try {
           recipientPkh = deserializeAddress(input.recipientAddress).pubKeyHash ?? "";
         } catch {
-          throw new UserFacingError(
-            "La dirección del trabajador no es válida. Copiala de su wallet en preprod.",
-          );
+          throw new UserFacingError("recipientInvalidHint");
         }
-        if (!recipientPkh) throw new UserFacingError("La dirección del trabajador no es válida.");
+        if (!recipientPkh) throw new UserFacingError("recipientInvalid");
         rememberRecipientAddress(recipientPkh, input.recipientAddress.trim());
 
         const built = await createStreamTx(session.wallet, {
@@ -245,7 +253,7 @@ export function useStreams(session: Session | null): StreamStore {
         setPending(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError, clearError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError, copy.progress],
   );
 
   const claim = useCallback<StreamStore["claim"]>(
@@ -256,7 +264,7 @@ export function useStreams(session: Session | null): StreamStore {
       setProgress(null);
       const before = snapshotIds();
       try {
-        if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
+        if (!stream.utxo) throw new UserFacingError("streamNotOnChain");
         const built = await claimStreamTx(
           session.wallet,
           {
@@ -269,11 +277,13 @@ export function useStreams(session: Session | null): StreamStore {
             withdrawn: stream.withdrawn,
           },
           session.address,
-          { onProgress: setProgress },
+          {
+            onProgress: (key) => setProgress(key ? copy.progress[key] : null),
+          },
         );
-        setProgress("Firmando el cobro…");
+        setProgress(copy.progress.signingClaim);
         await built.sign();
-        setProgress("Enviando la transacción…");
+        setProgress(copy.progress.sending);
         await built.submit();
         setProgress(null);
         clearProviderCache();
@@ -286,7 +296,7 @@ export function useStreams(session: Session | null): StreamStore {
         setProgress(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError, clearError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError, copy.progress],
   );
 
   const cancel = useCallback<StreamStore["cancel"]>(
@@ -297,7 +307,7 @@ export function useStreams(session: Session | null): StreamStore {
       setProgress(null);
       const before = snapshotIds();
       try {
-        if (!stream.utxo) throw new UserFacingError("Este stream no viene de la cadena.");
+        if (!stream.utxo) throw new UserFacingError("streamNotOnChain");
         const built = await cancelStreamTx(
           session.wallet,
           {
@@ -310,11 +320,13 @@ export function useStreams(session: Session | null): StreamStore {
             withdrawn: stream.withdrawn,
           },
           await recipientPaymentAddress(stream.recipient),
-          { onProgress: setProgress },
+          {
+            onProgress: (key) => setProgress(key ? copy.progress[key] : null),
+          },
         );
-        setProgress("Firmando la cancelación…");
+        setProgress(copy.progress.signingCancel);
         await built.sign();
-        setProgress("Enviando la transacción…");
+        setProgress(copy.progress.sending);
         await built.submit();
         setProgress(null);
         clearProviderCache();
@@ -327,7 +339,7 @@ export function useStreams(session: Session | null): StreamStore {
         setProgress(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError, clearError],
+    [session, refresh, snapshotIds, handleSubmitError, clearError, copy.progress],
   );
 
   return {

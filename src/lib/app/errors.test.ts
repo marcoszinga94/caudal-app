@@ -10,75 +10,69 @@ afterEach(() => {
 
 describe("friendlyError", () => {
   const cases: Array<[string, string]> = [
-    ["Network Error", "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo."],
-    ["ERR_NETWORK", "No pudimos conectarnos a la red. Revisá tu conexión e intentá de nuevo."],
-    ["Response status 429", "El servicio de la red está saturado. Esperá unos segundos y volvé a intentar."],
-    ["Response status 403", "El servicio de la red rechazó la consulta. Probá de nuevo más tarde."],
+    ["Network Error", "We could not reach the network. Check your connection and try again."],
+    ["ERR_NETWORK", "We could not reach the network. Check your connection and try again."],
+    ["Response status 429", "The network service is busy. Wait a few seconds and try again."],
+    ["Response status 403", "The network service rejected the request. Try again later."],
     [
       'output "pay": the output holds 170647 lovelace, less than the 969750 it needs',
-      "El monto es muy chico para esa operación. Esperá a que se devengue un poco más.",
+      "The amount is too low for this operation. Wait until a little more has accrued.",
     ],
     [
-      "spend \"stream\": script evaluation failed: Spend[1] failed: Error evaluated script",
-      "El contrato rechazó la operación. Si estás cobrando, esperá un poco más y volvé a intentar.",
+      'spend "stream": script evaluation failed: Spend[1] failed: Error evaluated script',
+      "The contract rejected the operation. If you are claiming, wait a little longer and try again.",
     ],
     [
       "the ledger refused the transaction, and no delivery of it by this object may have gone through",
-      "La red no aceptó la transacción. Recargá la página y volvé a intentar.",
+      "The network did not accept the transaction. Reload the page and try again.",
     ],
     [
       "Insufficient funds for transaction",
-      "La wallet no tiene tADA suficiente en Preprod para pagar el fee y el colateral.",
+      "The wallet does not have enough tADA on Preprod to pay the fee and collateral.",
     ],
     [
       "No UTxOs found in wallet",
-      "La wallet no tiene tADA en Preprod. Mandale al menos 10 tADA para el colateral y el fee.",
+      "The wallet has no tADA on Preprod. Send at least 10 tADA for collateral and fees.",
     ],
-    ["not enough collateral", "La wallet no tiene tADA suficiente en Preprod para pagar el fee y el colateral."],
+    [
+      "not enough collateral",
+      "The wallet does not have enough tADA on Preprod to pay the fee and collateral.",
+    ],
     [
       "email rate limit exceeded",
-      "Se enviaron demasiados emails. Esperá unos minutos y volvé a intentar.",
+      "Too many emails were sent. Wait a few minutes and try again.",
     ],
-    [
-      "Invalid login credentials",
-      "Email o contraseña incorrectos. Revisalos e intentá de nuevo.",
-    ],
-    [
-      "User already registered",
-      "Ese email ya tiene cuenta. Iniciá sesión con tu contraseña.",
-    ],
+    ["Invalid login credentials", "Incorrect email or password. Check them and try again."],
+    ["User already registered", "That email already has an account. Sign in with your password."],
     [
       "Password should be at least 6 characters",
-      "La contraseña de la cuenta es demasiado corta. Usá al menos 6 caracteres.",
+      "The account password is too short. Use at least 6 characters.",
     ],
     [
       "New password should be different from the old password.",
-      "La nueva contraseña tiene que ser distinta de la anterior.",
+      "The new password must be different from the previous one.",
     ],
-    [
-      "Auth session missing!",
-      "Tu sesión expiró. Volvé a iniciar sesión.",
-    ],
-    [
-      "Email not confirmed",
-      "Confirmá tu email antes de entrar. Revisá tu casilla.",
-    ],
+    ["Auth session missing!", "Your session expired. Sign in again."],
+    ["Email not confirmed", "Confirm your email before signing in. Check your inbox."],
     [
       "Unable to validate email address: invalid format",
-      "Ese email no parece válido. Revisalo e intentá de nuevo.",
+      "That email does not look valid. Check it and try again.",
     ],
     [
       "Email link is invalid or has expired",
-      "El link de acceso no es válido o expiró. Pedí uno nuevo.",
+      "The access link is invalid or has expired. Request a new one.",
     ],
     [
       "new row violates row-level security policy",
-      "Tu sesión expiró o no tenés permiso. Volvé a entrar.",
+      "Your session expired or you do not have permission. Sign in again.",
     ],
-    ["Falta PUBLIC_SETTINGS_POLICY_ID en .env", "Falta configurar la app. Avisale al equipo."],
-    ["User rejected the request", "Cancelaste la firma en la wallet."],
-    ["timeout after 30s", "La red tardó demasiado en responder. Intentá de nuevo."],
-    ["no wallet detected", "No encontramos la wallet. Abrí Lace o Eternl en Preprod y recargá la página."],
+    ["Falta PUBLIC_SETTINGS_POLICY_ID en .env", "The app is missing configuration. Notify the team."],
+    ["User rejected the request", "You cancelled the signature in the wallet."],
+    ["timeout after 30s", "The network took too long to respond. Try again."],
+    [
+      "no wallet detected",
+      "We could not find the wallet. Open Lace or Eternl on Preprod and reload the page.",
+    ],
   ];
 
   it.each(cases)("traduce %s", (raw, expected) => {
@@ -87,14 +81,22 @@ describe("friendlyError", () => {
   });
 
   it("respeta los errores que ya son para el usuario", () => {
-    const error = new UserFacingError("Todavía no hay nada devengado para cobrar.");
-    expect(friendlyError(error)).toBe("Todavía no hay nada devengado para cobrar.");
+    const error = new UserFacingError("nothingAccrued");
+    expect(friendlyError(error)).toBe("Nothing has accrued to claim yet.");
+    expect(friendlyError(error, "es")).toBe("Todavía no hay nada devengado para cobrar.");
+  });
+
+  it("traduce al español cuando se pide", () => {
+    silence();
+    expect(friendlyError(new Error("Network Error"), "es")).toBe(
+      "No pudimos conectarnos a la red. Revise su conexión e intente de nuevo.",
+    );
   });
 
   it("usa un mensaje genérico para lo desconocido", () => {
     silence();
     expect(friendlyError(new Error("boom"))).toBe(
-      "No pudimos completar la operación. Intentá de nuevo en unos segundos.",
+      "We could not complete the operation. Try again in a few seconds.",
     );
   });
 });

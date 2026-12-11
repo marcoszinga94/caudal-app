@@ -7,12 +7,14 @@ import {
   type ProtocolEvent,
 } from "../cardano/activity";
 import { friendlyError } from "./errors";
+import type { Locale } from "../../i18n";
 
 /** Carga perezosa del historial on-chain: solo cuando el admin abre la solapa. */
 export function useProtocolActivity(
   scriptAddress: string | null,
   nftPolicyId: string | null,
   enabled: boolean,
+  locale: Locale = "en",
 ) {
   const [events, setEvents] = useState<ProtocolEvent[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,12 +32,12 @@ export function useProtocolActivity(
         const next = await fetchProtocolActivity(scriptAddress, nftPolicyId, nextLimit);
         if (request.current === id) setEvents(next);
       } catch (err) {
-        if (request.current === id) setError(friendlyError(err));
+        if (request.current === id) setError(friendlyError(err, locale));
       } finally {
         if (request.current === id) setLoading(false);
       }
     },
-    [scriptAddress, nftPolicyId],
+    [scriptAddress, nftPolicyId, locale],
   );
 
   useEffect(() => {

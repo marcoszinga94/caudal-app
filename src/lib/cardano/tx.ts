@@ -60,7 +60,8 @@ const VALIDITY_MARGIN_MS = 60_000;
 const slotAlignedNow = (): number =>
   Math.floor((Date.now() - VALIDITY_MARGIN_MS) / 1000) * 1000;
 
-export type Progress = (message: string | null) => void;
+export type ProgressKey = "preparingClaim" | "preparingCancel" | "walletReady";
+export type Progress = (key: ProgressKey | null) => void;
 
 type StreamTxOptions = {
   script?: StreamScript;
@@ -90,16 +91,10 @@ async function prepareWallet(
 
   const total = snapshot.utxos.reduce((sum, utxo) => sum + utxo.value.lovelace, 0n);
   if (snapshot.utxos.length === 0 || total < 8_000_000n) {
-    throw new UserFacingError(
-      "La wallet necesita al menos ~8 tADA para separar el colateral del fee. Mandale tADA y volvé a intentar.",
-    );
+    throw new UserFacingError("walletCollateralNeeded");
   }
 
-  onProgress?.(
-    action === "claim"
-      ? "Preparando tu wallet para recibir el contrato…"
-      : "Preparando la wallet para cancelar el contrato…",
-  );
+  onProgress?.(action === "claim" ? "preparingClaim" : "preparingCancel");
 
   const split = await builder().build(
     [
@@ -126,11 +121,9 @@ async function prepareWallet(
 
   const after = await builder().readPayer(wallet);
   if (after.utxos.length < 2 || !hasCollateral(after.utxos)) {
-    throw new UserFacingError(
-      "No pudimos preparar la wallet todavía. Esperá unos segundos y volvé a intentar.",
-    );
+    throw new UserFacingError("walletNotReady");
   }
-  onProgress?.("Wallet lista. Ahora se firma la operación…");
+  onProgress?.("walletReady");
 }
 
 type DatumFields = {
@@ -180,10 +173,10 @@ export function createStreamParts(
     input.totalLovelace < MIN_STREAM_LOVELACE ||
     input.totalLovelace > MAX_STREAM_LOVELACE
   ) {
-    throw new UserFacingError("El monto de la stream está fuera de rango.");
+    throw new UserFacingError("streamAmountRange");
   }
   if (!Number.isInteger(input.days) || input.days < 1 || input.days > 365) {
-    throw new UserFacingError("La duración de la stream está fuera de rango.");
+    throw new UserFacingError("streamDurationRange");
   }
 
   const end = now + input.days * DAY_MS;
@@ -256,18 +249,14 @@ export function claimStreamParts(
 ): TxPart[] {
   const accrued = accruedAt(stream.total, stream.start, stream.end, now);
   const owed = accrued - stream.withdrawn;
-  if (owed <= 0) throw new UserFacingError("Todavía no hay nada devengado para cobrar.");
+  if (owed <= 0) throw new UserFacingError("nothingAccrued");
 
   const remaining = lovelaceOf(stream.utxo) - owed;
   if (remaining < MIN_CONTINUATION) {
-    throw new UserFacingError(
-      "Queda menos del mínimo de ADA para continuar el stream. Conviene cobrar un poco antes de que termine.",
-    );
+    throw new UserFacingError("payoutBelowMin");
   }
   if (owed < MIN_PAYOUT_LOVELACE) {
-    throw new UserFacingError(
-      "Todavía no hay suficiente devengado: el pago tiene que superar el mínimo de 1,50 ADA.",
-    );
+    throw new UserFacingError("payoutNotEnough");
   }
 
   return [
@@ -335,7 +324,7 @@ export function cancelStreamParts(
   const nftUnit = `${script.nftPolicyId}${receipt}`;
   const held = stream.utxo.output.amount.find((asset) => asset.unit === nftUnit)?.quantity ?? "0";
   if (held === "0") {
-    throw new UserFacingError("Este stream no tiene el recibo NFT.");
+    throw new UserFacingError("streamNoReceipt");
   }
 
   const parts: TxPart[] = [
@@ -386,9 +375,7 @@ async function requireSettingsUtxo(): Promise<UTxO> {
   const { fetchSettingsUtxo } = await import("./chain");
   const utxo = await fetchSettingsUtxo();
   if (!utxo) {
-    throw new UserFacingError(
-      "No encontré el UTxO de Settings en preprod. Corré `just -f off-chain/Justfile settings-init` primero.",
-    );
+    throw new UserFacingError("settingsMissing");
   }
   return utxo;
 }

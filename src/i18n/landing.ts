@@ -1,0 +1,303 @@
+import type { Locale } from "./index";
+
+export interface LandingCopy {
+  meta: { title: string; description: string };
+  nav: {
+    main: string;
+    menu: string;
+    how: string;
+    security: string;
+    faq: string;
+    openApp: string;
+    openAppShort: string;
+    openMenu: string;
+    closeMenu: string;
+    switchTo: string;
+    switchShort: string;
+  };
+  hero: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    primary: string;
+    secondary: string;
+    finePrint: string;
+  };
+  stats: {
+    feeLabel: string;
+    feeValue: string;
+    accrualLabel: string;
+    accrualValue: string;
+    networkLabel: string;
+    networkValue: string;
+  };
+  tagline: string;
+  how: {
+    title: string;
+    body: string;
+    steps: Array<{ title: string; body: string }>;
+  };
+  security: {
+    title: string;
+    body: string;
+    items: Array<{ title: string; body: string }>;
+  };
+  faq: {
+    title: string;
+    items: Array<{ question: string; answer: string }>;
+  };
+  cta: { title: string; body: string; button: string };
+  footer: { note: string };
+  preview: {
+    title: string;
+    id: string;
+    badge: string;
+    available: string;
+    total: (formattedTotal: string, remainingDays: number) => string;
+    withdrawn: string;
+    withdrawnValue: string;
+    claim: string;
+    caption: string;
+    progressLabel: string;
+  };
+}
+
+const en: LandingCopy = {
+  meta: {
+    title: "Caudal · your salary unlocks second by second",
+    description:
+      "Per-second payments on Cardano: the company locks the amount, the employee claims whenever they choose, and the rest keeps streaming.",
+  },
+  nav: {
+    main: "Main",
+    menu: "Menu",
+    how: "How it works",
+    security: "Security",
+    faq: "FAQ",
+    openApp: "Open the app",
+    openAppShort: "Open",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    switchTo: "View this page in Spanish",
+    switchShort: "ES",
+  },
+  hero: {
+    eyebrow: "Per-second payments on Cardano",
+    title: "Your salary unlocks second by second.",
+    body: "The company deposits the full amount once and the money releases automatically. The employee signs in, checks the available balance, and claims whenever they choose. If the contract ends early, they keep what has accrued and the rest returns to the company.",
+    primary: "Open the app",
+    secondary: "See how it works",
+    finePrint:
+      "Built on cardano-init and ContractsLibrary · 0.75% opening fee · emergency pause",
+  },
+  stats: {
+    feeLabel: "Opening fee",
+    feeValue: "0.75%",
+    accrualLabel: "Accrual",
+    accrualValue: "per second",
+    networkLabel: "Network",
+    networkValue: "Cardano Preprod",
+  },
+  tagline: "Money does not wait for payday: it unlocks while you work, second by second.",
+  how: {
+    title: "Three steps, no spreadsheets",
+    body: "The protocol does not hold the money in an account: it leaves it in a contract that only pays what time has already earned.",
+    steps: [
+      {
+        title: "The company starts the stream",
+        body: "A transaction mints a unique token and locks the amount in the payment script. From that moment, the money is no longer in anyone's wallet.",
+      },
+      {
+        title: "The balance accrues automatically",
+        body: "The contract calculates the amount owed per second. No signature is required for it to advance: time does the work.",
+      },
+      {
+        title: "The employee claims when they choose",
+        body: "They withdraw the available balance and the stream keeps running with the rest. If the company cancels, they keep what has accrued and the remainder returns.",
+      },
+    ],
+  },
+  security: {
+    title: "What the contract must guarantee",
+    body: "These are the invariants tested on the Aiken side. The app consumes those validators; the tests are the guarantee, not the interface.",
+    items: [
+      {
+        title: "It never overpays",
+        body: "Only what has accrued up to the start of the transaction's validity can be withdrawn. The contract does not rely on the local clock.",
+      },
+      {
+        title: "It never pays twice",
+        body: "Every claim updates the stream state. The validator requires that the withdrawn amount can only increase and that the rest stays locked.",
+      },
+      {
+        title: "The pause is enforced",
+        body: "The validator reads the Settings NFT as a reference input. While the protocol is paused, no new claim goes through.",
+      },
+    ],
+  },
+  faq: {
+    title: "Questions you will hear",
+    items: [
+      {
+        question: "What happens if the company cancels the stream?",
+        answer:
+          "The employee claims what has accrued up to that second and the rest returns to the company. No funds are stuck and there is no waiting period.",
+      },
+      {
+        question: "Can the same amount be claimed twice?",
+        answer:
+          "No. Every claim rewrites the stream state with what has already been withdrawn, and the contract rejects any transaction that does not respect that balance.",
+      },
+      {
+        question: "What happens if the protocol is paused?",
+        answer:
+          "New claims are fully blocked. Streams keep accruing and can be claimed as soon as the admin resumes.",
+      },
+      {
+        question: "Is this already running on Cardano?",
+        answer:
+          "Yes: the /app app runs against Preprod. The validators are compiled into the repository blueprint and the Settings instance is deployed once per network.",
+      },
+    ],
+  },
+  cta: {
+    title: "Connect your wallet and open your first stream",
+    body: "The app runs on Cardano Preprod: real streams, signed by your wallet. The admin reads the protocol pause state and the company can cancel at any time.",
+    button: "Open the app",
+  },
+  footer: { note: "Cardano DevX Hackathon · Preprod" },
+  preview: {
+    title: "Monthly stream",
+    id: "#2481 · employer 0x7c4",
+    badge: "accruing",
+    available: "Available now",
+    total: (formattedTotal, remainingDays) =>
+      `of ${formattedTotal} ADA · ends in ${remainingDays} days`,
+    withdrawn: "Claimed",
+    withdrawnValue: "0.0000 ADA",
+    claim: "Claim",
+    caption: "Preview with sample data.",
+    progressLabel: "Stream progress: eleven of thirty days",
+  },
+};
+
+const es: LandingCopy = {
+  meta: {
+    title: "Caudal · el sueldo se libera segundo a segundo",
+    description:
+      "Pagos por segundo sobre Cardano: la empresa bloquea el monto, el trabajador cobra cuando lo decide y el resto continúa.",
+  },
+  nav: {
+    main: "Principal",
+    menu: "Menú",
+    how: "Cómo funciona",
+    security: "Seguridad",
+    faq: "Preguntas",
+    openApp: "Abrir la aplicación",
+    openAppShort: "Abrir",
+    openMenu: "Abrir menú",
+    closeMenu: "Cerrar menú",
+    switchTo: "Ver esta página en inglés",
+    switchShort: "EN",
+  },
+  hero: {
+    eyebrow: "Pagos por segundo sobre Cardano",
+    title: "El sueldo se libera segundo a segundo.",
+    body: "La empresa deposita el monto una sola vez y el dinero se libera de forma automática. El trabajador ingresa, consulta el saldo disponible y cobra cuando lo decide. Si el contrato finaliza antes de tiempo, cobra lo devengado y el resto regresa a la empresa.",
+    primary: "Abrir la aplicación",
+    secondary: "Ver cómo funciona",
+    finePrint:
+      "Construido sobre cardano-init y ContractsLibrary · comisión del 0,75 % al abrir · pausa de emergencia",
+  },
+  stats: {
+    feeLabel: "Comisión al abrir",
+    feeValue: "0,75 %",
+    accrualLabel: "Se devenga",
+    accrualValue: "por segundo",
+    networkLabel: "Red",
+    networkValue: "Cardano Preprod",
+  },
+  tagline: "El dinero no espera al día 30: se libera mientras usted trabaja, segundo a segundo.",
+  how: {
+    title: "Tres pasos, sin planillas",
+    body: "El protocolo no guarda el dinero en una cuenta: lo deja en un contrato que solo paga lo que el tiempo ya justificó.",
+    steps: [
+      {
+        title: "La empresa inicia el stream",
+        body: "Una transacción acuña un token único y bloquea el monto en el script de pago. Desde ese momento, el dinero ya no está en la wallet de ninguna de las partes.",
+      },
+      {
+        title: "El saldo se devenga automáticamente",
+        body: "El contrato calcula el monto correspondiente por segundo. No se requiere ninguna firma para que avance: el tiempo hace el trabajo.",
+      },
+      {
+        title: "El trabajador cobra cuando lo decide",
+        body: "Retira el saldo disponible y el stream continúa con el resto. Si la empresa cancela, cobra lo devengado y el excedente regresa.",
+      },
+    ],
+  },
+  security: {
+    title: "Qué debe garantizar el contrato",
+    body: "Estas son las invariantes que se prueban del lado de Aiken. La aplicación consume esos validadores; los tests son la garantía, no la interfaz.",
+    items: [
+      {
+        title: "Nunca paga de más",
+        body: "Solo se puede retirar lo devengado hasta el inicio de la validez de la transacción. El contrato no depende del reloj local.",
+      },
+      {
+        title: "No paga dos veces",
+        body: "Cada cobro actualiza el estado del stream. El validador exige que lo retirado solo pueda aumentar y que el resto permanezca bloqueado.",
+      },
+      {
+        title: "La pausa se respeta",
+        body: "El validador lee el NFT de Settings como reference input. Con el protocolo pausado, ningún cobro nuevo se procesa.",
+      },
+    ],
+  },
+  faq: {
+    title: "Preguntas frecuentes",
+    items: [
+      {
+        question: "¿Qué sucede si la empresa cancela el stream?",
+        answer:
+          "El trabajador cobra lo devengado hasta ese segundo y el resto regresa a la empresa. No hay fondos bloqueados ni períodos de espera.",
+      },
+      {
+        question: "¿Se puede cobrar dos veces el mismo monto?",
+        answer:
+          "No. Cada cobro reescribe el estado del stream con lo ya retirado y el contrato rechaza cualquier transacción que no respete ese saldo.",
+      },
+      {
+        question: "¿Qué sucede si el protocolo se pausa?",
+        answer:
+          "Los cobros nuevos se bloquean por completo. Los streams continúan devengando y se pueden retirar en cuanto el administrador reanude.",
+      },
+      {
+        question: "¿Esto ya está en funcionamiento en Cardano?",
+        answer:
+          "Sí: la aplicación de /app opera contra Preprod. Los validadores están compilados en el blueprint del repositorio y la instancia de Settings se despliega una vez por red.",
+      },
+    ],
+  },
+  cta: {
+    title: "Conecte su wallet y abra el primer stream",
+    body: "La aplicación opera en Cardano Preprod: streams reales, firmados con su wallet. El administrador consulta la pausa del protocolo y la empresa puede cancelar en cualquier momento.",
+    button: "Abrir la aplicación",
+  },
+  footer: { note: "Cardano DevX Hackathon · Preprod" },
+  preview: {
+    title: "Stream mensual",
+    id: "#2481 · empresa 0x7c4",
+    badge: "devengando",
+    available: "Disponible ahora",
+    total: (formattedTotal, remainingDays) =>
+      `de ${formattedTotal} ADA · termina en ${remainingDays} días`,
+    withdrawn: "Cobrado",
+    withdrawnValue: "0,0000 ADA",
+    claim: "Cobrar",
+    caption: "Vista previa con datos de ejemplo.",
+    progressLabel: "Progreso del stream: once de treinta días",
+  },
+};
+
+export const landingCopy: Record<Locale, LandingCopy> = { en, es };

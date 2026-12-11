@@ -60,7 +60,7 @@ function rolesForPkh(pkh: string, stakeCredentialHash?: string): Role[] {
 
 function sessionFor(wallet: TxWallet, address: string): Session {
   const { pubKeyHash, stakeCredentialHash } = deserializeAddress(address);
-  if (!pubKeyHash) throw new UserFacingError("La cuenta no expone una dirección de pago.");
+  if (!pubKeyHash) throw new UserFacingError("accountNoAddress");
   return {
     wallet,
     address,
@@ -73,7 +73,7 @@ export async function connectWallet(name: string): Promise<Session> {
   const wallet = await BrowserWallet.enable(name);
   const networkId = await wallet.getNetworkId();
   if (networkId !== 0) {
-    throw new UserFacingError("La wallet está en mainnet. Cambiala a Preprod y volvé a intentar.");
+    throw new UserFacingError("walletMainnet");
   }
   const address = await wallet.getChangeAddress();
   return sessionFor(wallet, address);
@@ -100,7 +100,7 @@ export function rolesFor(session: Session, recipients: string[]): Role[] {
 function accountWords(mnemonic: string): string[] {
   const words = mnemonic.trim().split(/\s+/).filter(Boolean);
   if (words.length < 12) {
-    throw new UserFacingError("La frase semilla tiene que tener al menos 12 palabras.");
+    throw new UserFacingError("seedTooShort");
   }
   return words;
 }
@@ -214,7 +214,7 @@ export async function connectLocalAccount(account: LocalAccount): Promise<Sessio
   try {
     await wallet.init();
   } catch {
-    throw new UserFacingError("La frase semilla de esa cuenta no es válida.");
+    throw new UserFacingError("seedInvalid");
   }
   const address = await wallet.getChangeAddress();
   return sessionFor(wallet, address);

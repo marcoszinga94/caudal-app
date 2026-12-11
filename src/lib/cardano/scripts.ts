@@ -8,6 +8,7 @@ import {
 } from "@meshsdk/core";
 
 import { config, NETWORK, treasuryPkh } from "./config";
+import { UserFacingError } from "../app/errors";
 import { blueprint } from "./blueprint.generated";
 
 type Blueprint = {
@@ -74,9 +75,7 @@ export function streamNftPolicy(params: StreamNftParams): StreamNft {
 export function findValidator(suffix: string): string {
   const data = blueprint as Blueprint | null;
   if (data === null) {
-    throw new Error(
-      "No hay blueprint embebido. Construí on-chain (just build-on-chain) y volvé a levantar el frontend.",
-    );
+    throw new UserFacingError("blueprintMissing");
   }
   const validator = data.validators.find(
     (item) => item.title === suffix || item.title.endsWith(`.${suffix}`),
