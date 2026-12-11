@@ -297,6 +297,8 @@ describe("useStreams", () => {
   it("cancela un stream usando la dirección de pago del trabajador", async () => {
     const tx = built();
     mocks.cancelStreamTx.mockResolvedValue(tx);
+    mocks.fetchStreams.mockReset();
+    mocks.fetchStreams.mockResolvedValueOnce([chainStream()]).mockResolvedValue([]);
     const { result } = renderHook(() => useStreams(session));
     await waitFor(() => expect(result.current.loaded).toBe(true));
 
@@ -313,6 +315,8 @@ describe("useStreams", () => {
     );
     expect(tx.sign).toHaveBeenCalled();
     expect(tx.submit).toHaveBeenCalled();
+    expect(result.current.pending).toBeNull();
+    expect(result.current.streams).toEqual([]);
   });
 
   it("reporta el error de una cancelación", async () => {

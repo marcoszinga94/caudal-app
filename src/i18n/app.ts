@@ -147,6 +147,8 @@ export interface AppCopy {
     cancel: string;
     claim: (amount: string) => string;
     signing: string;
+    cancelling: string;
+    claiming: string;
     cancelNote: string;
     minPayout: (minimum: string, missing: string) => string;
     pausedNote: string;
@@ -240,6 +242,7 @@ export interface AppCopy {
     walletReady: string;
     signingClaim: string;
     signingCancel: string;
+    confirmingCancel: string;
     sending: string;
   };
 }
@@ -405,6 +408,8 @@ const en: AppCopy = {
     cancel: "Cancel",
     claim: (amount) => `Claim ${amount} ADA`,
     signing: "Signing…",
+    cancelling: "Cancelling…",
+    claiming: "Claiming…",
     cancelNote: "On cancellation, the employee receives what has accrued up to that moment.",
     minPayout: (minimum, missing) => `Minimum to claim: ${minimum} ADA. ${missing} ADA missing.`,
     pausedNote: "Protocol paused: claims are blocked.",
@@ -501,6 +506,7 @@ const en: AppCopy = {
     walletReady: "Wallet ready. Signing the operation…",
     signingClaim: "Signing the claim…",
     signingCancel: "Signing the cancellation…",
+    confirmingCancel: "Confirming the cancellation on-chain…",
     sending: "Submitting the transaction…",
   },
 };
@@ -668,6 +674,8 @@ const es: AppCopy = {
     cancel: "Cancelar",
     claim: (amount) => `Cobrar ${amount} ADA`,
     signing: "Firmando…",
+    cancelling: "Cancelando…",
+    claiming: "Cobrando…",
     cancelNote: "Al cancelar, el trabajador recibe lo devengado hasta ese momento.",
     minPayout: (minimum, missing) => `Mínimo para cobrar: ${minimum} ADA. Faltan ${missing} ADA.`,
     pausedNote: "Protocolo pausado: los cobros están bloqueados.",
@@ -764,6 +772,7 @@ const es: AppCopy = {
     walletReady: "Wallet lista. Ahora se firma la operación…",
     signingClaim: "Firmando el cobro…",
     signingCancel: "Firmando la cancelación…",
+    confirmingCancel: "Confirmando la cancelación en la cadena…",
     sending: "Enviando la transacción…",
   },
 };

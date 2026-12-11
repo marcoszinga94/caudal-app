@@ -502,6 +502,7 @@ function Shell(props: { alternateHref: string }) {
                     role={role}
                     paused={store.paused === true}
                     pending={store.pending === stream.id}
+                    progress={store.pending === stream.id ? store.progress : null}
                     onClaim={() => void store.claim(stream)}
                     onCancel={() => void store.cancel(stream)}
                   />
@@ -1422,6 +1423,7 @@ function StreamCard(props: {
   role: Role;
   paused: boolean;
   pending: boolean;
+  progress: string | null;
   onClaim: () => void;
   onCancel: () => void;
 }) {
@@ -1515,7 +1517,7 @@ function StreamCard(props: {
               disabled={!canCancel || props.pending}
               onClick={props.onCancel}
             >
-              {props.pending ? t.streamCard.signing : t.streamCard.cancel}
+              {props.pending ? t.streamCard.cancelling : t.streamCard.cancel}
             </button>
           ) : null}
           {props.role === "trabajador" ? (
@@ -1526,12 +1528,27 @@ function StreamCard(props: {
               onClick={props.onClaim}
             >
               {props.pending
-                ? t.streamCard.signing
+                ? t.streamCard.claiming
                 : t.streamCard.claim(formatAda(available, locale))}
             </button>
           ) : null}
         </div>
       </div>
+
+      {props.pending ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-2 flex items-center gap-2 text-xs text-accent"
+        >
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent motion-safe:animate-pulse"
+            aria-hidden="true"
+          />
+          {props.progress ??
+            (props.role === "empresa" ? t.streamCard.cancelling : t.streamCard.claiming)}
+        </p>
+      ) : null}
 
       {props.role === "empresa" && stream.status === "active" ? (
         <p className="mt-2 text-xs text-faint">{t.streamCard.cancelNote}</p>

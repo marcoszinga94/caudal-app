@@ -275,6 +275,28 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
     [scriptAddress, nftPolicyId, refresh],
   );
 
+  const waitForStreamGone = useCallback(
+    async (id: string, signal: AbortSignal): Promise<boolean> => {
+      if (!scriptAddress) return false;
+      for (const ms of [0, 2_000, 4_000, 8_000, 12_000, 16_000]) {
+        if (ms > 0) await wait(ms, signal);
+        if (signal.aborted) return false;
+        clearProviderCache();
+        try {
+          const chainStreams = await fetchStreams(scriptAddress, nftPolicyId ?? undefined);
+          const stillThere = chainStreams.some(
+            (stream) => `${stream.utxo.input.txHash}#${stream.utxo.input.outputIndex}` === id,
+          );
+          if (!stillThere) return true;
+        } catch {
+          // Koios puede tardar en reflejar la cancelación; seguimos intentando.
+        }
+      }
+      return false;
+    },
+    [scriptAddress, nftPolicyId],
+  );
+
   const handleSubmitError = useCallback(
     async (error: unknown, before: Set<string>): Promise<void> => {
       const text = message(error);
@@ -403,6 +425,9 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
       setPending(stream.id);
       clearError();
       setProgress(null);
+      watcher.current?.abort();
+      const controller = new AbortController();
+      watcher.current = controller;
       const before = snapshotIds();
       try {
         if (!stream.utxo) throw new UserFacingError("streamNotOnChain");
@@ -426,10 +451,15 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
         await built.sign();
         setProgress(copy.progress.sending);
         await built.submit();
-        setProgress(null);
+        setProgress(copy.progress.confirmingCancel);
         clearProviderCache();
         await refresh();
+        if (await waitForStreamGone(stream.id, controller.signal)) {
+          clearProviderCache();
+          await refresh();
+        }
       } catch (err) {
+        watcher.current?.abort();
         setProgress(null);
         await handleSubmitError(err, before);
       } finally {
@@ -437,7 +467,15 @@ export function useStreams(session: Session | null, locale: Locale = "en"): Stre
         setProgress(null);
       }
     },
-    [session, refresh, snapshotIds, handleSubmitError, clearError, copy.progress],
+    [
+      session,
+      refresh,
+      snapshotIds,
+      handleSubmitError,
+      clearError,
+      waitForStreamGone,
+      copy.progress,
+    ],
   );
 
   return {

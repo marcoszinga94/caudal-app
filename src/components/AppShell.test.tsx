@@ -349,6 +349,24 @@ describe("AppShell", () => {
     expect(preview).toHaveTextContent("100");
   });
 
+  it("muestra el progreso de cancelación en la tarjeta del stream", async () => {
+    const user = userEvent.setup();
+    mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["empresa"]);
+    mocks.connectWallet.mockResolvedValue(mocks.session);
+    const stream = makeViewStream();
+    mocks.store.streams = [stream];
+    mocks.store.pending = stream.id;
+    mocks.store.progress = "Confirmando la cancelación en la cadena…";
+
+    renderApp();
+    await user.click(screen.getByRole("button", { name: /lace/i }));
+
+    expect(
+      (await screen.findAllByText("Confirmando la cancelación en la cadena…")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Cancelando…" })).toBeDisabled();
+  });
+
   it("como admin muestra solo el dashboard y no el panel de empresa", async () => {
     const user = userEvent.setup();
     mocks.session = sessionFor(COMPANY_PKH, COMPANY_ADDRESS, ["admin"]);
