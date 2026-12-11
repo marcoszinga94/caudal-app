@@ -37,6 +37,7 @@ test("agrega una cuenta de prueba al navegador", async ({ page }) => {
   await page
     .getByPlaceholder("doce o veinticuatro palabras separadas por espacios")
     .fill(MNEMONIC);
+  await page.getByRole("checkbox", { name: /cuenta de prueba/i }).check();
   await page.getByRole("button", { name: "Agregar cuenta" }).click();
 
   await expect(page.getByRole("button", { name: "Admin local", exact: true })).toBeVisible();
@@ -52,6 +53,7 @@ test("entra con una cuenta de prueba sin wallet externa", async ({ page }) => {
   await page
     .getByPlaceholder("doce o veinticuatro palabras separadas por espacios")
     .fill(MNEMONIC);
+  await page.getByRole("checkbox", { name: /cuenta de prueba/i }).check();
   await page.getByRole("button", { name: "Agregar cuenta" }).click();
   await page.getByRole("button", { name: "Trabajador local", exact: true }).click();
 
