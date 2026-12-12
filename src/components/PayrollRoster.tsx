@@ -187,7 +187,9 @@ export default function PayrollRoster(props: {
         <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
           <p className="text-xs text-faint">{copy.pasteHint}</p>
           <textarea
-            className={inputClass + " mt-2 min-h-28 resize-y font-mono text-[11px] leading-relaxed"}
+            className={
+              inputClass + " mt-2 min-h-32 resize-y font-mono text-xs leading-relaxed [tab-size:4]"
+            }
             value={pasteText}
             onChange={(event) => setPasteText(event.target.value)}
             placeholder={copy.pastePlaceholder}

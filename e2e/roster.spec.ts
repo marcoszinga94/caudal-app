@@ -45,7 +45,7 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
     buffer: Buffer.from(csv),
   });
 
-  await expect(page.getByText("Preview")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
   await page.getByRole("button", { name: "Import 1 employee" }).click();
 
@@ -61,7 +61,7 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
     .fill(
       ["name\taddress\tamount_ada\tdays", `Juan\t${SECOND_EMPLOYEE_ADDRESS}\t450\t15`].join("\n"),
     );
-  await page.getByRole("button", { name: "Preview pasted data" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
   await page.getByRole("button", { name: "Import 1 employee" }).click();
 

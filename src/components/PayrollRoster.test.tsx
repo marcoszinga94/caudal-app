@@ -50,7 +50,9 @@ describe("PayrollRoster", () => {
 
     upload(container, csv);
 
-    await waitFor(() => expect(screen.getByText("Preview")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Preview" })).toBeInTheDocument(),
+    );
     expect(screen.getByRole("button", { name: /import 1 employee/i })).toBeInTheDocument();
     expect(screen.getByText(/address is repeated/i)).toBeInTheDocument();
 
@@ -70,9 +72,11 @@ describe("PayrollRoster", () => {
         value: ["name\taddress\tamount_ada\tdays", `Ana\t${WORKER_ADDRESS}\t600\t30`].join("\n"),
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Preview pasted data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 
-    await waitFor(() => expect(screen.getByText("Preview")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Preview" })).toBeInTheDocument(),
+    );
     fireEvent.click(screen.getByRole("button", { name: /import 1 employee/i }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -84,7 +88,9 @@ describe("PayrollRoster", () => {
     const { container } = render(<PayrollRoster employees={[employee]} onChange={onChange} />);
 
     upload(container, `name,address,amount_ada,days\nJuan,${WORKER_ADDRESS},450,15`);
-    await waitFor(() => expect(screen.getByText("Preview")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Preview" })).toBeInTheDocument(),
+    );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "replace" } });
     fireEvent.click(screen.getByRole("button", { name: /import 1 employee/i }));
 
