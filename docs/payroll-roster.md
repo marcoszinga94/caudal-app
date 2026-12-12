@@ -46,6 +46,24 @@ Juan Gómez,addr_test1...,450,30
 - La plantilla descargable tiene solo la cabecera para evitar filas de ejemplo
   inválidas.
 
+### Sin cabecera
+
+Si el archivo o el texto pegado **no trae cabecera**, la app asume el orden:
+
+```text
+name,address,amount_ada,days
+```
+
+La vista previa muestra el aviso “No se detectó cabecera” para que la empresa
+confirme que el orden es el correcto. Ejemplo pegado desde Excel:
+
+```text
+AnaRojas;addr_test1...;500;30
+```
+
+Esto permite pegar directamente un rango de datos sin agregar la fila de
+títulos.
+
 ## 3. Validación
 
 - `name` no vacío.

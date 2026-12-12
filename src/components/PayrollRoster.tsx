@@ -250,6 +250,9 @@ export default function PayrollRoster(props: {
                   formatAda(preview.monthlyLovelace, locale),
                 )}
               </p>
+              {preview.headerless ? (
+                <p className="mt-1 text-xs text-warn">{copy.headerless}</p>
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="text-xs text-faint">

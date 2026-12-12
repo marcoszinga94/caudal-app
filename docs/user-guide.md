@@ -111,7 +111,8 @@ Para cargar todo el equipo de una vez:
 2. **Elegir un archivo** (CSV/TSV) o **Pegar datos** desde Excel/Google Sheets.
    El delimitador se autodetecta. Columnas: `name,address,amount_ada,days`;
    `name` y `address` son obligatorios; monto y días usan 600 ADA y 30 días si
-   faltan.
+   faltan. Si no hay cabecera, se asume ese mismo orden y la vista previa lo
+   avisa.
 3. Revisá la **Vista previa**: filas válidas, errores por fila, total por
    período y equivalente mensual.
 4. Elegí **Agregar o actualizar** (merge por dirección) o **Reemplazar** la

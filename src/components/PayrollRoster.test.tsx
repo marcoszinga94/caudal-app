@@ -69,7 +69,7 @@ describe("PayrollRoster", () => {
     fireEvent.click(screen.getByRole("button", { name: "Paste data" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Paste data" }), {
       target: {
-        value: ["name\taddress\tamount_ada\tdays", `Ana\t${WORKER_ADDRESS}\t600\t30`].join("\n"),
+        value: `Ana\t${WORKER_ADDRESS}\t600\t30`,
       },
     });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -77,6 +77,7 @@ describe("PayrollRoster", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Preview" })).toBeInTheDocument(),
     );
+    expect(screen.getByText(/No header detected/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /import 1 employee/i }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -107,7 +108,7 @@ describe("PayrollRoster", () => {
 
   it("muestra el error de un archivo inválido", async () => {
     const { container } = render(<PayrollRoster employees={[]} onChange={vi.fn()} />);
-    upload(container, "foo,bar\n1,2");
+    upload(container, "name\nAna");
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/name and address/i));
   });
 });

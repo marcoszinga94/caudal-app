@@ -54,14 +54,13 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
   await expect(page.getByRole("heading", { name: "1 employee", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible();
 
-  // Pegado desde Excel/Sheets: TSV con autodetección de tabulación.
+  // Pegado desde Excel/Sheets: TSV sin cabecera; se asume name,address,amount_ada,days.
   await page.getByRole("button", { name: "Paste data" }).click();
   await page
     .getByRole("textbox", { name: "Paste data" })
-    .fill(
-      ["name\taddress\tamount_ada\tdays", `Juan\t${SECOND_EMPLOYEE_ADDRESS}\t450\t15`].join("\n"),
-    );
+    .fill(`Juan\t${SECOND_EMPLOYEE_ADDRESS}\t450\t15`);
   await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByText(/No header detected/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
   await page.getByRole("button", { name: "Import 1 employee" }).click();
 

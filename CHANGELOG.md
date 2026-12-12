@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Nómina: importación sin cabecera
+
+- Si el CSV/TSV o el texto pegado no trae cabecera, se asume el orden
+  `name,address,amount_ada,days`.
+- La vista previa avisa “No se detectó cabecera” para confirmar el orden.
+- Cubre el caso de pegar directamente un rango de Excel/Sheets sin títulos.
+
 ## 2026-12-12 — Nómina local desde CSV
 
 ### Producto

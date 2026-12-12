@@ -47,6 +47,8 @@ export type RosterCsvPreview = {
   errors: RosterErrorCode[];
   totalLovelace: number;
   monthlyLovelace: number;
+  /** No se detectó cabecera: se usó el orden name,address,amount_ada,days. */
+  headerless: boolean;
 };
 
 const emptyPreview = (errors: RosterErrorCode[]): RosterCsvPreview => ({
@@ -56,6 +58,7 @@ const emptyPreview = (errors: RosterErrorCode[]): RosterCsvPreview => ({
   errors,
   totalLovelace: 0,
   monthlyLovelace: 0,
+  headerless: false,
 });
 
 const normalizeHeader = (value: string): string =>
@@ -228,14 +231,26 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
   const table = parseCsv(text);
   if (table.length === 0) return emptyPreview(["empty_file"]);
 
-  const header = table[0].map(normalizeHeader);
+  const firstRow = table[0].map(normalizeHeader);
+  const headerAliases = new Set([
+    ...NAME_HEADERS,
+    ...ADDRESS_HEADERS,
+    ...AMOUNT_HEADERS,
+    ...DAYS_HEADERS,
+  ]);
+  const headerHits = firstRow.filter((cell) => headerAliases.has(cell)).length;
+  // Una fila de datos normal no coincide con dos alias de cabecera. Si no hay
+  // cabecera, se asume el orden por defecto: name,address,amount_ada,days.
+  const hasHeader = headerHits >= 2 || (headerHits >= 1 && table[0].length === 1);
+  const header = hasHeader ? firstRow : ["name", "address", "amount_ada", "days"];
+
   const nameIndex = findColumn(header, NAME_HEADERS);
   const addressIndex = findColumn(header, ADDRESS_HEADERS);
   if (nameIndex < 0 || addressIndex < 0) return emptyPreview(["missing_columns"]);
 
   const amountIndex = findColumn(header, AMOUNT_HEADERS);
   const daysIndex = findColumn(header, DAYS_HEADERS);
-  const data = table.slice(1);
+  const data = hasHeader ? table.slice(1) : table;
   if (data.length === 0) return emptyPreview(["empty_file"]);
   if (data.length > MAX_ROSTER_SIZE) return emptyPreview(["too_many_rows"]);
 
@@ -323,6 +338,7 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
     errors: [],
     totalLovelace,
     monthlyLovelace,
+    headerless: !hasHeader,
   };
 }
 

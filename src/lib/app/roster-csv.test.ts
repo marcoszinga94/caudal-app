@@ -62,8 +62,26 @@ describe("parseRosterCsv", () => {
     expect(preview.errors).toEqual([]);
     expect(preview.valid).toHaveLength(2);
     expect(preview.invalid).toHaveLength(0);
+    expect(preview.headerless).toBe(false);
     expect(preview.totalLovelace).toBe(1_050_000_000);
     expect(preview.monthlyLovelace).toBe(1_500_000_000);
+  });
+
+  it("acepta datos sin cabecera con el orden por defecto", () => {
+    const preview = parseRosterCsv(`AnaRojas;${WORKER_ADDRESS};500,50;30`, "preprod");
+    expect(preview.headerless).toBe(true);
+    expect(preview.valid).toHaveLength(1);
+    expect(preview.valid[0]).toMatchObject({
+      name: "AnaRojas",
+      amountLovelace: 500_500_000,
+      days: 30,
+    });
+  });
+
+  it("acepta datos sin cabecera con solo nombre y dirección", () => {
+    const preview = parseRosterCsv(`AnaRojas;${WORKER_ADDRESS}`, "preprod");
+    expect(preview.headerless).toBe(true);
+    expect(preview.valid[0]).toMatchObject({ amountLovelace: 600_000_000, days: 30 });
   });
 
   it("acepta CSV con punto y coma y decimales con coma", () => {

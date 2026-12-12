@@ -19,6 +19,7 @@ export interface RosterCopy {
   fileName: (name: string) => string;
   previewTitle: string;
   summary: (count: number, total: string, monthly: string) => string;
+  headerless: string;
   totalPeriod: string;
   monthly: string;
   importMode: string;
@@ -68,6 +69,7 @@ const en: RosterCopy = {
   previewTitle: "Preview",
   summary: (count, total, monthly) =>
     `${count} ${count === 1 ? "valid employee" : "valid employees"} · ${total} ADA per period · ${monthly} ADA monthly equivalent`,
+  headerless: "No header detected: using name, address, amount_ada and days.",
   totalPeriod: "Total per period",
   monthly: "Monthly equivalent",
   importMode: "Import mode",
@@ -132,6 +134,7 @@ const es: RosterCopy = {
   previewTitle: "Vista previa",
   summary: (count, total, monthly) =>
     `${count} ${count === 1 ? "empleado válido" : "empleados válidos"} · ${total} ADA por período · ${monthly} ADA equivalente mensual`,
+  headerless: "No se detectó cabecera: se usa name, address, amount_ada y days.",
   totalPeriod: "Total por período",
   monthly: "Equivalente mensual",
   importMode: "Modo de importación",

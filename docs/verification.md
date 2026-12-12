@@ -9,9 +9,9 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 38 archivos, 310 tests
-npm run test:coverage      # 87,11 % statements · 76,13 % branches
-                           # 92,23 % functions · 90,30 % lines
+npm test                   # 38 archivos, 312 tests
+npm run test:coverage      # 87,14 % statements · 76,36 % branches
+                           # 92,25 % functions · 90,32 % lines
 npm run build              # 16 páginas
 npm run audit              # 0 high/critical · 4 low
 npx playwright test        # 56 passed, 6 skipped (incluye 2 opt-in de Preprod)
@@ -103,7 +103,8 @@ Cubre:
 
 - parser CSV/TSV con autodetección de delimitador, comillas, comas, punto y
   coma, tabulación, BOM y CRLF;
-- alias en español/inglés, valores por defecto y límite de 500 filas;
+- alias en español/inglés, valores por defecto, datos sin cabecera y límite de
+  500 filas;
 - errores por fila (nombre, dirección, red, monto, días, duplicados) y por
   archivo (vacío, columnas faltantes, demasiadas filas);
 - storage local, merge por dirección y totales;
@@ -116,10 +117,10 @@ La nómina **no firma ni mueve fondos**: no hay transacciones en este flujo.
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,11% | 60%    |
-| Branches   | 76,13% | 50%    |
-| Functions  | 92,23% | 60%    |
-| Lines      | 90,30% | 60%    |
+| Statements | 87,14% | 60%    |
+| Branches   | 76,36% | 50%    |
+| Functions  | 92,25% | 60%    |
+| Lines      | 90,32% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 
