@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("la empresa importa empleados desde un CSV sin crear streams", async ({ page }) => {
+test("la empresa importa el equipo desde un CSV sin crear streams", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/en/app");
 
@@ -31,8 +31,9 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
   await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByRole("heading", { name: "Payroll" })).toBeVisible();
-  await expect(page.getByText("Local roster only.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Company overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
+  await expect(page.getByText("Local team only.")).toBeVisible();
 
   const csv = [
     "name,address,amount_ada,days",
@@ -40,18 +41,18 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
     `Juan,${EMPLOYEE_ADDRESS},450,15`,
   ].join("\n");
   await page.locator('input[type="file"]').setInputFiles({
-    name: "roster.csv",
+    name: "team.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
   });
 
   await expect(page.getByRole("heading", { name: "Preview" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
-  await page.getByRole("button", { name: "Import 1 employee" }).click();
+  await expect(page.getByRole("button", { name: "Import 1 member" })).toBeEnabled();
+  await page.getByRole("button", { name: "Import 1 member" }).click();
 
-  await expect(page.getByText("1 employee imported.")).toBeVisible();
-  await expect(page.getByText("Ana", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "1 employee", exact: true })).toBeVisible();
+  await expect(page.getByText("1 member imported.")).toBeVisible();
+  await expect(page.getByText("Ana", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 member", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible();
 
   // Pegado desde Excel/Sheets: TSV sin cabecera; se asume name,address,amount_ada,days.
@@ -61,9 +62,16 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
     .fill(`Juan\t${SECOND_EMPLOYEE_ADDRESS}\t450\t15`);
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByText(/No header detected/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
-  await page.getByRole("button", { name: "Import 1 employee" }).click();
+  await expect(page.getByRole("button", { name: "Import 1 member" })).toBeEnabled();
+  await page.getByRole("button", { name: "Import 1 member" }).click();
 
-  await expect(page.getByText("Juan", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "2 employees", exact: true })).toBeVisible();
+  await expect(page.getByText("Juan", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2 members", exact: true })).toBeVisible();
+  await expect(page.getByText("1,500.00 ADA").filter({ visible: true }).first()).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Use Ana to open a stream" })
+    .filter({ visible: true })
+    .click();
+  await expect(page.getByPlaceholder("addr_test1…")).toHaveValue(EMPLOYEE_ADDRESS);
 });

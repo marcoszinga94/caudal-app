@@ -3,18 +3,18 @@ import { deserializeAddress } from "@meshsdk/core";
 import { toCsv } from "./csv";
 import { MAX_STREAM_LOVELACE, MIN_STREAM_LOVELACE, toAda, toLovelace } from "./model";
 import {
-  DEFAULT_EMPLOYEE_AMOUNT_LOVELACE,
-  DEFAULT_EMPLOYEE_DAYS,
-  MAX_ROSTER_SIZE,
-  type Employee,
-} from "./roster";
+  DEFAULT_MEMBER_AMOUNT_LOVELACE,
+  DEFAULT_MEMBER_DAYS,
+  MAX_TEAM_SIZE,
+  type TeamMember,
+} from "./team";
 
 // Parser y validador del CSV de nómina. Es puro: no lee archivos ni toca la
 // cadena. La red se pasa explícitamente para que los tests sean deterministas.
 
-export type RosterNetwork = "preprod" | "mainnet";
+export type TeamNetwork = "preprod" | "mainnet";
 
-export type RosterErrorCode =
+export type TeamErrorCode =
   | "empty_file"
   | "missing_columns"
   | "too_many_rows"
@@ -28,30 +28,31 @@ export type RosterErrorCode =
   | "days_range"
   | "duplicate_address";
 
-export type RosterCsvRow = {
+export type TeamCsvRow = {
   /** Línea del archivo, contando la cabecera. */
   line: number;
   name: string;
   address: string;
+  account: string;
   amountLovelace: number;
   days: number;
   valid: boolean;
-  errors: RosterErrorCode[];
+  errors: TeamErrorCode[];
 };
 
-export type RosterCsvPreview = {
-  rows: RosterCsvRow[];
-  valid: RosterCsvRow[];
-  invalid: RosterCsvRow[];
+export type TeamCsvPreview = {
+  rows: TeamCsvRow[];
+  valid: TeamCsvRow[];
+  invalid: TeamCsvRow[];
   /** Errores del archivo completo (cabecera, tamaño, vacío). */
-  errors: RosterErrorCode[];
+  errors: TeamErrorCode[];
   totalLovelace: number;
   monthlyLovelace: number;
   /** No se detectó cabecera: se usó el orden name,address,amount_ada,days. */
   headerless: boolean;
 };
 
-const emptyPreview = (errors: RosterErrorCode[]): RosterCsvPreview => ({
+const emptyPreview = (errors: TeamErrorCode[]): TeamCsvPreview => ({
   rows: [],
   valid: [],
   invalid: [],
@@ -75,10 +76,10 @@ const ADDRESS_HEADERS = [
   "direccion",
   "wallet",
   "billetera",
-  "cuenta",
   "worker_address",
   "employee_address",
 ];
+const ACCOUNT_HEADERS = ["account", "cuenta", "cuenta_interna", "internal_account"];
 const AMOUNT_HEADERS = [
   "amount_ada",
   "amount",
@@ -227,7 +228,7 @@ const parseDays = (value: string): number | null => {
  * días usan los valores por defecto si la columna no existe o la celda está
  * vacía.
  */
-export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvPreview {
+export function parseTeamCsv(text: string, network: TeamNetwork): TeamCsvPreview {
   const table = parseCsv(text);
   if (table.length === 0) return emptyPreview(["empty_file"]);
 
@@ -235,6 +236,7 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
   const headerAliases = new Set([
     ...NAME_HEADERS,
     ...ADDRESS_HEADERS,
+    ...ACCOUNT_HEADERS,
     ...AMOUNT_HEADERS,
     ...DAYS_HEADERS,
   ]);
@@ -250,15 +252,17 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
 
   const amountIndex = findColumn(header, AMOUNT_HEADERS);
   const daysIndex = findColumn(header, DAYS_HEADERS);
+  const accountIndex = findColumn(header, ACCOUNT_HEADERS);
   const data = hasHeader ? table.slice(1) : table;
   if (data.length === 0) return emptyPreview(["empty_file"]);
-  if (data.length > MAX_ROSTER_SIZE) return emptyPreview(["too_many_rows"]);
+  if (data.length > MAX_TEAM_SIZE) return emptyPreview(["too_many_rows"]);
 
   const seen = new Set<string>();
-  const parsed: RosterCsvRow[] = data.map((cells, index) => {
-    const errors: RosterErrorCode[] = [];
+  const parsed: TeamCsvRow[] = data.map((cells, index) => {
+    const errors: TeamErrorCode[] = [];
     const name = (cells[nameIndex] ?? "").trim();
     const address = (cells[addressIndex] ?? "").trim();
+    const account = accountIndex >= 0 ? (cells[accountIndex] ?? "").trim() : "";
     const amountCell = amountIndex >= 0 ? (cells[amountIndex] ?? "").trim() : "";
     const daysCell = daysIndex >= 0 ? (cells[daysIndex] ?? "").trim() : "";
 
@@ -279,7 +283,7 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
       }
     }
 
-    let amountLovelace = DEFAULT_EMPLOYEE_AMOUNT_LOVELACE;
+    let amountLovelace = DEFAULT_MEMBER_AMOUNT_LOVELACE;
     if (amountCell.length > 0) {
       const parsedAmount = parseAmount(amountCell);
       if (parsedAmount === null) {
@@ -291,7 +295,7 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
       }
     }
 
-    let days = DEFAULT_EMPLOYEE_DAYS;
+    let days = DEFAULT_MEMBER_DAYS;
     if (daysCell.length > 0) {
       const parsedDays = parseDays(daysCell);
       if (parsedDays === null) {
@@ -307,6 +311,7 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
       line: index + 2,
       name,
       address,
+      account,
       amountLovelace,
       days,
       valid: errors.length === 0,
@@ -343,14 +348,15 @@ export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvP
 }
 
 /** Plantilla descargable; no incluye una fila de ejemplo para no confundir. */
-export const rosterTemplateCsv = (): string => "name,address,amount_ada,days\r\n";
+export const teamTemplateCsv = (): string => "name,address,account,amount_ada,days\r\n";
 
-/** Exporta la nómina actual con el mismo esquema del import. */
-export function rosterToCsv(employees: readonly Employee[]): string {
-  return toCsv(employees, [
-    { header: "name", value: (employee) => employee.name },
-    { header: "address", value: (employee) => employee.address },
-    { header: "amount_ada", value: (employee) => toAda(employee.amountLovelace) },
-    { header: "days", value: (employee) => employee.days },
+/** Exporta el equipo actual con el mismo esquema del import. */
+export function teamToCsv(members: readonly TeamMember[]): string {
+  return toCsv(members, [
+    { header: "name", value: (member) => member.name },
+    { header: "address", value: (member) => member.address },
+    { header: "account", value: (member) => member.account },
+    { header: "amount_ada", value: (member) => toAda(member.amountLovelace) },
+    { header: "days", value: (member) => member.days },
   ]);
 }

@@ -10,8 +10,8 @@ usan fixtures, providers fake y wallets simuladas.
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
 npm test                   # 38 archivos, 312 tests
-npm run test:coverage      # 87,14 % statements · 76,36 % branches
-                           # 92,25 % functions · 90,32 % lines
+npm run test:coverage      # 87,15 % statements · 76,11 % branches
+                           # 92,21 % functions · 90,46 % lines
 npm run build              # 16 páginas
 npm run audit              # 0 high/critical · 4 low
 npx playwright test        # 56 passed, 6 skipped (incluye 2 opt-in de Preprod)
@@ -92,35 +92,38 @@ Cubre:
 El pasaporte **no cambia el contrato**: los tests Aiken y los flujos del core
 siguen siendo los mismos.
 
-## Nómina local
+## Equipo unificado
 
 ```bash
 npm test
-npx playwright test e2e/roster.spec.ts
+npx playwright test e2e/team.spec.ts
 ```
 
 Cubre:
 
-- parser CSV/TSV con autodetección de delimitador, comillas, comas, punto y
-  coma, tabulación, BOM y CRLF;
+- migración de `caudal:roster` y `caudal:contacts` a `caudal:team`;
+- storage local, merge por dirección, alta/edición/borrado y totales;
+- parser CSV/TSV con autodetección de delimitador, cuenta interna, comillas,
+  comas, punto y coma, tabulación, BOM y CRLF;
 - alias en español/inglés, valores por defecto, datos sin cabecera y límite de
   500 filas;
 - errores por fila (nombre, dirección, red, monto, días, duplicados) y por
   archivo (vacío, columnas faltantes, demasiadas filas);
-- storage local, merge por dirección y totales;
-- componente: preview, import, replace, remove y errores;
-- E2E: una empresa local sube un CSV e importa sin crear streams.
+- componente: preview, import, pegado, reemplazo, uso, edición y borrado;
+- dashboard: nómina mensual, bloqueado, devengado, pagado, cobertura y próximo
+  cierre;
+- E2E: una empresa local importa, pega y usa un miembro sin crear streams.
 
-La nómina **no firma ni mueve fondos**: no hay transacciones en este flujo.
+El equipo **no firma ni mueve fondos**: no hay transacciones en este flujo.
 
 ## Cobertura
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,14% | 60%    |
-| Branches   | 76,36% | 50%    |
-| Functions  | 92,25% | 60%    |
-| Lines      | 90,32% | 60%    |
+| Statements | 87,15% | 60%    |
+| Branches   | 76,11% | 50%    |
+| Functions  | 92,21% | 60%    |
+| Lines      | 90,46% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 

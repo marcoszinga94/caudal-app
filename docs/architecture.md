@@ -57,9 +57,10 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/lib/passport/*`                     | Pasaporte: tipos, canonicalización, métricas, firma y verificación.  |
 | `src/lib/cardano/payroll.ts`             | Reconstrucción del historial de nómina y métricas del pasaporte.     |
 | `src/lib/app/usePayrollPassport.ts`      | Estado del pasaporte en el panel del trabajador.                     |
-| `src/lib/app/roster.ts`                  | Nómina local: modelo, storage, merge y totales.                      |
-| `src/lib/app/roster-csv.ts`              | Parser/validador del CSV de nómina y exportación.                    |
-| `src/components/PayrollRoster.tsx`       | Tarjeta para subir, previsualizar e importar la nómina.              |
+| `src/lib/app/team.ts`                    | Equipo unificado: modelo, storage, migración, merge y totales.       |
+| `src/lib/app/team-csv.ts`                | Parser/validador del CSV/TSV del equipo y exportación.               |
+| `src/components/TeamPanel.tsx`           | Panel único de equipo: importar, editar, listar y usar miembros.     |
+| `src/components/CompanyOverview.tsx`     | KPIs del dashboard de empresa.                                       |
 | `src/components/PayrollPassport.tsx`     | Tarjeta para firmar, copiar y descargar el pasaporte.                |
 | `src/components/PassportVerifier.tsx`    | Verificador público de firma, vínculo y recomputación on-chain.      |
 | `src/pages/passport.astro`               | Página pública del verificador (es/en).                              |
@@ -136,7 +137,8 @@ Consecuencias:
   - `caudal:role:<pkh>` — uso elegido (empresa/trabajador).
   - `caudal:recipient:<pkh>` — dirección usada al crear una stream.
   - `caudal:aliases` — nombres locales de empresas/trabajadores.
-  - `caudal:contacts` — contactos de la empresa.
+  - `caudal:team` — equipo unificado (nómina + contactos) de la empresa.
+    Migra una vez desde `caudal:roster` y `caudal:contacts`.
 
 ## 5. Flujos
 
@@ -274,21 +276,25 @@ El pasaporte es de solo lectura sobre el contrato: no crea UTxOs, no cambia el
 hash ni la dirección y no afecta las streams existentes. Detalle en
 [`passport.md`](passport.md).
 
-### 5.11 Nómina local (CSV)
+### 5.11 Equipo unificado y dashboard
 
 1. La empresa sube un CSV/TSV o pega datos desde Excel/Sheets en la tarjeta
-   **Nómina**.
-2. `parseRosterCsv` autodetecta el delimitador (coma, punto y coma o tabulación)
+   **Equipo**.
+2. `parseTeamCsv` autodetecta el delimitador (coma, punto y coma o tabulación)
    y valida cabecera, dirección de la red, monto, días, duplicados y límite de
-   500 filas.
-3. La UI muestra una vista previa; al confirmar, `mergeEmployees` o el reemplazo
-   actualizan `caudal:roster` en `localStorage`.
-4. El formulario de creación ofrece **Usar empleado de la nómina** y precarga
-   dirección, monto y días. La creación sigue siendo manual: no hay pagos
-   automáticos.
-5. No hay cambios on-chain ni firmas en este flujo.
+   500 filas. `account` es opcional.
+3. La UI muestra una vista previa; al confirmar, `mergeTeam` o el reemplazo
+   actualizan `caudal:team` en `localStorage`.
+4. El panel permite agregar/editar/eliminar miembros y muestra el estado de sus
+   streams y el disponible para cobrar.
+5. El dashboard superior (`CompanyOverview`) calcula equipo, nómina mensual,
+   streams activas, bloqueado, devengado, pagado, cobertura y próximo cierre.
+6. **Usar** precarga el formulario de creación; la creación sigue siendo manual:
+   no hay pagos automáticos.
+7. `listTeam` migra una vez desde `caudal:roster` y `caudal:contacts`; las claves
+   viejas se borran solo después de guardar el equipo nuevo.
 
-Detalle en [`payroll-roster.md`](payroll-roster.md).
+Detalle en [`team.md`](team.md).
 
 ## 6. Fee de plataforma
 
@@ -371,7 +377,7 @@ ID y la dirección del stream, así que exige recrear las streams.
 - El dashboard de empresas/trabajadores usa las streams **activas**; un cierre
   desaparece de esa vista pero queda en Actividad.
 - **Privacidad:** montos, fechas y direcciones son públicos en Cardano. Los
-  alias/contactos locales no ocultan los vínculos on-chain.
+  alias/equipo locales no ocultan los vínculos on-chain.
 - Los cierres leen la entrada gastada con `tx_utxos` para mostrar
   empresa/trabajador; si Koios no la devuelve, se muestran con los datos
   disponibles.

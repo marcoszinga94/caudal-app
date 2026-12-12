@@ -65,18 +65,11 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
 import PayrollPassport from "./PayrollPassport";
-import PayrollRoster from "./PayrollRoster";
-import { listEmployees, saveEmployees, type Employee } from "../lib/app/roster";
+import CompanyOverview from "./CompanyOverview";
+import TeamPanel from "./TeamPanel";
+import { listTeam, saveTeam, type TeamMember } from "../lib/app/team";
 import { explorerTxUrl } from "../lib/cardano/explorer";
 import { cancelPayoutLovelace, CANCEL_VALIDITY_WINDOW_MS } from "../lib/cardano/tx";
-import {
-  contactName,
-  listContacts,
-  removeContact,
-  saveContact,
-  type Contact,
-  type ContactInput,
-} from "../lib/app/contacts";
 import { friendlyError } from "../lib/app/errors";
 import {
   MIN_ACCOUNT_PASSWORD,
@@ -97,9 +90,6 @@ const primaryButton =
 
 const ghostButton =
   "btn-ghost-neon inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
-
-const iconButton =
-  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 // Input de contraseña con botón para alternar entre texto y puntos.
 function PasswordField(props: {
@@ -197,6 +187,14 @@ export default function AppShell(props: { locale: Locale; alternateHref: string 
   );
 }
 
+type CreateDraft = {
+  memberId: string;
+  recipient: string;
+  amount: string;
+  days: string;
+  nonce: number;
+};
+
 function Shell(props: { alternateHref: string }) {
   const { locale, t } = useI18n();
   const [session, setSession] = useState<Session | null>(null);
@@ -204,11 +202,12 @@ function Shell(props: { alternateHref: string }) {
   const [pendingRole, setPendingRole] = useState<Session | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [createDraft, setCreateDraft] = useState<CreateDraft | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
+  const draftCounter = useRef(0);
 
   const store = useStreams(session, locale);
   const cloud = useCloudVault(locale);
@@ -216,8 +215,7 @@ function Shell(props: { alternateHref: string }) {
   useEffect(() => {
     setWallets(listWallets());
     setAccounts(listLocalAccounts());
-    setContacts(listContacts());
-    setEmployees(listEmployees());
+    setTeam(listTeam());
   }, []);
 
   useEffect(() => {
@@ -303,16 +301,25 @@ function Shell(props: { alternateHref: string }) {
     setAccounts(removeLocalAccount(id));
   };
 
-  const upsertContact = (input: ContactInput): void => {
-    setContacts(saveContact(input));
+  const updateTeam = (next: TeamMember[]): void => {
+    setTeam(saveTeam(next));
   };
 
-  const updateEmployees = (next: Employee[]): void => {
-    setEmployees(saveEmployees(next));
-  };
-
-  const dropContact = (id: string): void => {
-    setContacts(removeContact(id));
+  const useMember = (member: TeamMember): void => {
+    draftCounter.current += 1;
+    setCreateDraft({
+      memberId: member.id,
+      recipient: member.address,
+      amount: String(toAda(member.amountLovelace)),
+      days: String(member.days),
+      nonce: draftCounter.current,
+    });
+    window.requestAnimationFrame(() => {
+      document.getElementById("create-stream")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
   };
 
   const importLocalAccounts = async (): Promise<void> => {
@@ -491,37 +498,54 @@ function Shell(props: { alternateHref: string }) {
         />
       ) : (
         <>
-          <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
-              <p className="text-xs text-faint">{t.dashboard.availableNow}</p>
-              <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
-                {formatAda(totals.available, locale)} ADA
-              </p>
-              <p className="mt-1 inline-flex rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[10px] font-semibold text-warn">
-                {t.dashboard.testBadge}
-              </p>
-            </div>
-            <div className="neon-frame rounded-2xl p-4">
-              <p className="text-xs text-faint">{t.dashboard.activeStreams}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
-              <p className="text-xs text-faint">
-                {t.dashboard.feeAtOpen(`${formatPercent(config.createFeeBps, locale)} %`)}
-              </p>
-            </div>
-            <div className="neon-frame rounded-2xl p-4">
-              <p className="text-xs text-faint">{t.dashboard.creationFee}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-                {formatAda(totals.fee, locale)} ADA
-              </p>
-              <p className="text-xs text-faint">
-                {store.paused === null
-                  ? t.dashboard.pauseUnknown
-                  : store.paused
-                    ? t.dashboard.pausePaused
-                    : t.dashboard.pauseActive}
-              </p>
-            </div>
-          </section>
+          {role === "empresa" ? null : (
+            <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="neon-frame col-span-2 rounded-2xl p-4 sm:col-span-1">
+                <p className="text-xs text-faint">{t.dashboard.availableNow}</p>
+                <p className="glow-money mt-1 text-3xl font-semibold text-money sm:text-2xl">
+                  {formatAda(totals.available, locale)} ADA
+                </p>
+                <p className="mt-1 inline-flex rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[10px] font-semibold text-warn">
+                  {t.dashboard.testBadge}
+                </p>
+              </div>
+              <div className="neon-frame rounded-2xl p-4">
+                <p className="text-xs text-faint">{t.dashboard.activeStreams}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totals.active}</p>
+                <p className="text-xs text-faint">
+                  {t.dashboard.feeAtOpen(`${formatPercent(config.createFeeBps, locale)} %`)}
+                </p>
+              </div>
+              <div className="neon-frame rounded-2xl p-4">
+                <p className="text-xs text-faint">{t.dashboard.creationFee}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+                  {formatAda(totals.fee, locale)} ADA
+                </p>
+                <p className="text-xs text-faint">
+                  {store.paused === null
+                    ? t.dashboard.pauseUnknown
+                    : store.paused
+                      ? t.dashboard.pausePaused
+                      : t.dashboard.pauseActive}
+                </p>
+              </div>
+            </section>
+          )}
+
+          {role === "empresa" ? (
+            <>
+              <CompanyOverview members={team} streams={visible} now={now} />
+              <div className="mt-6">
+                <TeamPanel
+                  members={team}
+                  streams={visible}
+                  now={now}
+                  onChange={updateTeam}
+                  onUse={useMember}
+                />
+              </div>
+            </>
+          ) : null}
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="min-w-0 space-y-6">
@@ -533,22 +557,15 @@ function Shell(props: { alternateHref: string }) {
                 </div>
               ) : null}
               {role === "empresa" ? (
-                <>
-                  <CreateForm
-                    onCreate={store.create}
-                    pending={store.pending === "create"}
-                    disabled={store.missing.length > 0 || store.paused === true}
-                    paused={store.paused === true}
-                    contacts={contacts}
-                    employees={employees}
-                  />
-                  <PayrollRoster employees={employees} onChange={updateEmployees} />
-                  <ContactsPanel
-                    contacts={contacts}
-                    onSave={upsertContact}
-                    onRemove={dropContact}
-                  />
-                </>
+                <CreateForm
+                  key={createDraft?.nonce ?? "new"}
+                  onCreate={store.create}
+                  pending={store.pending === "create"}
+                  disabled={store.missing.length > 0 || store.paused === true}
+                  paused={store.paused === true}
+                  team={team}
+                  initial={createDraft}
+                />
               ) : null}
               {role === "trabajador" ? (
                 <div className="neon-frame rounded-2xl p-6">
@@ -1408,15 +1425,14 @@ function CreateForm(props: {
   pending: boolean;
   disabled: boolean;
   paused: boolean;
-  contacts: Contact[];
-  employees: Employee[];
+  team: TeamMember[];
+  initial?: CreateDraft | null;
 }) {
   const { locale, t } = useI18n();
-  const [recipient, setRecipient] = useState("");
-  const [selectedContact, setSelectedContact] = useState("");
-  const [selectedEmployee, setSelectedEmployee] = useState("");
-  const [amount, setAmount] = useState("600");
-  const [days, setDays] = useState("30");
+  const [recipient, setRecipient] = useState(props.initial?.recipient ?? "");
+  const [selectedMember, setSelectedMember] = useState(props.initial?.memberId ?? "");
+  const [amount, setAmount] = useState(props.initial?.amount ?? "600");
+  const [days, setDays] = useState(props.initial?.days ?? "30");
   const [error, setError] = useState<string | null>(null);
 
   const parsedAmount = Number(amount.replace(",", "."));
@@ -1466,58 +1482,36 @@ function CreateForm(props: {
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="neon-frame rounded-2xl p-6">
+    <form
+      id="create-stream"
+      onSubmit={(event) => void submit(event)}
+      className="neon-frame rounded-2xl p-6"
+    >
       <h2 className="text-lg font-semibold text-ink">{t.create.title}</h2>
       <p className="mt-1 text-sm text-muted text-pretty">{t.create.body}</p>
 
       <div className="mt-6 space-y-4">
-        {props.contacts.length > 0 ? (
+        {props.team.length > 0 ? (
           <label className="block">
-            <span className="text-xs text-faint">{t.contacts.use}</span>
+            <span className="text-xs text-faint">{t.team.useMember}</span>
             <select
               className={inputClass + " mt-1"}
-              value={selectedContact}
+              value={selectedMember}
               onChange={(event) => {
                 const id = event.target.value;
-                setSelectedContact(id);
-                setSelectedEmployee("");
-                const contact = props.contacts.find((item) => item.id === id);
-                if (contact) setRecipient(contact.address);
-              }}
-            >
-              <option value="">{t.contacts.choose}</option>
-              {props.contacts.map((contact) => (
-                <option key={contact.id} value={contact.id}>
-                  {contactName(contact)}
-                  {contact.account ? ` · ${contact.account}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        {props.employees.length > 0 ? (
-          <label className="block">
-            <span className="text-xs text-faint">{t.contacts.useEmployee}</span>
-            <select
-              className={inputClass + " mt-1"}
-              value={selectedEmployee}
-              onChange={(event) => {
-                const id = event.target.value;
-                setSelectedEmployee(id);
-                setSelectedContact("");
-                const employee = props.employees.find((item) => item.id === id);
-                if (employee) {
-                  setRecipient(employee.address);
-                  setAmount(String(toAda(employee.amountLovelace)));
-                  setDays(String(employee.days));
+                setSelectedMember(id);
+                const member = props.team.find((item) => item.id === id);
+                if (member) {
+                  setRecipient(member.address);
+                  setAmount(String(toAda(member.amountLovelace)));
+                  setDays(String(member.days));
                 }
               }}
             >
-              <option value="">{t.contacts.chooseEmployee}</option>
-              {props.employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.name} · {formatAda(employee.amountLovelace, locale)} ADA ·{" "}
-                  {employee.days} d
+              <option value="">{t.team.chooseMember}</option>
+              {props.team.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name} · {formatAda(member.amountLovelace, locale)} ADA · {member.days} d
                 </option>
               ))}
             </select>
@@ -1530,8 +1524,7 @@ function CreateForm(props: {
             value={recipient}
             onChange={(event) => {
               setRecipient(event.target.value);
-              setSelectedContact("");
-              setSelectedEmployee("");
+              setSelectedMember("");
             }}
             placeholder="addr_test1…"
             autoComplete="off"
@@ -1585,219 +1578,6 @@ function CreateForm(props: {
         <p className="mt-3 text-xs text-warn text-pretty">{t.create.pausedNote}</p>
       ) : null}
     </form>
-  );
-}
-
-type ContactDraft = {
-  id: string | null;
-  firstName: string;
-  lastName: string;
-  account: string;
-  address: string;
-};
-
-const EMPTY_CONTACT: ContactDraft = {
-  id: null,
-  firstName: "",
-  lastName: "",
-  account: "",
-  address: "",
-};
-
-// Destinatarios frecuentes de la empresa. Se guardan en este navegador y se
-// reutilizan desde el formulario de apertura de streams.
-function ContactsPanel(props: {
-  contacts: Contact[];
-  onSave: (input: ContactInput) => void;
-  onRemove: (id: string) => void;
-}) {
-  const { locale, t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ContactDraft>(EMPTY_CONTACT);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  const sorted = useMemo(
-    () => [...props.contacts].sort((a, b) => contactName(a).localeCompare(contactName(b), locale)),
-    [props.contacts, locale],
-  );
-
-  const startAdd = (): void => {
-    setDraft(EMPTY_CONTACT);
-    setError(null);
-    setSaved(false);
-    setOpen(true);
-  };
-
-  const startEdit = (contact: Contact): void => {
-    setDraft({ ...contact });
-    setError(null);
-    setSaved(false);
-    setOpen(true);
-  };
-
-  const close = (): void => {
-    setOpen(false);
-    setDraft(EMPTY_CONTACT);
-    setError(null);
-  };
-
-  const submit: NonNullable<ComponentProps<"form">["onSubmit"]> = (event) => {
-    event.preventDefault();
-    const address = draft.address.trim();
-    if (!draft.firstName.trim() || !draft.lastName.trim() || !address) {
-      setError(t.contacts.required);
-      return;
-    }
-    try {
-      deserializeAddress(address);
-    } catch {
-      setError(t.contacts.invalidAddress);
-      return;
-    }
-    props.onSave({
-      id: draft.id ?? undefined,
-      firstName: draft.firstName,
-      lastName: draft.lastName,
-      account: draft.account,
-      address,
-    });
-    setError(null);
-    setSaved(true);
-    close();
-  };
-
-  const remove = (contact: Contact): void => {
-    props.onRemove(contact.id);
-    if (draft.id === contact.id) close();
-  };
-
-  return (
-    <section className="neon-frame rounded-2xl p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">{t.contacts.title}</h2>
-          <p className="mt-1 text-sm text-muted text-pretty">{t.contacts.body}</p>
-        </div>
-        <button type="button" className={ghostButton} onClick={startAdd}>
-          <UserPlusIcon size={16} aria-hidden="true" />
-          {t.contacts.add}
-        </button>
-      </div>
-
-      {saved ? (
-        <p
-          className="mt-4 rounded-xl border border-money/40 bg-money/10 px-3 py-2 text-sm text-money"
-          role="status"
-        >
-          {t.contacts.saved}
-        </p>
-      ) : null}
-
-      {open ? (
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="mt-4 space-y-3 rounded-xl border border-line bg-surface-2 p-4"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-xs text-faint">{t.contacts.firstName}</span>
-              <input
-                className={inputClass + " mt-1"}
-                value={draft.firstName}
-                onChange={(event) =>
-                  setDraft((prev) => ({ ...prev, firstName: event.target.value }))
-                }
-                autoComplete="off"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs text-faint">{t.contacts.lastName}</span>
-              <input
-                className={inputClass + " mt-1"}
-                value={draft.lastName}
-                onChange={(event) =>
-                  setDraft((prev) => ({ ...prev, lastName: event.target.value }))
-                }
-                autoComplete="off"
-              />
-            </label>
-          </div>
-          <label className="block">
-            <span className="text-xs text-faint">{t.contacts.account}</span>
-            <input
-              className={inputClass + " mt-1"}
-              value={draft.account}
-              onChange={(event) => setDraft((prev) => ({ ...prev, account: event.target.value }))}
-              placeholder={t.contacts.accountPlaceholder}
-              autoComplete="off"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs text-faint">{t.contacts.address}</span>
-            <input
-              className={inputClass + " mt-1"}
-              value={draft.address}
-              onChange={(event) => setDraft((prev) => ({ ...prev, address: event.target.value }))}
-              placeholder={t.contacts.addressPlaceholder}
-              autoComplete="off"
-            />
-          </label>
-          {error ? (
-            <p className="text-sm text-danger" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton}>
-              {t.contacts.save}
-            </button>
-            <button type="button" className={ghostButton} onClick={close}>
-              {t.contacts.cancel}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {sorted.length === 0 ? (
-        <p className="mt-4 text-sm text-faint">{t.contacts.empty}</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-line">
-          {sorted.map((contact) => {
-            const name = contactName(contact);
-            return (
-              <li key={contact.id} className="flex items-start justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">{name}</p>
-                  <p className="truncate text-xs text-faint">
-                    {contact.account || t.contacts.noAccount}
-                  </p>
-                  <p className="truncate text-xs text-muted">{shortAddress(contact.address)}</p>
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    className={iconButton}
-                    aria-label={t.contacts.editAria(name)}
-                    onClick={() => startEdit(contact)}
-                  >
-                    <PencilSimpleIcon size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={iconButton}
-                    aria-label={t.contacts.deleteAria(name)}
-                    onClick={() => remove(contact)}
-                  >
-                    <TrashIcon size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
   );
 }
 

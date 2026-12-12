@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { COMPANY_ADDRESS, WORKER_ADDRESS } from "../../test/fixtures";
-import {
-  detectDelimiter,
-  parseCsv,
-  parseRosterCsv,
-  rosterTemplateCsv,
-  rosterToCsv,
-} from "./roster-csv";
-import type { Employee } from "./roster";
+import { detectDelimiter, parseCsv, parseTeamCsv, teamTemplateCsv, teamToCsv } from "./team-csv";
+import type { TeamMember } from "./team";
 
 const header = "name,address,amount_ada,days";
 
@@ -52,9 +46,9 @@ describe("parseCsv", () => {
   });
 });
 
-describe("parseRosterCsv", () => {
+describe("parseTeamCsv", () => {
   it("valida filas y calcula totales", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       [header, `Ana,${WORKER_ADDRESS},600,30`, `Juan,${COMPANY_ADDRESS},450,15`].join("\n"),
       "preprod",
     );
@@ -68,7 +62,7 @@ describe("parseRosterCsv", () => {
   });
 
   it("acepta datos sin cabecera con el orden por defecto", () => {
-    const preview = parseRosterCsv(`AnaRojas;${WORKER_ADDRESS};500,50;30`, "preprod");
+    const preview = parseTeamCsv(`AnaRojas;${WORKER_ADDRESS};500,50;30`, "preprod");
     expect(preview.headerless).toBe(true);
     expect(preview.valid).toHaveLength(1);
     expect(preview.valid[0]).toMatchObject({
@@ -79,13 +73,13 @@ describe("parseRosterCsv", () => {
   });
 
   it("acepta datos sin cabecera con solo nombre y dirección", () => {
-    const preview = parseRosterCsv(`AnaRojas;${WORKER_ADDRESS}`, "preprod");
+    const preview = parseTeamCsv(`AnaRojas;${WORKER_ADDRESS}`, "preprod");
     expect(preview.headerless).toBe(true);
     expect(preview.valid[0]).toMatchObject({ amountLovelace: 600_000_000, days: 30 });
   });
 
   it("acepta CSV con punto y coma y decimales con coma", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       ["nombre;direccion;monto;dias", `"Pérez; Ana";${WORKER_ADDRESS};600,50;30`].join("\n"),
       "preprod",
     );
@@ -99,7 +93,7 @@ describe("parseRosterCsv", () => {
   });
 
   it("acepta TSV pegado desde Excel o Sheets", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       ["name\taddress\tamount_ada\tdays", `Ana\t${WORKER_ADDRESS}\t600\t30`].join("\n"),
       "preprod",
     );
@@ -109,7 +103,7 @@ describe("parseRosterCsv", () => {
   });
 
   it("acepta decimales con coma entre comillas en CSV de coma", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       ["name,address,amount_ada,days", `Ana,${WORKER_ADDRESS},"600,50",30`].join("\n"),
       "preprod",
     );
@@ -117,7 +111,7 @@ describe("parseRosterCsv", () => {
   });
 
   it("acepta alias en español y valores por defecto", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       ["nombre,direccion,monto,dias", `Ana,${WORKER_ADDRESS},`, `Juan,${COMPANY_ADDRESS},450`].join(
         "\n",
       ),
@@ -129,12 +123,12 @@ describe("parseRosterCsv", () => {
   });
 
   it("usa los valores por defecto si faltan las columnas de monto y días", () => {
-    const preview = parseRosterCsv(`name,address\nAna,${WORKER_ADDRESS}`, "preprod");
+    const preview = parseTeamCsv(`name,address\nAna,${WORKER_ADDRESS}`, "preprod");
     expect(preview.valid[0]).toMatchObject({ amountLovelace: 600_000_000, days: 30 });
   });
 
   it("marca errores por fila", () => {
-    const preview = parseRosterCsv(
+    const preview = parseTeamCsv(
       [
         header,
         `,${WORKER_ADDRESS},600,30`,
@@ -164,26 +158,53 @@ describe("parseRosterCsv", () => {
   });
 
   it("detecta una dirección de otra red", () => {
-    const preview = parseRosterCsv(`${header}\nAna,${WORKER_ADDRESS},600,30`, "mainnet");
+    const preview = parseTeamCsv(`${header}\nAna,${WORKER_ADDRESS},600,30`, "mainnet");
     expect(preview.invalid[0].errors).toContain("wrong_network");
   });
 
   it("reporta errores de archivo", () => {
-    expect(parseRosterCsv("", "preprod").errors).toEqual(["empty_file"]);
-    expect(parseRosterCsv("name\nAna", "preprod").errors).toEqual(["missing_columns"]);
-    expect(parseRosterCsv(header, "preprod").errors).toEqual(["empty_file"]);
+    expect(parseTeamCsv("", "preprod").errors).toEqual(["empty_file"]);
+    expect(parseTeamCsv("name\nAna", "preprod").errors).toEqual(["missing_columns"]);
+    expect(parseTeamCsv(header, "preprod").errors).toEqual(["empty_file"]);
 
     const tooMany = [header, ...Array.from({ length: 501 }, () => `Ana,${WORKER_ADDRESS},600,30`)];
-    expect(parseRosterCsv(tooMany.join("\n"), "preprod").errors).toEqual(["too_many_rows"]);
+    expect(parseTeamCsv(tooMany.join("\n"), "preprod").errors).toEqual(["too_many_rows"]);
   });
 
-  it("exporta una plantilla y la nómina con el mismo esquema", () => {
-    expect(rosterTemplateCsv()).toBe("name,address,amount_ada,days\r\n");
-    const employees: Employee[] = [
-      { id: "1", name: "Ana", address: WORKER_ADDRESS, amountLovelace: 600_000_000, days: 30 },
+  it("lee y exporta la cuenta interna", () => {
+    const preview = parseTeamCsv(
+      ["name,address,account,amount_ada,days", `Ana,${WORKER_ADDRESS},Nómina,600,30`].join("\n"),
+      "preprod",
+    );
+    expect(preview.valid[0]).toMatchObject({ account: "Nómina" });
+
+    const csv = teamToCsv([
+      {
+        id: "1",
+        name: "Ana",
+        address: WORKER_ADDRESS,
+        account: "Nómina",
+        amountLovelace: 600_000_000,
+        days: 30,
+      },
+    ]);
+    expect(csv).toContain("Nómina");
+  });
+
+  it("exporta una plantilla y el equipo con el mismo esquema", () => {
+    expect(teamTemplateCsv()).toBe("name,address,account,amount_ada,days\r\n");
+    const members: TeamMember[] = [
+      {
+        id: "1",
+        name: "Ana",
+        address: WORKER_ADDRESS,
+        account: "Nómina",
+        amountLovelace: 600_000_000,
+        days: 30,
+      },
     ];
-    const csv = rosterToCsv(employees);
-    expect(csv.split("\r\n")[0]).toBe("name,address,amount_ada,days");
+    const csv = teamToCsv(members);
+    expect(csv.split("\r\n")[0]).toBe("name,address,account,amount_ada,days");
     expect(csv).toContain("Ana");
     expect(csv).toContain("600");
   });

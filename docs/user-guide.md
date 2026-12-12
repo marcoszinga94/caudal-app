@@ -89,8 +89,8 @@ relación entre wallets ni los valores on-chain.
 
 1. Elegí **Para pagar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
 2. Completá:
-   - **Dirección del trabajador** (`addr_test1…`), o elegí un empleado de la
-     nómina en **Usar empleado de la nómina**.
+   - **Dirección del trabajador** (`addr_test1…`), o elegí un miembro del equipo
+     en **Usar miembro del equipo**.
    - **Monto total (ADA)**: mínimo 10 ADA; máximo 1.000.000.000 ADA.
    - **Duración (días)**: 1 a 365.
 3. Revisá la **Comisión de apertura**: 0,75 % del monto. Si la comisión resulta
@@ -103,42 +103,32 @@ relación entre wallets ni los valores on-chain.
 La empresa paga el monto **más** la comisión. El monto queda bloqueado en el
 script; la comisión va a tesorería.
 
-### Nómina
+### Equipo
 
-Para cargar todo el equipo de una vez:
+Nómina y contactos son una sola cosa: el **Equipo**.
 
-1. En **Empresa**, buscá la tarjeta **Nómina**.
-2. **Elegir un archivo** (CSV/TSV) o **Pegar datos** desde Excel/Google Sheets.
-   El delimitador se autodetecta. Columnas: `name,address,amount_ada,days`;
-   `name` y `address` son obligatorios; monto y días usan 600 ADA y 30 días si
-   faltan. Si no hay cabecera, se asume ese mismo orden y la vista previa lo
+1. En **Empresa**, el dashboard superior muestra **Equipo**, **Nómina mensual**,
+   **Streams activas**, **Bloqueado**, **Devengado**, **Pagado**, **Cobertura** y
+   **Próximo cierre**.
+2. En la tarjeta **Equipo**, **Elegir un archivo** (CSV/TSV) o **Pegar datos**
+   desde Excel/Google Sheets. El delimitador se autodetecta. Columnas:
+   `name,address,account,amount_ada,days`; `name` y `address` son obligatorios;
+   `account` es opcional; monto y días usan 600 ADA y 30 días si faltan. Si no
+   hay cabecera, se asume `name,address,amount_ada,days` y la vista previa lo
    avisa.
 3. Revisá la **Vista previa**: filas válidas, errores por fila, total por
    período y equivalente mensual.
-4. Elegí **Agregar o actualizar** (merge por dirección) o **Reemplazar** la
-   nómina actual.
-5. **Importar N empleados**. La lista queda guardada en este navegador.
-6. En **Abrir un stream**, elegí el empleado en **Usar empleado de la nómina**
-   para precargar dirección, monto y días. La stream se crea recién cuando
-   firmás, como siempre.
+4. Elegí **Agregar o actualizar** (merge por dirección) o **Reemplazar** el
+   equipo actual.
+5. **Importar N miembros**. El equipo queda guardado en este navegador.
+6. También podés **Agregar miembro** manualmente con nombre, cuenta, dirección,
+   monto y días; y **Editar** o **Quitar** desde la tabla.
+7. **Usar** un miembro hace scroll al formulario y precarga dirección, monto y
+   días. La stream se crea recién cuando firmás, como siempre.
 
-La nómina **no abre streams, no firma y no mueve fondos**. Se puede exportar con
-**Exportar nómina** y descargar la plantilla con **Descargar plantilla**. Límite:
-500 empleados por archivo. Detalle en
-[`payroll-roster.md`](payroll-roster.md).
-
-### Contactos
-
-Para no pegar la dirección en cada stream, la empresa puede registrar contactos:
-
-1. En **Empresa**, completá **Agregar contacto** con nombre, apellido, cuenta
-   (texto libre, por ejemplo "Nómina") y la dirección `addr_test1…`.
-2. El contacto aparece en la lista con su dirección corta; se puede editar o
-   eliminar.
-3. Al abrir una stream, elegí el contacto en **Usar contacto** y la dirección se
-   completa sola.
-
-Los contactos se guardan solo en este navegador, como los alias del admin.
+El equipo **no abre streams, no firma y no mueve fondos**. Se puede exportar con
+**Exportar equipo** y descargar la plantilla con **Descargar plantilla**. Límite:
+500 miembros por archivo. Detalle en [`team.md`](team.md).
 
 ### Cancelar
 

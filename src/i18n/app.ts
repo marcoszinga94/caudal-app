@@ -147,31 +147,9 @@ export interface AppCopy {
     pendingHint: string;
     pausedNote: string;
   };
-  contacts: {
-    title: string;
-    body: string;
-    add: string;
-    edit: string;
-    empty: string;
-    firstName: string;
-    lastName: string;
-    account: string;
-    accountPlaceholder: string;
-    address: string;
-    addressPlaceholder: string;
-    save: string;
-    cancel: string;
-    delete: string;
-    editAria: (name: string) => string;
-    deleteAria: (name: string) => string;
-    use: string;
-    choose: string;
-    useEmployee: string;
-    chooseEmployee: string;
-    required: string;
-    invalidAddress: string;
-    saved: string;
-    noAccount: string;
+  team: {
+    useMember: string;
+    chooseMember: string;
   };
   streamCard: {
     from: string;
@@ -452,31 +430,9 @@ const en: AppCopy = {
     pendingHint: "This can take a few seconds. You do not need to reload the page.",
     pausedNote: "The protocol is paused: you cannot open new streams. Claims still work.",
   },
-  contacts: {
-    title: "Contacts",
-    body: "Save recipients once and reuse them when opening a new stream.",
-    add: "Add contact",
-    edit: "Edit contact",
-    empty: "No contacts yet.",
-    firstName: "First name",
-    lastName: "Last name",
-    account: "Account",
-    accountPlaceholder: "Payroll, account 123…",
-    address: "Account address",
-    addressPlaceholder: "addr_test1…",
-    save: "Save contact",
-    cancel: "Cancel",
-    delete: "Delete",
-    editAria: (name) => `Edit ${name}`,
-    deleteAria: (name) => `Delete ${name}`,
-    use: "Use contact",
-    choose: "Choose a saved contact",
-    useEmployee: "Use payroll employee",
-    chooseEmployee: "Choose an employee from the payroll",
-    required: "First name, last name and address are required.",
-    invalidAddress: "The address is not valid for this network.",
-    saved: "Contact saved.",
-    noAccount: "No account",
+  team: {
+    useMember: "Use team member",
+    chooseMember: "Choose a team member",
   },
   streamCard: {
     from: "From",
@@ -767,31 +723,9 @@ const es: AppCopy = {
     pausedNote:
       "El protocolo está pausado: no se pueden abrir streams nuevas. Los cobros siguen funcionando.",
   },
-  contacts: {
-    title: "Contactos",
-    body: "Guarda destinatarios una vez y reutilízalos al abrir una nueva stream.",
-    add: "Agregar contacto",
-    edit: "Editar contacto",
-    empty: "Todavía no hay contactos.",
-    firstName: "Nombre",
-    lastName: "Apellido",
-    account: "Cuenta",
-    accountPlaceholder: "Nómina, cuenta 123…",
-    address: "Dirección de la cuenta",
-    addressPlaceholder: "addr_test1…",
-    save: "Guardar contacto",
-    cancel: "Cancelar",
-    delete: "Eliminar",
-    editAria: (name) => `Editar ${name}`,
-    deleteAria: (name) => `Eliminar ${name}`,
-    use: "Usar contacto",
-    choose: "Elegir un contacto guardado",
-    useEmployee: "Usar empleado de la nómina",
-    chooseEmployee: "Elegir un empleado de la nómina",
-    required: "Nombre, apellido y dirección son obligatorios.",
-    invalidAddress: "La dirección no es válida para esta red.",
-    saved: "Contacto guardado.",
-    noAccount: "Sin cuenta",
+  team: {
+    useMember: "Usar miembro del equipo",
+    chooseMember: "Elegir un miembro del equipo",
   },
   streamCard: {
     from: "De",

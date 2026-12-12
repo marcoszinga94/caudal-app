@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-12 — Equipo unificado y dashboard de empresa
+
+### Producto
+
+- **Nómina y contactos ahora son una sola entidad: Equipo.**
+- Nuevo storage `caudal:team`; migración automática desde `caudal:roster` y
+  `caudal:contacts` (sin pérdida; las claves viejas se borran tras guardar).
+- Panel único **Equipo**: importar CSV/TSV, pegar datos, agregar/editar/quitar
+  miembros y ver el estado de sus streams.
+- Dashboard de empresa con equipo, nómina mensual, streams activas, bloqueado,
+  devengado, pagado, cobertura y próximo cierre.
+- **Usar** un miembro precarga el formulario de creación y hace scroll; no firma
+  ni crea streams.
+- El CSV/TSV agrega la columna opcional `account`/`cuenta`.
+
+### Eliminado
+
+- `ContactsPanel`, `contacts.ts`, `PayrollRoster`, `roster.ts` y `roster-csv.ts`
+  como conceptos separados.
+- `docs/payroll-roster.md` se reemplaza por [`docs/team.md`](docs/team.md).
+
+### Tests
+
+- Migración, storage, merge, alta/edición/borrado y totales del equipo.
+- CSV/TSV con cuenta, sin cabecera y autodetección.
+- Panel de equipo y dashboard de empresa.
+- E2E de importación, pegado y uso de un miembro sin crear streams.
+
 ## 2026-12-12 — Nómina: importación sin cabecera
 
 - Si el CSV/TSV o el texto pegado no trae cabecera, se asume el orden
