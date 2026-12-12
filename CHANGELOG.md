@@ -4,8 +4,10 @@
 
 ### Producto
 
-- La empresa puede **importar su equipo desde un CSV** en la nueva tarjeta
-  **Nómina**.
+- La empresa puede **importar su equipo desde un CSV/TSV** en la nueva tarjeta
+  **Nómina**, o **pegar datos** desde Excel/Google Sheets.
+- Autodetección de delimitador (coma, punto y coma o tabulación) y soporte de
+  decimales con coma (`600,50`) y separadores de miles.
 - Columnas: `name`, `address`, `amount_ada` (opcional) y `days` (opcional).
   Monto y días usan 600 ADA / 30 días si faltan.
 - Vista previa con filas válidas e inválidas, total por período y equivalente

@@ -15,7 +15,10 @@
   precargar dirección, monto y días. La creación sigue siendo manual y la firma
   la decide la empresa.
 
-## 2. CSV
+## 2. Formato de entrada
+
+Se aceptan **CSV**, **TSV** y **datos pegados** desde Excel o Google Sheets. El
+delimitador se autodetecta: coma, punto y coma o tabulación.
 
 Cabecera recomendada:
 
@@ -34,9 +37,12 @@ Juan Gómez,addr_test1...,450,30
 
 - Si `amount_ada` no existe o la celda está vacía: **600 ADA**.
 - Si `days` no existe o la celda está vacía: **30 días**.
-- El monto se interpreta en ADA y acepta `600`, `600.50` o `600,50`.
-- Se aceptan comillas, comas y saltos de línea dentro de campos citados, BOM de
-  Excel y CRLF.
+- El monto se interpreta en ADA y acepta `600`, `600.50`, `600,50`, `1.234,56`
+  o `1,234.56`.
+- Se aceptan comillas, comas, punto y coma y saltos de línea dentro de campos
+  citados, BOM de Excel y CRLF.
+- Para Excel en español, guardá como CSV con punto y coma o copiá el rango y
+  usá **Pegar datos**: el delimitador y el decimal con coma se detectan.
 - La plantilla descargable tiene solo la cabecera para evitar filas de ejemplo
   inválidas.
 
@@ -87,9 +93,10 @@ Eso queda fuera de este alcance.
 ## 7. Tests
 
 - `src/lib/app/roster.test.ts`: storage, merge por dirección, borrado, totales.
-- `src/lib/app/roster-csv.test.ts`: CSV, comillas, BOM/CRLF, alias, defaults,
-  errores por fila y por archivo, límite y export.
-- `src/components/PayrollRoster.test.tsx`: preview, import, replace, remove y
-  errores.
-- `e2e/roster.spec.ts`: una empresa local sube un CSV, previsualiza e importa sin
+- `src/lib/app/roster-csv.test.ts`: CSV/TSV, autodetección de delimitador,
+  comillas, BOM/CRLF, alias, defaults, decimales con coma, errores por fila y por
+  archivo, límite y export.
+- `src/components/PayrollRoster.test.tsx`: preview, import, replace, pegado,
+  remove y errores.
+- `e2e/roster.spec.ts`: una empresa local sube un CSV, pega un TSV e importa sin
   crear streams.

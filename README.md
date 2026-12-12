@@ -40,10 +40,10 @@ el resto vuelve.
   duración. Paga una comisión de plataforma del **0,75 %** al abrir; en streams
   de menos de 200 ADA la comisión se condona para no crear un output por debajo
   del mínimo.
-- **Nómina local:** la empresa puede importar su equipo desde un CSV y guardarlo
-  en este navegador. La nómina solo precarga el formulario de creación: no abre
-  streams, no firma y no mueve fondos. Ver
-  [`docs/payroll-roster.md`](docs/payroll-roster.md).
+- **Nómina local:** la empresa puede importar su equipo desde un CSV/TSV o
+  pegando datos desde Excel/Sheets, y guardarlo en este navegador. La nómina solo
+  precarga el formulario de creación: no abre streams, no firma y no mueve
+  fondos. Ver [`docs/payroll-roster.md`](docs/payroll-roster.md).
 - **Trabajador:** ve lo devengado y cobra cuando quiere; cada cobro deja el resto
   corriendo. Al terminar puede cobrar todo y cerrar sin depender de la empresa.
 - **Pasaporte de ingresos:** el trabajador firma con su wallet una atestación

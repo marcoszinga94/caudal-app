@@ -55,6 +55,9 @@ export default function PayrollRoster(props: {
   const [readError, setReadError] = useState<FileError | null>(null);
   const [mode, setMode] = useState<ImportMode>("merge");
   const [notice, setNotice] = useState<string | null>(null);
+  const [showPaste, setShowPaste] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [pasted, setPasted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const totals = useMemo(() => rosterTotals(props.employees), [props.employees]);
@@ -68,6 +71,9 @@ export default function PayrollRoster(props: {
     setPreview(null);
     setReadError(null);
     setFileName(null);
+    setPasted(false);
+    setShowPaste(false);
+    setPasteText("");
     if (inputRef.current) inputRef.current.value = "";
   };
 
@@ -75,6 +81,8 @@ export default function PayrollRoster(props: {
     setNotice(null);
     setReadError(null);
     setPreview(null);
+    setPasted(false);
+    setShowPaste(false);
     setFileName(file.name);
     try {
       const text = await readText(file);
@@ -82,6 +90,14 @@ export default function PayrollRoster(props: {
     } catch {
       setReadError("read_error");
     }
+  };
+
+  const previewPaste = (): void => {
+    setNotice(null);
+    setReadError(null);
+    setFileName(null);
+    setPasted(true);
+    setPreview(parseRosterCsv(pasteText, config.network));
   };
 
   const importEmployees = (): void => {
@@ -139,7 +155,7 @@ export default function PayrollRoster(props: {
           ref={inputRef}
           id="roster-file"
           type="file"
-          accept=".csv,text/csv,text/plain"
+          accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -149,11 +165,57 @@ export default function PayrollRoster(props: {
         <label htmlFor="roster-file" className={primaryButton}>
           {copy.chooseFile}
         </label>
-        <p className="text-xs text-faint">{fileName ? copy.fileName(fileName) : copy.fileHint}</p>
+        <button
+          type="button"
+          className={ghostButton}
+          onClick={() => {
+            setShowPaste((value) => !value);
+            setReadError(null);
+          }}
+        >
+          {copy.paste}
+        </button>
+        <p className="text-xs text-faint">
+          {fileName ? copy.fileName(fileName) : pasted ? copy.pastedData : copy.fileHint}
+        </p>
       </div>
       <p className="mt-1 text-xs text-faint">
         {copy.max(MAX_ROSTER_SIZE)} · {copy.addressHint}
       </p>
+
+      {showPaste ? (
+        <div className="mt-3 rounded-xl border border-line bg-surface-2 p-3">
+          <p className="text-xs text-faint">{copy.pasteHint}</p>
+          <textarea
+            className={inputClass + " mt-2 min-h-28 resize-y font-mono text-[11px] leading-relaxed"}
+            value={pasteText}
+            onChange={(event) => setPasteText(event.target.value)}
+            placeholder={copy.pastePlaceholder}
+            aria-label={copy.paste}
+            spellCheck={false}
+          />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={previewPaste}
+              disabled={pasteText.trim().length === 0}
+            >
+              {copy.pastePreview}
+            </button>
+            <button
+              type="button"
+              className={ghostButton}
+              onClick={() => {
+                setShowPaste(false);
+                setPasteText("");
+              }}
+            >
+              {copy.cancelPaste}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {notice ? (
         <p

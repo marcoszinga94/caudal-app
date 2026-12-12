@@ -101,10 +101,46 @@ const findColumn = (header: readonly string[], aliases: readonly string[]): numb
   header.findIndex((column) => aliases.includes(column));
 
 /**
- * Parser CSV RFC 4180 mínimo: comillas, comillas escapadas, comas y saltos de
- * línea. Descarta filas vacías y el BOM de Excel.
+ * Parser CSV/TSV RFC 4180 mínimo: comillas, comillas escapadas, comas, punto y
+ * coma o tabulación. Descarta filas vacías y el BOM de Excel.
  */
-export function parseCsv(input: string): string[][] {
+export type CsvDelimiter = "," | ";" | "\t";
+
+const countOutsideQuotes = (line: string, delimiter: string): number => {
+  let count = 0;
+  let quoted = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '"') {
+      if (quoted && line[index + 1] === '"') {
+        index += 1;
+        continue;
+      }
+      quoted = !quoted;
+    } else if (!quoted && char === delimiter) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+/** Elige el delimitador con más apariciones en la cabecera, fuera de comillas. */
+export function detectDelimiter(input: string): CsvDelimiter {
+  const firstLine = input.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+  const candidates: CsvDelimiter[] = [",", ";", "\t"];
+  let best: CsvDelimiter = ",";
+  let bestCount = 0;
+  for (const candidate of candidates) {
+    const count = countOutsideQuotes(firstLine, candidate);
+    if (count > bestCount) {
+      best = candidate;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+export function parseDelimited(input: string, delimiter: CsvDelimiter): string[][] {
   const text = input.replace(/^\uFEFF/, "");
   const rows: string[][] = [];
   let row: string[] = [];
@@ -126,7 +162,7 @@ export function parseCsv(input: string): string[][] {
       }
     } else if (char === '"') {
       quoted = true;
-    } else if (char === ",") {
+    } else if (char === delimiter) {
       row.push(cell);
       cell = "";
     } else if (char === "\n" || char === "\r") {
@@ -145,10 +181,33 @@ export function parseCsv(input: string): string[][] {
   return rows;
 }
 
+/** Autodetecta coma, punto y coma o tabulación. */
+export function parseCsv(input: string): string[][] {
+  return parseDelimited(input, detectDelimiter(input));
+}
+
 const parseAmount = (value: string): number | null => {
-  const cleaned = value.replace(/\s/g, "").replace(/ada/gi, "").replace(",", ".");
+  const cleaned = value
+    .replace(/ada/gi, "")
+    .replace(/[^\d.,-]/g, "")
+    .trim();
   if (cleaned.length === 0) return null;
-  const ada = Number(cleaned);
+
+  // "1.234,56" (es) y "1,234.56" (en) son ambos válidos; el último separador
+  // es el decimal. Con un solo separador, también es decimal.
+  const lastComma = cleaned.lastIndexOf(",");
+  const lastDot = cleaned.lastIndexOf(".");
+  let normalized = cleaned;
+  if (lastComma >= 0 && lastDot >= 0) {
+    normalized =
+      lastComma > lastDot
+        ? cleaned.replace(/\./g, "").replace(",", ".")
+        : cleaned.replace(/,/g, "");
+  } else if (lastComma >= 0) {
+    normalized = cleaned.replace(",", ".");
+  }
+
+  const ada = Number(normalized);
   if (!Number.isFinite(ada) || ada <= 0) return null;
   const lovelace = toLovelace(ada);
   if (!Number.isSafeInteger(lovelace)) return null;

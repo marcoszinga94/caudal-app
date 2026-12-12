@@ -108,8 +108,10 @@ script; la comisión va a tesorería.
 Para cargar todo el equipo de una vez:
 
 1. En **Empresa**, buscá la tarjeta **Nómina**.
-2. **Elegir un CSV** con las columnas `name,address,amount_ada,days`. `name` y
-   `address` son obligatorios; monto y días usan 600 ADA y 30 días si faltan.
+2. **Elegir un archivo** (CSV/TSV) o **Pegar datos** desde Excel/Google Sheets.
+   El delimitador se autodetecta. Columnas: `name,address,amount_ada,days`;
+   `name` y `address` son obligatorios; monto y días usan 600 ADA y 30 días si
+   faltan.
 3. Revisá la **Vista previa**: filas válidas, errores por fila, total por
    período y equivalente mensual.
 4. Elegí **Agregar o actualizar** (merge por dirección) o **Reemplazar** la

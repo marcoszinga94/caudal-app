@@ -276,9 +276,11 @@ hash ni la dirección y no afecta las streams existentes. Detalle en
 
 ### 5.11 Nómina local (CSV)
 
-1. La empresa sube un CSV en la tarjeta **Nómina**.
-2. `parseRosterCsv` valida cabecera, dirección de la red, monto, días, duplicados
-   y límite de 500 filas.
+1. La empresa sube un CSV/TSV o pega datos desde Excel/Sheets en la tarjeta
+   **Nómina**.
+2. `parseRosterCsv` autodetecta el delimitador (coma, punto y coma o tabulación)
+   y valida cabecera, dirección de la red, monto, días, duplicados y límite de
+   500 filas.
 3. La UI muestra una vista previa; al confirmar, `mergeEmployees` o el reemplazo
    actualizan `caudal:roster` en `localStorage`.
 4. El formulario de creación ofrece **Usar empleado de la nómina** y precarga

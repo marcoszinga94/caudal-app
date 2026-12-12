@@ -6,6 +6,12 @@ export interface RosterCopy {
   noPayments: string;
   upload: string;
   chooseFile: string;
+  paste: string;
+  pasteHint: string;
+  pastePlaceholder: string;
+  pastePreview: string;
+  pastedData: string;
+  cancelPaste: string;
   fileHint: string;
   template: string;
   export: string;
@@ -46,8 +52,14 @@ const en: RosterCopy = {
   body: "Upload your team once. Caudal keeps a local roster with each employee's wallet, default amount and duration. No stream is opened and no funds move.",
   noPayments: "Local roster only. This does not sign transactions or create streams.",
   upload: "Upload employees",
-  chooseFile: "Choose a CSV",
-  fileHint: "CSV with name, address and optional amount_ada and days.",
+  chooseFile: "Choose a file",
+  paste: "Paste data",
+  pasteHint: "Copy the range from Excel or Google Sheets and paste it here.",
+  pastePlaceholder: "name\taddress\tamount_ada\tdays\nAna\taddr_test1...\t600\t30",
+  pastePreview: "Preview pasted data",
+  pastedData: "Pasted data",
+  cancelPaste: "Cancel",
+  fileHint: "CSV or TSV with name, address and optional amount_ada and days.",
   template: "Download template",
   export: "Export roster",
   clear: "Clear",
@@ -103,8 +115,14 @@ const es: RosterCopy = {
   body: "Cargue su equipo una vez. Caudal guarda una nómina local con la wallet de cada empleado, el monto y la duración por defecto. No se abre ninguna stream ni se mueve dinero.",
   noPayments: "Solo nómina local. Esto no firma transacciones ni crea streams.",
   upload: "Subir empleados",
-  chooseFile: "Elegir un CSV",
-  fileHint: "CSV con name, address y, opcionalmente, amount_ada y days.",
+  chooseFile: "Elegir un archivo",
+  paste: "Pegar datos",
+  pasteHint: "Copie el rango desde Excel o Google Sheets y péguelo acá.",
+  pastePlaceholder: "name\taddress\tamount_ada\tdays\nAna\taddr_test1...\t600\t30",
+  pastePreview: "Previsualizar datos pegados",
+  pastedData: "Datos pegados",
+  cancelPaste: "Cancelar",
+  fileHint: "CSV o TSV con name, address y, opcionalmente, amount_ada y days.",
   template: "Descargar plantilla",
   export: "Exportar nómina",
   clear: "Limpiar",

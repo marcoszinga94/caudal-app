@@ -60,6 +60,25 @@ describe("PayrollRoster", () => {
     expect(onChange.mock.calls[0][0][0]).toMatchObject({ name: "Ana" });
   });
 
+  it("pega datos desde Excel o Sheets y los importa", async () => {
+    const onChange = vi.fn();
+    render(<PayrollRoster employees={[]} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Paste data" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Paste data" }), {
+      target: {
+        value: ["name\taddress\tamount_ada\tdays", `Ana\t${WORKER_ADDRESS}\t600\t30`].join("\n"),
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Preview pasted data" }));
+
+    await waitFor(() => expect(screen.getByText("Preview")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /import 1 employee/i }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0][0]).toMatchObject({ name: "Ana" });
+  });
+
   it("reemplaza la nómina cuando se elige ese modo", async () => {
     const onChange = vi.fn();
     const { container } = render(<PayrollRoster employees={[employee]} onChange={onChange} />);

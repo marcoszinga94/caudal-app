@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { COMPANY_ADDRESS, WORKER_ADDRESS } from "../../test/fixtures";
-import { parseCsv, parseRosterCsv, rosterTemplateCsv, rosterToCsv } from "./roster-csv";
+import {
+  detectDelimiter,
+  parseCsv,
+  parseRosterCsv,
+  rosterTemplateCsv,
+  rosterToCsv,
+} from "./roster-csv";
 import type { Employee } from "./roster";
 
 const header = "name,address,amount_ada,days";
@@ -28,6 +34,22 @@ describe("parseCsv", () => {
       ["1", "2"],
     ]);
   });
+
+  it("autodetecta punto y coma y tabulación", () => {
+    expect(detectDelimiter("name;address;amount_ada;days\nAna;addr;600;30")).toBe(";");
+    expect(detectDelimiter("name\taddress\tamount_ada\tdays\nAna\taddr\t600\t30")).toBe("\t");
+    expect(detectDelimiter("name,address,amount_ada,days\nAna,addr,600,30")).toBe(",");
+    expect(detectDelimiter("single")).toBe(",");
+
+    expect(parseCsv("name;address\nAna;addr")).toEqual([
+      ["name", "address"],
+      ["Ana", "addr"],
+    ]);
+    expect(parseCsv("name\taddress\nAna\taddr")).toEqual([
+      ["name", "address"],
+      ["Ana", "addr"],
+    ]);
+  });
 });
 
 describe("parseRosterCsv", () => {
@@ -42,6 +64,38 @@ describe("parseRosterCsv", () => {
     expect(preview.invalid).toHaveLength(0);
     expect(preview.totalLovelace).toBe(1_050_000_000);
     expect(preview.monthlyLovelace).toBe(1_500_000_000);
+  });
+
+  it("acepta CSV con punto y coma y decimales con coma", () => {
+    const preview = parseRosterCsv(
+      ["nombre;direccion;monto;dias", `"Pérez; Ana";${WORKER_ADDRESS};600,50;30`].join("\n"),
+      "preprod",
+    );
+    expect(preview.errors).toEqual([]);
+    expect(preview.valid).toHaveLength(1);
+    expect(preview.valid[0]).toMatchObject({
+      name: "Pérez; Ana",
+      amountLovelace: 600_500_000,
+      days: 30,
+    });
+  });
+
+  it("acepta TSV pegado desde Excel o Sheets", () => {
+    const preview = parseRosterCsv(
+      ["name\taddress\tamount_ada\tdays", `Ana\t${WORKER_ADDRESS}\t600\t30`].join("\n"),
+      "preprod",
+    );
+    expect(preview.errors).toEqual([]);
+    expect(preview.valid).toHaveLength(1);
+    expect(preview.valid[0]).toMatchObject({ name: "Ana", amountLovelace: 600_000_000 });
+  });
+
+  it("acepta decimales con coma entre comillas en CSV de coma", () => {
+    const preview = parseRosterCsv(
+      ["name,address,amount_ada,days", `Ana,${WORKER_ADDRESS},"600,50",30`].join("\n"),
+      "preprod",
+    );
+    expect(preview.valid[0].amountLovelace).toBe(600_500_000);
   });
 
   it("acepta alias en español y valores por defecto", () => {

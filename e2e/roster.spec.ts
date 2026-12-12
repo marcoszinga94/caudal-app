@@ -5,6 +5,8 @@ import { MNEMONIC } from "./wallet";
 // Dirección de preprod de los fixtures. La nómina no firma ni envía nada.
 const EMPLOYEE_ADDRESS =
   "addr_test1qqpn9zjta4exledyz54y4rtrnt2yyqe8m74p4ufe2j6043mjh3tz4ce7rtlw5chykgt4h6qpw4llmvk44nsxq6uq87uq5ysw33";
+const SECOND_EMPLOYEE_ADDRESS =
+  "addr_test1qrss5g6er22macl2wqprnc3an69p9q8dgmdfhqdh3mglq3ggkrmsdcehk5py79tm48hm3ggjw97nj76y9yerr6lyf0nsmvzwq5";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/koios/**", (route) =>
@@ -51,4 +53,18 @@ test("la empresa importa empleados desde un CSV sin crear streams", async ({ pag
   await expect(page.getByText("Ana", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "1 employee", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Open a stream" })).toBeVisible();
+
+  // Pegado desde Excel/Sheets: TSV con autodetección de tabulación.
+  await page.getByRole("button", { name: "Paste data" }).click();
+  await page
+    .getByRole("textbox", { name: "Paste data" })
+    .fill(
+      ["name\taddress\tamount_ada\tdays", `Juan\t${SECOND_EMPLOYEE_ADDRESS}\t450\t15`].join("\n"),
+    );
+  await page.getByRole("button", { name: "Preview pasted data" }).click();
+  await expect(page.getByRole("button", { name: "Import 1 employee" })).toBeEnabled();
+  await page.getByRole("button", { name: "Import 1 employee" }).click();
+
+  await expect(page.getByText("Juan", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2 employees", exact: true })).toBeVisible();
 });
