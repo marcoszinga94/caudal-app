@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-12 — Nómina local desde CSV
+
+### Producto
+
+- La empresa puede **importar su equipo desde un CSV** en la nueva tarjeta
+  **Nómina**.
+- Columnas: `name`, `address`, `amount_ada` (opcional) y `days` (opcional).
+  Monto y días usan 600 ADA / 30 días si faltan.
+- Vista previa con filas válidas e inválidas, total por período y equivalente
+  mensual.
+- Modos **agregar/actualizar** por dirección o **reemplazar** la nómina.
+- Exportación de la nómina y plantilla descargable.
+- El formulario de creación agrega **Usar empleado de la nómina** para precargar
+  dirección, monto y días.
+
+### Alcance
+
+- **No crea streams, no firma y no mueve fondos.** Es una nómina local en
+  `localStorage`, igual que los contactos.
+- Sin cambios de contrato, sin dependencias nuevas y sin backend.
+
+### Tests y docs
+
+- Tests del parser CSV (comillas, BOM/CRLF, alias, defaults, duplicados, límite),
+  storage/merge y componente de nómina.
+- E2E: una empresa local sube un CSV e importa sin crear streams.
+- Nueva guía [`docs/payroll-roster.md`](docs/payroll-roster.md).
+
 ## 2026-12-11 — Pasaporte de ingresos
 
 ### Producto

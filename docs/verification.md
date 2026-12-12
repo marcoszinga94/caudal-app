@@ -9,12 +9,12 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 35 archivos, 284 tests
-npm run test:coverage      # 86,16 % statements · 74,85 % branches
-                           # 91,64 % functions · 89,59 % lines
+npm test                   # 38 archivos, 305 tests
+npm run test:coverage      # 87,15 % statements · 76,46 % branches
+                           # 92,18 % functions · 90,41 % lines
 npm run build              # 16 páginas
 npm run audit              # 0 high/critical · 4 low
-npx playwright test        # 54 passed, 6 skipped (incluye 2 opt-in de Preprod)
+npx playwright test        # 56 passed, 6 skipped (incluye 2 opt-in de Preprod)
 cd on-chain && aiken check # 46 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
 just test                  # incluye devnet E2E: 13 tests off-chain, 3 archivos
@@ -92,14 +92,33 @@ Cubre:
 El pasaporte **no cambia el contrato**: los tests Aiken y los flujos del core
 siguen siendo los mismos.
 
+## Nómina local
+
+```bash
+npm test
+npx playwright test e2e/roster.spec.ts
+```
+
+Cubre:
+
+- parser CSV con comillas, comas, comillas escapadas, BOM y CRLF;
+- alias en español/inglés, valores por defecto y límite de 500 filas;
+- errores por fila (nombre, dirección, red, monto, días, duplicados) y por
+  archivo (vacío, columnas faltantes, demasiadas filas);
+- storage local, merge por dirección y totales;
+- componente: preview, import, replace, remove y errores;
+- E2E: una empresa local sube un CSV e importa sin crear streams.
+
+La nómina **no firma ni mueve fondos**: no hay transacciones en este flujo.
+
 ## Cobertura
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 86,16% | 60%    |
-| Branches   | 74,85% | 50%    |
-| Functions  | 91,64% | 60%    |
-| Lines      | 89,59% | 60%    |
+| Statements | 87,15% | 60%    |
+| Branches   | 76,46% | 50%    |
+| Functions  | 92,18% | 60%    |
+| Lines      | 90,41% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 

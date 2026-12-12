@@ -65,6 +65,8 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
 import PayrollPassport from "./PayrollPassport";
+import PayrollRoster from "./PayrollRoster";
+import { listEmployees, saveEmployees, type Employee } from "../lib/app/roster";
 import { explorerTxUrl } from "../lib/cardano/explorer";
 import { cancelPayoutLovelace, CANCEL_VALIDITY_WINDOW_MS } from "../lib/cardano/tx";
 import {
@@ -203,6 +205,7 @@ function Shell(props: { alternateHref: string }) {
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
@@ -214,6 +217,7 @@ function Shell(props: { alternateHref: string }) {
     setWallets(listWallets());
     setAccounts(listLocalAccounts());
     setContacts(listContacts());
+    setEmployees(listEmployees());
   }, []);
 
   useEffect(() => {
@@ -301,6 +305,10 @@ function Shell(props: { alternateHref: string }) {
 
   const upsertContact = (input: ContactInput): void => {
     setContacts(saveContact(input));
+  };
+
+  const updateEmployees = (next: Employee[]): void => {
+    setEmployees(saveEmployees(next));
   };
 
   const dropContact = (id: string): void => {
@@ -532,7 +540,9 @@ function Shell(props: { alternateHref: string }) {
                     disabled={store.missing.length > 0 || store.paused === true}
                     paused={store.paused === true}
                     contacts={contacts}
+                    employees={employees}
                   />
+                  <PayrollRoster employees={employees} onChange={updateEmployees} />
                   <ContactsPanel
                     contacts={contacts}
                     onSave={upsertContact}
@@ -1399,10 +1409,12 @@ function CreateForm(props: {
   disabled: boolean;
   paused: boolean;
   contacts: Contact[];
+  employees: Employee[];
 }) {
   const { locale, t } = useI18n();
   const [recipient, setRecipient] = useState("");
   const [selectedContact, setSelectedContact] = useState("");
+  const [selectedEmployee, setSelectedEmployee] = useState("");
   const [amount, setAmount] = useState("600");
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
@@ -1468,6 +1480,7 @@ function CreateForm(props: {
               onChange={(event) => {
                 const id = event.target.value;
                 setSelectedContact(id);
+                setSelectedEmployee("");
                 const contact = props.contacts.find((item) => item.id === id);
                 if (contact) setRecipient(contact.address);
               }}
@@ -1482,6 +1495,34 @@ function CreateForm(props: {
             </select>
           </label>
         ) : null}
+        {props.employees.length > 0 ? (
+          <label className="block">
+            <span className="text-xs text-faint">{t.contacts.useEmployee}</span>
+            <select
+              className={inputClass + " mt-1"}
+              value={selectedEmployee}
+              onChange={(event) => {
+                const id = event.target.value;
+                setSelectedEmployee(id);
+                setSelectedContact("");
+                const employee = props.employees.find((item) => item.id === id);
+                if (employee) {
+                  setRecipient(employee.address);
+                  setAmount(String(toAda(employee.amountLovelace)));
+                  setDays(String(employee.days));
+                }
+              }}
+            >
+              <option value="">{t.contacts.chooseEmployee}</option>
+              {props.employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.name} · {formatAda(employee.amountLovelace, locale)} ADA ·{" "}
+                  {employee.days} d
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="block">
           <span className="text-xs text-faint">{t.create.recipientLabel}</span>
           <input
@@ -1490,6 +1531,7 @@ function CreateForm(props: {
             onChange={(event) => {
               setRecipient(event.target.value);
               setSelectedContact("");
+              setSelectedEmployee("");
             }}
             placeholder="addr_test1…"
             autoComplete="off"

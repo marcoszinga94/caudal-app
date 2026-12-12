@@ -89,7 +89,8 @@ relación entre wallets ni los valores on-chain.
 
 1. Elegí **Para pagar** la primera vez (o **Cambiar uso** si la cuenta ya tenía otro uso).
 2. Completá:
-   - **Dirección del trabajador** (`addr_test1…`).
+   - **Dirección del trabajador** (`addr_test1…`), o elegí un empleado de la
+     nómina en **Usar empleado de la nómina**.
    - **Monto total (ADA)**: mínimo 10 ADA; máximo 1.000.000.000 ADA.
    - **Duración (días)**: 1 a 365.
 3. Revisá la **Comisión de apertura**: 0,75 % del monto. Si la comisión resulta
@@ -101,6 +102,27 @@ relación entre wallets ni los valores on-chain.
 
 La empresa paga el monto **más** la comisión. El monto queda bloqueado en el
 script; la comisión va a tesorería.
+
+### Nómina
+
+Para cargar todo el equipo de una vez:
+
+1. En **Empresa**, buscá la tarjeta **Nómina**.
+2. **Elegir un CSV** con las columnas `name,address,amount_ada,days`. `name` y
+   `address` son obligatorios; monto y días usan 600 ADA y 30 días si faltan.
+3. Revisá la **Vista previa**: filas válidas, errores por fila, total por
+   período y equivalente mensual.
+4. Elegí **Agregar o actualizar** (merge por dirección) o **Reemplazar** la
+   nómina actual.
+5. **Importar N empleados**. La lista queda guardada en este navegador.
+6. En **Abrir un stream**, elegí el empleado en **Usar empleado de la nómina**
+   para precargar dirección, monto y días. La stream se crea recién cuando
+   firmás, como siempre.
+
+La nómina **no abre streams, no firma y no mueve fondos**. Se puede exportar con
+**Exportar nómina** y descargar la plantilla con **Descargar plantilla**. Límite:
+500 empleados por archivo. Detalle en
+[`payroll-roster.md`](payroll-roster.md).
 
 ### Contactos
 

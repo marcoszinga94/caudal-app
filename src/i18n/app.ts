@@ -166,6 +166,8 @@ export interface AppCopy {
     deleteAria: (name: string) => string;
     use: string;
     choose: string;
+    useEmployee: string;
+    chooseEmployee: string;
     required: string;
     invalidAddress: string;
     saved: string;
@@ -469,6 +471,8 @@ const en: AppCopy = {
     deleteAria: (name) => `Delete ${name}`,
     use: "Use contact",
     choose: "Choose a saved contact",
+    useEmployee: "Use payroll employee",
+    chooseEmployee: "Choose an employee from the payroll",
     required: "First name, last name and address are required.",
     invalidAddress: "The address is not valid for this network.",
     saved: "Contact saved.",
@@ -782,6 +786,8 @@ const es: AppCopy = {
     deleteAria: (name) => `Eliminar ${name}`,
     use: "Usar contacto",
     choose: "Elegir un contacto guardado",
+    useEmployee: "Usar empleado de la nómina",
+    chooseEmployee: "Elegir un empleado de la nómina",
     required: "Nombre, apellido y dirección son obligatorios.",
     invalidAddress: "La dirección no es válida para esta red.",
     saved: "Contacto guardado.",

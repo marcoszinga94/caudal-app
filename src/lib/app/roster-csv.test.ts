@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+
+import { COMPANY_ADDRESS, WORKER_ADDRESS } from "../../test/fixtures";
+import { parseCsv, parseRosterCsv, rosterTemplateCsv, rosterToCsv } from "./roster-csv";
+import type { Employee } from "./roster";
+
+const header = "name,address,amount_ada,days";
+
+describe("parseCsv", () => {
+  it("parsea comillas, comas, comillas escapadas y saltos de línea", () => {
+    const rows = parseCsv(
+      '\uFEFFname,address,note\r\n"Pérez, Ana",addr_test1,"línea 1\r\nlínea 2"\r\n"Juan ""JP""",addr_test2,ok\r\n',
+    );
+    expect(rows).toEqual([
+      ["name", "address", "note"],
+      ["Pérez, Ana", "addr_test1", "línea 1\r\nlínea 2"],
+      ['Juan "JP"', "addr_test2", "ok"],
+    ]);
+  });
+
+  it("descarta filas vacías y maneja un final sin salto", () => {
+    expect(parseCsv("a,b\n\n1,2\n\n")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+    expect(parseCsv("a,b\n1,2")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+});
+
+describe("parseRosterCsv", () => {
+  it("valida filas y calcula totales", () => {
+    const preview = parseRosterCsv(
+      [header, `Ana,${WORKER_ADDRESS},600,30`, `Juan,${COMPANY_ADDRESS},450,15`].join("\n"),
+      "preprod",
+    );
+
+    expect(preview.errors).toEqual([]);
+    expect(preview.valid).toHaveLength(2);
+    expect(preview.invalid).toHaveLength(0);
+    expect(preview.totalLovelace).toBe(1_050_000_000);
+    expect(preview.monthlyLovelace).toBe(1_500_000_000);
+  });
+
+  it("acepta alias en español y valores por defecto", () => {
+    const preview = parseRosterCsv(
+      ["nombre,direccion,monto,dias", `Ana,${WORKER_ADDRESS},`, `Juan,${COMPANY_ADDRESS},450`].join(
+        "\n",
+      ),
+      "preprod",
+    );
+    expect(preview.valid).toHaveLength(2);
+    expect(preview.valid[0]).toMatchObject({ amountLovelace: 600_000_000, days: 30 });
+    expect(preview.valid[1]).toMatchObject({ amountLovelace: 450_000_000, days: 30 });
+  });
+
+  it("usa los valores por defecto si faltan las columnas de monto y días", () => {
+    const preview = parseRosterCsv(`name,address\nAna,${WORKER_ADDRESS}`, "preprod");
+    expect(preview.valid[0]).toMatchObject({ amountLovelace: 600_000_000, days: 30 });
+  });
+
+  it("marca errores por fila", () => {
+    const preview = parseRosterCsv(
+      [
+        header,
+        `,${WORKER_ADDRESS},600,30`,
+        `Ana,,600,30`,
+        `Ana,addr_test1invalid,600,30`,
+        `Ana,${WORKER_ADDRESS},abc,30`,
+        `Ana,${COMPANY_ADDRESS},1,30`,
+        `Ana,${COMPANY_ADDRESS},600,0`,
+        `Ana,${COMPANY_ADDRESS},600,30.5`,
+        `Ana,${COMPANY_ADDRESS},600,30`,
+        `Otra,${COMPANY_ADDRESS},600,30`,
+      ].join("\n"),
+      "preprod",
+    );
+
+    expect(preview.valid).toHaveLength(1);
+    expect(preview.invalid.map((row) => row.errors)).toEqual([
+      ["missing_name"],
+      ["missing_address"],
+      ["invalid_address"],
+      ["invalid_amount"],
+      ["amount_range"],
+      ["days_range"],
+      ["invalid_days"],
+      ["duplicate_address"],
+    ]);
+  });
+
+  it("detecta una dirección de otra red", () => {
+    const preview = parseRosterCsv(`${header}\nAna,${WORKER_ADDRESS},600,30`, "mainnet");
+    expect(preview.invalid[0].errors).toContain("wrong_network");
+  });
+
+  it("reporta errores de archivo", () => {
+    expect(parseRosterCsv("", "preprod").errors).toEqual(["empty_file"]);
+    expect(parseRosterCsv("name\nAna", "preprod").errors).toEqual(["missing_columns"]);
+    expect(parseRosterCsv(header, "preprod").errors).toEqual(["empty_file"]);
+
+    const tooMany = [header, ...Array.from({ length: 501 }, () => `Ana,${WORKER_ADDRESS},600,30`)];
+    expect(parseRosterCsv(tooMany.join("\n"), "preprod").errors).toEqual(["too_many_rows"]);
+  });
+
+  it("exporta una plantilla y la nómina con el mismo esquema", () => {
+    expect(rosterTemplateCsv()).toBe("name,address,amount_ada,days\r\n");
+    const employees: Employee[] = [
+      { id: "1", name: "Ana", address: WORKER_ADDRESS, amountLovelace: 600_000_000, days: 30 },
+    ];
+    const csv = rosterToCsv(employees);
+    expect(csv.split("\r\n")[0]).toBe("name,address,amount_ada,days");
+    expect(csv).toContain("Ana");
+    expect(csv).toContain("600");
+  });
+});

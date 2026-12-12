@@ -1,0 +1,281 @@
+import { deserializeAddress } from "@meshsdk/core";
+
+import { toCsv } from "./csv";
+import { MAX_STREAM_LOVELACE, MIN_STREAM_LOVELACE, toAda, toLovelace } from "./model";
+import {
+  DEFAULT_EMPLOYEE_AMOUNT_LOVELACE,
+  DEFAULT_EMPLOYEE_DAYS,
+  MAX_ROSTER_SIZE,
+  type Employee,
+} from "./roster";
+
+// Parser y validador del CSV de nómina. Es puro: no lee archivos ni toca la
+// cadena. La red se pasa explícitamente para que los tests sean deterministas.
+
+export type RosterNetwork = "preprod" | "mainnet";
+
+export type RosterErrorCode =
+  | "empty_file"
+  | "missing_columns"
+  | "too_many_rows"
+  | "missing_name"
+  | "missing_address"
+  | "invalid_address"
+  | "wrong_network"
+  | "invalid_amount"
+  | "amount_range"
+  | "invalid_days"
+  | "days_range"
+  | "duplicate_address";
+
+export type RosterCsvRow = {
+  /** Línea del archivo, contando la cabecera. */
+  line: number;
+  name: string;
+  address: string;
+  amountLovelace: number;
+  days: number;
+  valid: boolean;
+  errors: RosterErrorCode[];
+};
+
+export type RosterCsvPreview = {
+  rows: RosterCsvRow[];
+  valid: RosterCsvRow[];
+  invalid: RosterCsvRow[];
+  /** Errores del archivo completo (cabecera, tamaño, vacío). */
+  errors: RosterErrorCode[];
+  totalLovelace: number;
+  monthlyLovelace: number;
+};
+
+const emptyPreview = (errors: RosterErrorCode[]): RosterCsvPreview => ({
+  rows: [],
+  valid: [],
+  invalid: [],
+  errors,
+  totalLovelace: 0,
+  monthlyLovelace: 0,
+});
+
+const normalizeHeader = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+const NAME_HEADERS = ["name", "nombre", "empleado", "employee", "trabajador", "label", "alias"];
+const ADDRESS_HEADERS = [
+  "address",
+  "direccion",
+  "wallet",
+  "billetera",
+  "cuenta",
+  "worker_address",
+  "employee_address",
+];
+const AMOUNT_HEADERS = [
+  "amount_ada",
+  "amount",
+  "monto",
+  "monto_ada",
+  "ada",
+  "total",
+  "salario",
+  "salary",
+  "sueldo",
+];
+const DAYS_HEADERS = [
+  "days",
+  "dias",
+  "duracion",
+  "duration",
+  "plazo",
+  "duration_days",
+  "duracion_dias",
+];
+
+const findColumn = (header: readonly string[], aliases: readonly string[]): number =>
+  header.findIndex((column) => aliases.includes(column));
+
+/**
+ * Parser CSV RFC 4180 mínimo: comillas, comillas escapadas, comas y saltos de
+ * línea. Descarta filas vacías y el BOM de Excel.
+ */
+export function parseCsv(input: string): string[][] {
+  const text = input.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          cell += '"';
+          index += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(cell);
+      cell = "";
+      if (row.some((value) => value.trim().length > 0)) rows.push(row);
+      row = [];
+    } else {
+      cell += char;
+    }
+  }
+
+  row.push(cell);
+  if (row.some((value) => value.trim().length > 0)) rows.push(row);
+  return rows;
+}
+
+const parseAmount = (value: string): number | null => {
+  const cleaned = value.replace(/\s/g, "").replace(/ada/gi, "").replace(",", ".");
+  if (cleaned.length === 0) return null;
+  const ada = Number(cleaned);
+  if (!Number.isFinite(ada) || ada <= 0) return null;
+  const lovelace = toLovelace(ada);
+  if (!Number.isSafeInteger(lovelace)) return null;
+  return lovelace;
+};
+
+const parseDays = (value: string): number | null => {
+  const days = Number(value.trim());
+  return Number.isInteger(days) ? days : null;
+};
+
+/**
+ * Lee y valida el CSV de nómina. `name` y `address` son obligatorios; monto y
+ * días usan los valores por defecto si la columna no existe o la celda está
+ * vacía.
+ */
+export function parseRosterCsv(text: string, network: RosterNetwork): RosterCsvPreview {
+  const table = parseCsv(text);
+  if (table.length === 0) return emptyPreview(["empty_file"]);
+
+  const header = table[0].map(normalizeHeader);
+  const nameIndex = findColumn(header, NAME_HEADERS);
+  const addressIndex = findColumn(header, ADDRESS_HEADERS);
+  if (nameIndex < 0 || addressIndex < 0) return emptyPreview(["missing_columns"]);
+
+  const amountIndex = findColumn(header, AMOUNT_HEADERS);
+  const daysIndex = findColumn(header, DAYS_HEADERS);
+  const data = table.slice(1);
+  if (data.length === 0) return emptyPreview(["empty_file"]);
+  if (data.length > MAX_ROSTER_SIZE) return emptyPreview(["too_many_rows"]);
+
+  const seen = new Set<string>();
+  const parsed: RosterCsvRow[] = data.map((cells, index) => {
+    const errors: RosterErrorCode[] = [];
+    const name = (cells[nameIndex] ?? "").trim();
+    const address = (cells[addressIndex] ?? "").trim();
+    const amountCell = amountIndex >= 0 ? (cells[amountIndex] ?? "").trim() : "";
+    const daysCell = daysIndex >= 0 ? (cells[daysIndex] ?? "").trim() : "";
+
+    if (!name) errors.push("missing_name");
+    if (!address) {
+      errors.push("missing_address");
+    } else {
+      const expectedPrefix = network === "mainnet" ? "addr1" : "addr_test1";
+      if (!address.startsWith(expectedPrefix)) {
+        errors.push("wrong_network");
+      } else {
+        try {
+          const { pubKeyHash } = deserializeAddress(address);
+          if (!pubKeyHash) errors.push("invalid_address");
+        } catch {
+          errors.push("invalid_address");
+        }
+      }
+    }
+
+    let amountLovelace = DEFAULT_EMPLOYEE_AMOUNT_LOVELACE;
+    if (amountCell.length > 0) {
+      const parsedAmount = parseAmount(amountCell);
+      if (parsedAmount === null) {
+        errors.push("invalid_amount");
+      } else if (parsedAmount < MIN_STREAM_LOVELACE || parsedAmount > MAX_STREAM_LOVELACE) {
+        errors.push("amount_range");
+      } else {
+        amountLovelace = parsedAmount;
+      }
+    }
+
+    let days = DEFAULT_EMPLOYEE_DAYS;
+    if (daysCell.length > 0) {
+      const parsedDays = parseDays(daysCell);
+      if (parsedDays === null) {
+        errors.push("invalid_days");
+      } else if (parsedDays < 1 || parsedDays > 365) {
+        errors.push("days_range");
+      } else {
+        days = parsedDays;
+      }
+    }
+
+    return {
+      line: index + 2,
+      name,
+      address,
+      amountLovelace,
+      days,
+      valid: errors.length === 0,
+      errors,
+    };
+  });
+
+  // La duplicación se evalúa solo entre filas que ya son válidas: una fila
+  // rota no debe invalidar la fila buena que trae la misma dirección.
+  const rows = parsed.map((row) => {
+    if (row.errors.length > 0) return row;
+    const key = row.address.toLowerCase();
+    if (seen.has(key)) return { ...row, valid: false, errors: ["duplicate_address" as const] };
+    seen.add(key);
+    return row;
+  });
+
+  const valid = rows.filter((row) => row.valid);
+  const totalLovelace = valid.reduce((total, row) => total + row.amountLovelace, 0);
+  const monthlyLovelace = valid.reduce(
+    (total, row) => total + Math.round((row.amountLovelace * 30) / row.days),
+    0,
+  );
+
+  return {
+    rows,
+    valid,
+    invalid: rows.filter((row) => !row.valid),
+    errors: [],
+    totalLovelace,
+    monthlyLovelace,
+  };
+}
+
+/** Plantilla descargable; no incluye una fila de ejemplo para no confundir. */
+export const rosterTemplateCsv = (): string => "name,address,amount_ada,days\r\n";
+
+/** Exporta la nómina actual con el mismo esquema del import. */
+export function rosterToCsv(employees: readonly Employee[]): string {
+  return toCsv(employees, [
+    { header: "name", value: (employee) => employee.name },
+    { header: "address", value: (employee) => employee.address },
+    { header: "amount_ada", value: (employee) => toAda(employee.amountLovelace) },
+    { header: "days", value: (employee) => employee.days },
+  ]);
+}

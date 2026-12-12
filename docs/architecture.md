@@ -57,6 +57,9 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/lib/passport/*`                     | Pasaporte: tipos, canonicalización, métricas, firma y verificación.  |
 | `src/lib/cardano/payroll.ts`             | Reconstrucción del historial de nómina y métricas del pasaporte.     |
 | `src/lib/app/usePayrollPassport.ts`      | Estado del pasaporte en el panel del trabajador.                     |
+| `src/lib/app/roster.ts`                  | Nómina local: modelo, storage, merge y totales.                      |
+| `src/lib/app/roster-csv.ts`              | Parser/validador del CSV de nómina y exportación.                    |
+| `src/components/PayrollRoster.tsx`       | Tarjeta para subir, previsualizar e importar la nómina.              |
 | `src/components/PayrollPassport.tsx`     | Tarjeta para firmar, copiar y descargar el pasaporte.                |
 | `src/components/PassportVerifier.tsx`    | Verificador público de firma, vínculo y recomputación on-chain.      |
 | `src/pages/passport.astro`               | Página pública del verificador (es/en).                              |
@@ -270,6 +273,20 @@ La última siempre es válida, aunque no tenga stake key.
 El pasaporte es de solo lectura sobre el contrato: no crea UTxOs, no cambia el
 hash ni la dirección y no afecta las streams existentes. Detalle en
 [`passport.md`](passport.md).
+
+### 5.11 Nómina local (CSV)
+
+1. La empresa sube un CSV en la tarjeta **Nómina**.
+2. `parseRosterCsv` valida cabecera, dirección de la red, monto, días, duplicados
+   y límite de 500 filas.
+3. La UI muestra una vista previa; al confirmar, `mergeEmployees` o el reemplazo
+   actualizan `caudal:roster` en `localStorage`.
+4. El formulario de creación ofrece **Usar empleado de la nómina** y precarga
+   dirección, monto y días. La creación sigue siendo manual: no hay pagos
+   automáticos.
+5. No hay cambios on-chain ni firmas en este flujo.
+
+Detalle en [`payroll-roster.md`](payroll-roster.md).
 
 ## 6. Fee de plataforma
 
