@@ -50,11 +50,18 @@ const MIN_CONTINUATION = 1_500_000;
 // el ledger evalúa la transacción final, que sí lleva el intervalo.
 const EX_UNITS = { mem: 500_000, steps: 200_000_000 };
 
-// El validador usa el lower bound de la validez como "ahora" y exige que el
-// datum de continuación coincida al lovelace. El bound se expresa en slots
+// Claim usa el lower bound de la validez como "ahora" y exige que el datum de
+// continuación coincida al lovelace. El bound se expresa en slots
 // (preprod/mainnet: 1 s), así que anclamos el tiempo al inicio del slot y usamos ese
 // mismo instante para calcular lo devengado.
 const VALIDITY_WINDOW_MS = 15 * 60_000;
+
+// Cancel liquida al upper bound: el ledger garantiza que el tiempo real de
+// validación no lo supera, así que una empresa no puede forjar un lower en el
+// pasado para subpagar. Una ventana corta acota el sobrepago; el validador
+// acepta como máximo 30 minutos.
+export const CANCEL_VALIDITY_WINDOW_MS = 5 * 60_000;
+const MAX_CANCEL_VALIDITY_WINDOW_MS = 30 * 60_000;
 
 // El lower bound se corre un minuto al pasado: el validador congela "ahora" en
 // ese slot y así la transacción es válida apenas se envía, aunque el reloj del
@@ -455,7 +462,12 @@ export function cancelStreamParts(
   recipientAddress: string,
   now: number,
 ): TxPart[] {
-  const accrued = accruedAt(stream.total, stream.start, stream.end, now);
+  if (CANCEL_VALIDITY_WINDOW_MS > MAX_CANCEL_VALIDITY_WINDOW_MS) {
+    throw new Error("The cancel validity window exceeds the on-chain maximum");
+  }
+  // El contrato liquida Cancel con el upper bound; pagamos lo devengado allí.
+  const until = now + CANCEL_VALIDITY_WINDOW_MS;
+  const accrued = accruedAt(stream.total, stream.start, stream.end, until);
   const owed = Math.max(accrued - stream.withdrawn, 0);
   const receipt = streamReceipt({
     sender: stream.sender,
@@ -473,7 +485,7 @@ export function cancelStreamParts(
   }
 
   const parts: TxPart[] = [
-    validity({ from: now, until: now + VALIDITY_WINDOW_MS }),
+    validity({ from: now, until }),
     guard.pubKey({ keyHash: stream.sender, label: "sender" }),
     spend.plutus({
       utxo: stream.utxo,

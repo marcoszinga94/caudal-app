@@ -204,8 +204,8 @@ y la comisión la exige la policy del NFT de recibo al crear la stream.
 
 | Item             | Valor                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| Script address   | `addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c`                                              |
-| Script hash      | `832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1`                                                     |
+| Script address   | `addr_test1wzxvu4l67grfvgmjexwmvgsd3jl6u9rfkz2l7jp45jtts0gmhlp48`                                              |
+| Script hash      | `8cce57faf206962372c99db6220d8cbfae1469b095ff4835a496b83d`                                                     |
 | NFT policy       | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`                                                     |
 | Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
@@ -240,12 +240,17 @@ off-chain, devnet, tests y documentación.
 - La comisión de creación es **trustless**: la exige `stream_nft` al acuñar el
   NFT de recibo (firma del sender + fee + monto coherente). El mint rechaza
   tokens ajenos en el output para que no queden fondos atrapados.
-- La dirección actual del script es `addr_test1wzpjkduv…` (hash `832b378c…`),
-  con NFT policy `6a3fc04e…`, derivada del blueprint actual. Incluye seed único
-  y `ClaimFinal`; si el contrato cambió y no se redesplegó, hay que desplegar
-  `stream` y `stream_nft` antes de crear streams. Las streams de direcciones
-  anteriores (`addr_test1wz3xk76…`, `addr_test1wzkp0…` y `addr_test1wq7g…`) no
-  aparecen en la app.
+- La dirección actual del script es `addr_test1wzxvu4l6…` (hash `8cce57fa…`),
+  con NFT policy `6a3fc04e…`, derivada del blueprint actual. Incluye seed único,
+  `ClaimFinal` y la cancelación endurecida (upper bound + ventana ≤ 30 min,
+  S-14).
+- Las 2 streams activas en Preprod quedaron en la dirección anterior
+  (`addr_test1wzpjkduv…`, hash `832b378c…`, previa al fix de `Cancel`). La app
+  nueva lee solo la dirección actual y no las muestra: se cobran con la versión
+  previa de la app/CLI o se recrean. Ver
+  [`docs/on-chain.md`](docs/on-chain.md#migración-de-las-2-streams-de-preprod).
+- Las streams de direcciones más viejas (`addr_test1wz3xk76…`,
+  `addr_test1wzkp0…` y `addr_test1wq7g…`) no aparecen en la app.
 - Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
   script; hay que recrear las streams.
 - El dashboard admin deriva empresas y trabajadores de las streams **activas**;

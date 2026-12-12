@@ -25,7 +25,7 @@ async function clickCentered(locator: Locator): Promise<void> {
 const streamOutput = {
   tx_hash: TX_HASH,
   tx_index: 0,
-  payment_addr: { bech32: "addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c" },
+  payment_addr: { bech32: "addr_test1wzxvu4l67grfvgmjexwmvgsd3jl6u9rfkz2l7jp45jtts0gmhlp48" },
   value: "600000000",
   asset_list: [{ policy_id: NFT_POLICY_ID, asset_name: STREAM_RECEIPT, quantity: "1" }],
   datum_hash: null,

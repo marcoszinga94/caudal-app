@@ -489,7 +489,8 @@ const en: AppCopy = {
     signing: "Signing…",
     cancelling: "Cancelling…",
     claiming: "Claiming…",
-    cancelNote: "On cancellation, the employee receives what has accrued up to that moment.",
+    cancelNote:
+      "On cancellation, the employee receives what has accrued up to the end of the transaction's validity window (a few minutes).",
     cancelSubsidy: (payout, extra) =>
       `Cancelling pays ${payout} ADA to the employee, including ${extra} ADA extra to meet the minimum output.`,
     minPayout: (minimum, missing) => `Minimum to claim: ${minimum} ADA. ${missing} ADA missing.`,
@@ -801,7 +802,8 @@ const es: AppCopy = {
     signing: "Firmando…",
     cancelling: "Cancelando…",
     claiming: "Cobrando…",
-    cancelNote: "Al cancelar, el trabajador recibe lo devengado hasta ese momento.",
+    cancelNote:
+      "Al cancelar, el trabajador recibe lo devengado hasta el cierre de la ventana de validez de la transacción (unos minutos).",
     cancelSubsidy: (payout, extra) =>
       `Al cancelar pagás ${payout} ADA al trabajador: incluye ${extra} ADA extra para cumplir el mínimo de salida.`,
     minPayout: (minimum, missing) => `Mínimo para cobrar: ${minimum} ADA. Faltan ${missing} ADA.`,

@@ -1,4 +1,4 @@
-import { mConStr0, serializeData } from "@meshsdk/core";
+import { mConStr0, serializeData, type UTxO } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,8 +6,10 @@ import {
   creationFeeLovelace,
   decodeStreamDatum,
   hasBundledBlueprint,
+  MAX_CANCEL_VALIDITY_WINDOW_MS,
   streamReceipt,
   StreamContract,
+  type ChainStream,
   type StreamScript,
 } from "./stream.js";
 
@@ -23,6 +25,9 @@ const TREASURY =
 const SENDER = "33".repeat(28);
 const RECIPIENT = "44".repeat(28);
 const SEED_TX = "88".repeat(32);
+const STREAM_TOTAL = 300_000_000;
+const STREAM_START = 1_700_000_000_000;
+const STREAM_END = STREAM_START + 86_400_000;
 
 const settingsUtxo = {
   input: { txHash: "00".repeat(32), outputIndex: 9 },
@@ -34,7 +39,7 @@ const settingsUtxo = {
   },
 } as unknown as Parameters<StreamContract["createStreamParts"]>[3];
 
-function offlineContract(): StreamContract {
+function offlineContract(options: { validityWindowMs?: number } = {}): StreamContract {
   return new StreamContract({
     // Pure derivation does not touch these; cast for the offline test.
     provider: undefined as never,
@@ -47,8 +52,55 @@ function offlineContract(): StreamContract {
     },
     treasuryAddress: TREASURY,
     createFeeBps: 75,
+    validityWindowMs: options.validityWindowMs,
   });
 }
+
+/** A decoded stream with its UTxO, enough for the pure Cancel parts. */
+function makeChainStream(overrides: Partial<ChainStream> = {}): ChainStream {
+  const script = offlineContract().getScripts();
+  const total = overrides.total ?? STREAM_TOTAL;
+  const start = overrides.start ?? STREAM_START;
+  const end = overrides.end ?? STREAM_END;
+  const receipt = streamReceipt({
+    sender: SENDER,
+    recipient: RECIPIENT,
+    total,
+    start,
+    end,
+    seedTx: SEED_TX,
+    seedIndex: 1,
+  });
+  const unit = `${script.nftPolicyId}${receipt}`;
+  const utxo = {
+    input: { txHash: "99".repeat(32), outputIndex: 0 },
+    output: {
+      address: script.address,
+      amount: [
+        { unit: "lovelace", quantity: String(total) },
+        { unit, quantity: "1" },
+      ],
+      plutusData: undefined,
+      scriptRef: undefined,
+    },
+  } as unknown as UTxO;
+
+  return {
+    utxo,
+    sender: SENDER,
+    recipient: RECIPIENT,
+    total,
+    start,
+    end,
+    withdrawn: 0,
+    seedTx: SEED_TX,
+    seedIndex: 1,
+    ...overrides,
+  };
+}
+
+type ValidityPart = { kind: string; from: number; until: number };
+type PayPart = { label?: string; output: { amount: { coin: bigint | string } } };
 
 describe("Caudal stream off-chain", () => {
   it.runIf(hasBundledBlueprint())(
@@ -139,5 +191,46 @@ describe("Caudal stream off-chain", () => {
     const a: StreamScript = contract.getScripts();
     const b: StreamScript = contract.getScripts();
     expect(b).toBe(a);
+  });
+
+  it.runIf(hasBundledBlueprint())(
+    "settles Cancel at the upper bound, not at a forged lower bound",
+    () => {
+      const contract = offlineContract();
+      const stream = makeChainStream();
+      // A malicious sender could use lower = start (0 accrued) to pay 0. The
+      // builder must settle at the window's upper bound instead.
+      const parts = contract.cancelStreamParts(
+        stream,
+        contract.getScripts(),
+        TREASURY,
+        STREAM_START,
+      );
+      const validityPart = parts.find((part) => part.kind === "validity") as
+        ValidityPart | undefined;
+      expect(validityPart?.from).toBe(STREAM_START);
+      expect(validityPart?.until).toBe(STREAM_START + 15 * 60_000);
+
+      const expected = accruedAt(
+        stream.total,
+        stream.start,
+        stream.end,
+        STREAM_START + 15 * 60_000,
+      );
+      expect(expected).toBeGreaterThan(0);
+      const pay = parts.find((part) => (part as unknown as PayPart).label === "pay") as
+        PayPart | undefined;
+      expect(BigInt(pay!.output.amount.coin)).toBe(BigInt(expected));
+    },
+  );
+
+  it.runIf(hasBundledBlueprint())("rejects a Cancel window wider than the contract maximum", () => {
+    const contract = offlineContract({
+      validityWindowMs: MAX_CANCEL_VALIDITY_WINDOW_MS + 1,
+    });
+    const stream = makeChainStream();
+    expect(() =>
+      contract.cancelStreamParts(stream, contract.getScripts(), TREASURY, STREAM_START),
+    ).toThrow(/validity window/i);
   });
 });

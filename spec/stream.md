@@ -88,10 +88,19 @@ Redeemer: `Action = Claim | Cancel | ClaimFinal` (constructors 0, 1, 2).
 
 1. The spent UTxO carries the receipt NFT.
 2. The company signs.
-3. There is no continuation at the script address.
-4. All receipt tokens are burned and no output keeps them.
-5. The worker receives at least `owed - fee`; the treasury at least `fee`.
-6. The remainder returns to the company as change.
+3. Both validity bounds are finite and `upper - lower <= 30 minutes`.
+4. `now = upper`, not the lower bound. The ledger guarantees the real
+   validation time is inside `[lower, upper]`, so `upper >= now`; settling at
+   the upper prevents a forged lower bound from underpaying the worker.
+5. There is no continuation at the script address.
+6. All receipt tokens are burned and no output keeps them.
+7. The worker receives at least `owed - fee`; the treasury at least `fee`,
+   where `owed = accrued(upper) - withdrawn`.
+8. The remainder returns to the company as change.
+
+The company may overpay up to the window width (the app uses 5 minutes; the
+on-chain maximum is 30 minutes). That is the cost of never underpaying without
+requiring a worker signature.
 
 `ClaimFinal` (worker signs, after `end`):
 
@@ -127,6 +136,8 @@ continuation.
 ## Invariants
 
 - Only the worker can claim; only the company can cancel.
+- A cancellation never pays less than what has accrued at the real chain time:
+  it settles at the finite upper bound of a bounded validity window.
 - A stream cannot exist without a unique receipt NFT.
 - The receipt cannot be reused: it is preserved on claims and burned on
   cancellation/final claim.

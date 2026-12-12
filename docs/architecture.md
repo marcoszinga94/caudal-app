@@ -317,11 +317,13 @@ ID y la dirección del stream, así que exige recrear las streams.
 
 - La comisión se movió de “0,30 % por cobro con mínimo de 1,5 ADA” a “0,75 % al
   crear”, y ahora la exige la policy del NFT de recibo.
-- El script actual es `832b378c…` / `addr_test1wzpjkduv…`, con NFT policy
-  `6a3fc04e…`. La versión anterior (`a26b7b40…` / `addr_test1wz3xk76…`) no tenía
-  seed ni `ClaimFinal`; las streams de esa dirección no se muestran. La versión
-  previa a esa (`ac17b162…` / `addr_test1wzkp0…`) tenía la comisión app-enforced
-  y no usaba NFT.
+- El script actual es `8cce57fa…` / `addr_test1wzxvu4l6…`, con NFT policy
+  `6a3fc04e…`. La versión anterior (`832b378c…` / `addr_test1wzpjkduv…`) es la
+  previa al fix de `Cancel` (S-14); las 2 streams que quedan allí se cobran con
+  la versión previa o se recrean. La versión anterior a esa (`a26b7b40…` /
+  `addr_test1wz3xk76…`) no tenía seed ni `ClaimFinal`; la previa a esa
+  (`ac17b162…` / `addr_test1wzkp0…`) tenía la comisión app-enforced y no usaba
+  NFT.
 - El dashboard de empresas/trabajadores usa las streams **activas**; un cierre
   desaparece de esa vista pero queda en Actividad.
 - **Privacidad:** montos, fechas y direcciones son públicos en Cardano. Los

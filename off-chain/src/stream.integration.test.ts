@@ -1,12 +1,23 @@
 import { existsSync } from "node:fs";
 
 import { config as loadDotenv } from "dotenv";
-import { deserializeAddress, MeshWallet, YaciProvider, type BuiltTx } from "@meshsdk/core";
+import {
+  deserializeAddress,
+  guard,
+  mConStr1,
+  MeshWallet,
+  mint,
+  spend,
+  TxBuilder,
+  validity,
+  YaciProvider,
+  type BuiltTx,
+} from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import { resolveNetwork, waitForTx, waitUntil } from "./node.js";
 import { chainTime, launchSettings, ProtocolSettings } from "./settings.js";
-import { hasBundledBlueprint, StreamContract } from "./stream.js";
+import { hasBundledBlueprint, streamReceipt, StreamContract } from "./stream.js";
 
 // End-to-end integration test against a real local devnet (Yaci DevKit):
 // launch Settings, create a stream, claim part of it, cancel it, create and
@@ -45,6 +56,10 @@ if (requireDevnet && indexerUrl !== "" && !hasBundledBlueprint()) {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The ledger evaluates the final transaction (the scripts depend on the
+// validity range); fixed ExUnits are enough for this contract.
+const EX_UNITS = { mem: 500_000, steps: 200_000_000 };
 
 /** Sign a built transaction with its payer and submit it. Returns the tx hash. */
 async function signAndSubmit(built: BuiltTx): Promise<string> {
@@ -151,10 +166,12 @@ async function brewWallet(provider: YaciProvider): Promise<{
     const total = 300_000_000; // 300 ADA; the 0.75% fee (2.25 ADA) is charged.
 
     // --- Create ---------------------------------------------------------
+    // Five minutes: the partial claim and the cancel must stay well inside the
+    // stream so the cancellation is partial, not a full payout.
     const create = await senderContract.createStream({
       recipientPkh: recipientPkh!,
       totalLovelace: total,
-      durationMs: 60_000,
+      durationMs: 300_000,
     });
     await waitForTx(provider, await signAndSubmit(create), sender.address);
 
@@ -182,6 +199,56 @@ async function brewWallet(provider: YaciProvider): Promise<{
     const next = recipientContract.decodeStream(nextUtxo!);
     expect(next.withdrawn).toBeGreaterThan(0);
     expect(next.withdrawn).toBeLessThan(total);
+
+    // --- Malicious cancel: forged lower bound, no payment ----------------
+    // A sender that bypasses the app can set lower = stream.start (where
+    // nothing accrued) and upper = now, then pay the worker 0. The validator
+    // settles at the upper bound, so this tx must be rejected.
+    const script = senderContract.getScripts();
+    const receipt = streamReceipt({
+      sender: next.sender,
+      recipient: next.recipient,
+      total: next.total,
+      start: next.start,
+      end: next.end,
+      seedTx: next.seedTx,
+      seedIndex: next.seedIndex,
+    });
+    const nftUnit = `${script.nftPolicyId}${receipt}`;
+    const held = nextUtxo!.output.amount.find((asset) => asset.unit === nftUnit)?.quantity ?? "0";
+    const forgedValidity = {
+      from: next.start,
+      until: (await chainTime(provider)) + 60_000,
+    };
+    const malicious = await new TxBuilder({
+      network,
+      provider,
+      evaluator: null,
+    }).build(
+      [
+        validity(forgedValidity),
+        guard.pubKey({ keyHash: next.sender, label: "sender" }),
+        spend.plutus({
+          utxo: nextUtxo!,
+          script: { code: script.code, version: "V3" },
+          redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
+          label: "stream",
+        }),
+        mint.plutus({
+          script: { code: script.nftCode, version: "V3" },
+          redeemer: { data: mConStr1([]), exUnits: EX_UNITS },
+          assets: { [receipt]: -BigInt(held) },
+          label: "stream-nft-burn",
+        }),
+      ],
+      { payer: sender.wallet },
+    );
+    await malicious.sign();
+    await expect(malicious.submit()).rejects.toThrow();
+    expect(
+      await senderContract.getStreamUtxo(claim.txHash),
+      "the rejected cancel must not consume the stream",
+    ).toBeDefined();
 
     // --- Cancel ---------------------------------------------------------
     await waitUntil(provider, stream.start + 10_000);

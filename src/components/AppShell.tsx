@@ -65,7 +65,7 @@ import {
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
 import { explorerTxUrl } from "../lib/cardano/explorer";
-import { cancelPayoutLovelace } from "../lib/cardano/tx";
+import { cancelPayoutLovelace, CANCEL_VALIDITY_WINDOW_MS } from "../lib/cardano/tx";
 import {
   contactName,
   listContacts,
@@ -1836,8 +1836,11 @@ function StreamCard(props: {
     isChainReady();
   const canCancel = props.role === "empresa" && stream.status === "active" && isChainReady();
   const finalClaim = now >= stream.end;
-  const cancelPayout = cancelPayoutLovelace(available);
-  const cancelExtra = cancelPayout - available;
+  // El contrato liquida la cancelación al upper bound de la validez, no al
+  // lower: el monto que se muestra usa el mismo instante que exige el script.
+  const cancelAvailable = claimableLovelace(stream, now + CANCEL_VALIDITY_WINDOW_MS);
+  const cancelPayout = cancelPayoutLovelace(cancelAvailable);
+  const cancelExtra = cancelPayout - cancelAvailable;
 
   const counterpartyLabel = props.role === "empresa" ? t.streamCard.to : t.streamCard.from;
   const counterparty = props.role === "empresa" ? stream.recipient : stream.sender;

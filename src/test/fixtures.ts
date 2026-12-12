@@ -19,9 +19,9 @@ export const COMPANY_ADDRESS =
 export const TREASURY_ADDRESS =
   "addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf";
 export const TREASURY_PKH = "d0466cb64dacf43299812aac1ca06c01790d9c6799f3675791138ea8";
-export const SCRIPT_ADDRESS = "addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c";
+export const SCRIPT_ADDRESS = "addr_test1wzxvu4l67grfvgmjexwmvgsd3jl6u9rfkz2l7jp45jtts0gmhlp48";
 export const NFT_POLICY_ID = "6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39";
-export const SCRIPT_HASH = "832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1";
+export const SCRIPT_HASH = "8cce57faf206962372c99db6220d8cbfae1469b095ff4835a496b83d";
 export const SETTINGS_ADDRESS = "addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg";
 export const SETTINGS_POLICY_ID = "b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce";
 export const SETTINGS_UNIT = `${SETTINGS_POLICY_ID}73657474696e6773`;

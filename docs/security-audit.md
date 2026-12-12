@@ -11,8 +11,11 @@ Revisión **estática** de la app, la configuración, el CI, el esquema de Supab
 las dependencias y el contrato. No se ejecutaron exploits, no se usó mainnet y
 no se probó Supabase en vivo.
 
-**No se encontraron vulnerabilidades críticas ni un camino directo para sacar
-fondos del contrato sin una firma requerida.** El validador mantiene las
+**No se encontró un camino directo para sacar fondos del contrato sin una firma
+requerida.** La revisión más reciente sí encontró una vulnerabilidad **Alta** en
+`Cancel` (S-14): una empresa podía forjar el lower bound de la validez para
+pagar 0 al trabajador. Está **corregida** y cubierta por tests Aiken y por un
+caso E2E que intenta la cancelación maliciosa. El validador mantiene las
 invariantes principales: solo el `recipient` cobra, solo el `sender` cancela, el
 devengado tiene clamp, la continuación es única y el monto exacto, y la pausa se
 respeta.
@@ -32,8 +35,8 @@ directa de fondos:
    al cerrar la pestaña. La passphrase del vault tiene mínimo y confirmación
    de cuenta de prueba (S-05 mitigado).
 
-> Estado de remediación: S-01 a S-13 mitigados. El orden está en
-> [`roadmap.md`](roadmap.md).
+> Estado de remediación: S-01 a S-13 mitigados; S-14 corregido. El orden está
+> en [`roadmap.md`](roadmap.md).
 
 ## 2. Alcance y método
 
@@ -104,6 +107,11 @@ proveedor comprometido y atacante de red.
 | S-11 | **Baja**               | Build        | Blueprint validado y parseado en runtime (mitigado).                        |
 | S-12 | **Baja**               | Higiene      | Detalle de errores y clipboard sin manejo.                                  |
 | S-13 | **Info**               | Config       | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada.             |
+| S-14 | **Alta**               | Protocolo    | `Cancel` liquidaba con el lower bound forjable: podía pagar 0 (corregido).  |
+| S-15 | **Baja/Media**         | Protocolo    | `stream_nft` no fija la dirección del output con el NFT (residual).         |
+| S-16 | **Media**              | Protocolo    | Sin máximo de ventana de validez; acotado en `Cancel` (residual en claims). |
+| S-17 | **Info**               | Protocolo    | Min-UTxO y outputs extra: el ledger y el valor exacto ya los cubren.        |
+| S-18 | **Info**               | Protocolo    | Unicidad de seed y recibo: ya cubierta por diseño.                          |
 
 ## 6. Detalle
 
@@ -632,6 +640,52 @@ histórica.
 
 **Aceptación.** Sin variables inertes; documentación coincide con el código.
 
+### S-14 — `Cancel` subpaga con un lower bound forjado
+
+**Estado: corregido.** `Cancel` liquida con el **upper bound** finito y exige
+`upper - lower <= 30 min`. Tests Aiken:
+`fail_cancel_with_forged_lower_bound_underpays`,
+`cancel_with_forged_lower_bound_pays_the_upper_bound`,
+`fail_cancel_with_unbounded_upper`, `fail_cancel_with_window_too_wide`. El E2E
+del devnet arma la cancelación forjada y verifica que el ledger la rechace.
+
+**Descripción original.** El validador calculaba `now = finite_now(tx)`, el
+lower bound de la validez, también en `Cancel`. Una empresa podía firmar una
+cancelación con `lower = start` (donde no se devengó nada) y `upper = ahora`.
+La transacción es válida porque el tiempo real cae dentro del intervalo, el
+contrato calculaba `accrued(start) = 0`, pagaba 0 al trabajador y devolvía todo
+a la empresa. La app usaba una ventana de 15 minutos, pero el contrato no exigía
+esa ventana: una empresa que armara la tx por fuera de la app podía explotarlo.
+
+**Evidencia original.** `on-chain/validators/stream.ak:89` (`let now =
+finite_now(tx)`); `Cancel` usaba ese `now` para `owed`.
+
+**Impacto.** Pérdida total de lo devengado y no cobrado al momento de cancelar.
+No permite sacar fondos de una stream ajena: solo la empresa puede cancelar y
+solo se lleva el remanente que le corresponde, pero se apropia del salario
+devengado del trabajador.
+
+**Exploit.** `lower = start`, `upper = ahora`, `withdrawn = 0`, sin output al
+recipient. Antes del fix: `owed = 0`, la tx pasaba y el trabajador cobraba 0.
+
+**Fix.** `Cancel` usa `finite_cancel_now(tx)`: exige lower y upper finitos,
+`upper >= lower` y una ventana máxima de 30 minutos; devuelve `upper`. Como el
+ledger garantiza que el tiempo real de validación está dentro del intervalo,
+`upper >= ahora` y `accrued(upper) >= accrued(ahora)`. La app y el CLI calculan
+el pago con el mismo upper y la app usa una ventana de cancelación de 5 minutos
+para acotar el sobrepago. `Claim` y `ClaimFinal` no cambian: `Claim` sigue con
+el lower (la stream continúa y no hay pérdida) y `ClaimFinal` paga
+`total - withdrawn`.
+
+**Trade-off.** La empresa puede pagar hasta la ventana de sobrepago (5 min en la
+app, 30 min máximo on-chain). Es un costo acotado y lo elige la propia empresa
+al firmar; la alternativa (exigir firma del recipient en `Cancel`) hacía la
+cancelación bilateral y rompía el flujo actual.
+
+**Aceptación.** Un sender malicioso no puede cancelar por menos de lo devengado
+al tiempo actual de la cadena; hay tests Aiken y E2E que lo prueban; Claim,
+ClaimFinal, pausa y la app siguen verdes.
+
 ## 7. Dependencias
 
 | Paquete                          | Severidad | Alcance      | ¿En bundle? | Fix                                        |
@@ -682,8 +736,10 @@ IDs principales: `GHSA-x8mw-p69m-v3mx` (`@fastify/busboy`),
   Supabase como plataformas.
 - La app opera en preprod; mainnet está bloqueada por defecto y un deploy real
   subiría la severidad de S-05, S-01 y S-07.
-- La comisión de creación ya es trustless (S-03); las streams de direcciones
-  anteriores no se migran.
+- La comisión de creación ya es trustless (S-03). Las 2 streams de la dirección
+  anterior (`832b378c…`, previa al fix de S-14) no se migran automáticamente: se
+  cobran con la versión previa de la app o se recrean; el detalle está en
+  [`on-chain.md`](on-chain.md#migración-de-las-2-streams-de-preprod).
 - Los datos del dashboard son on-chain públicos y pueden ser spoofeados hasta
   S-03/S-09.
 
@@ -705,6 +761,7 @@ El orden completo, con criterios de aceptación, está en
 11. S-11 — blueprint bundling seguro.
 12. S-12 — higiene de errores/clipboard.
 13. S-13 — limpieza de config.
+14. S-14 — `Cancel` con upper bound y ventana acotada (hecho).
 
 ## 11. Remediación post-auditoría externa
 
@@ -739,3 +796,16 @@ Se corrigió así:
 
 Pendiente fuera de este repo: revisar RLS contra un Supabase real, pentest,
 fuzzing, límites de tasa distribuidos y una auditoría externa formal.
+
+## 12. Hallazgos secundarios del contrato (revisión post-S-14)
+
+| ID   | Hallazgo                                                                              | Decisión y riesgo residual                                                                                                                                                                                                                                                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S-15 | `stream_nft` no exige que el output con el NFT sea la dirección del script de stream. | **No se corrige ahora.** La policy y el script se referencian mutuamente (el policy ID parametriza el script y el script hash parametrizaría la policy), así que un chequeo directo es circular. No permite robar fondos: un NFT fuera del script no aparece en la app ni se puede gastar como stream. Fix futuro: registry/Settings con la address, o deploy en dos fases. |
+| S-16 | No hay máximo de ventana de validez.                                                  | **Acotado en `Cancel`** a 30 min (la app usa 5). En `Claim`/`ClaimFinal` no es un riesgo de fondos: el trabajador firma, `Claim` usa el lower y la stream sigue abierta, y `ClaimFinal` paga `total - withdrawn`. Se deja sin tope para no cambiar la semántica de cobro.                                                                                                   |
+| S-17 | Manejo de min-UTxO y outputs extra.                                                   | **Sin cambio.** El ledger rechaza outputs bajo el min-UTxO; el contrato exige el valor exacto de la continuación (`lovelace(next) = lovelace(spent) - delta`) y pagos mínimos al recipient/treasury. Los outputs extra son value-conserving: solo pueden donar fondos, no extraerlos.                                                                                       |
+| S-18 | Unicidad del seed y del recibo.                                                       | **Ya cubierta.** El seed debe ser input del mint y un UTxO se gasta una vez; el asset name liga los campos inmutables + seed; la policy exige un único token name por transacción. No se encontró un camino para duplicar un recibo.                                                                                                                                        |
+
+Estos cuatro puntos se revisaron explícitamente después del fix de S-14. No se
+agregaron fixes grandes para no poner en riesgo el deadline; S-15 queda como
+deuda documentada para mainnet.

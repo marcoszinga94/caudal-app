@@ -18,8 +18,10 @@ import {
   makeStream,
   payerUtxos,
 } from "../../test/fixtures";
+import { accruedAt } from "./chain";
 import { streamScript } from "./scripts";
 import {
+  CANCEL_VALIDITY_WINDOW_MS,
   cancelStreamParts,
   claimFinalStreamParts,
   claimStreamParts,
@@ -284,18 +286,31 @@ describe("claimFinalStreamParts", () => {
 });
 
 describe("cancelStreamParts", () => {
-  const parts = cancelStreamParts(makeStream(), SCRIPT, WORKER_ADDRESS, FIXED_NOW);
+  const stream = makeStream();
+  const parts = cancelStreamParts(stream, SCRIPT, WORKER_ADDRESS, FIXED_NOW);
   const byLabel = (label: string) => parts.find((part: any) => part.label === label) as any;
+  const byKind = (kind: string) => parts.find((part: any) => part.kind === kind) as any;
 
   it("declara a la empresa como required signer", () => {
     expect(byLabel("sender").credential.value).toBe(COMPANY_PKH);
   });
 
-  it("cierra el stream sin continuación y paga al trabajador", () => {
+  it("liquida al upper bound de la ventana de cancelación", () => {
+    // El validador usa el upper bound: no se puede forjar un lower en el pasado
+    // para pagar menos de lo devengado.
+    const validity = byKind("validity");
+    expect(validity.from).toBe(FIXED_NOW);
+    expect(validity.until).toBe(FIXED_NOW + CANCEL_VALIDITY_WINDOW_MS);
+  });
+
+  it("cierra el stream sin continuación y paga al trabajador lo devengado al upper", () => {
     expect(parts.some((part) => (part as any).output?.address === SCRIPT_ADDRESS)).toBe(false);
     const pay = byLabel("pay");
     expect(pay.output.address).toBe(WORKER_ADDRESS);
-    expect(lovelaceOfPart(pay)).toBe(50_000_000n);
+    const expected =
+      accruedAt(stream.total, stream.start, stream.end, FIXED_NOW + CANCEL_VALIDITY_WINDOW_MS) -
+      stream.withdrawn;
+    expect(lovelaceOfPart(pay)).toBe(BigInt(expected));
     expect(byLabel("fee")).toBeUndefined();
   });
 });

@@ -315,8 +315,8 @@ del script. La pausa es un `propose` +
 | Elemento         | Valor                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | NFT policy ID    | `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`                                                     |
-| Stream script    | `addr_test1wzpjkduvwuspy7nt5p8fxwyymz85cqgmxn7ztppr2clsmcgjzlv4c`                                              |
-| Stream hash      | `832b378c7720127a6ba04e933884d88f4c011b34fc258423563f0de1`                                                     |
+| Stream script    | `addr_test1wzxvu4l67grfvgmjexwmvgsd3jl6u9rfkz2l7jp45jtts0gmhlp48`                                              |
+| Stream hash      | `8cce57faf206962372c99db6220d8cbfae1469b095ff4835a496b83d`                                                     |
 | Settings policy  | `b12ef0f8e9886f2e8952c27b1be2d2ec84a245d7faf169fd93b773ce`                                                     |
 | Settings address | `addr_test1wzcjau8caxyx7t5f2tp8kxlz6tkgfgj96la0z60ajwmh8nsd074lg`                                              |
 | Tesorería        | `addr_test1qrgyvm9kfkk0gv5esy42c89qdsqhjrvuv7vlxe6hjyfca28f5730ntrmweutnz5ztaa36z9p0fhgvfj3wy500glw2v5swe0gqf` |
@@ -327,9 +327,12 @@ del script. La pausa es un `propose` +
 Estos valores se derivan del blueprint actual; si el contrato cambió y no se
 redesplegó, hay que desplegar `stream` y `stream_nft` antes de crear streams.
 Cambiar la comisión o la tesorería cambia la policy ID y la dirección del
-stream. Las streams de la dirección anterior no se migran: hay que recrearlas.
-La versión previa (`addr_test1wzkp0…` / `ac17b162…`) no usaba NFT y tenía la
-comisión app-enforced.
+stream. La dirección anterior (`addr_test1wzpjkduv…` / `832b378c…`) es la del
+fix previo a S-14: la app nueva no lee esa dirección; las 2 streams que quedan
+allí se cobran con la versión anterior o se recrean (ver
+[`on-chain.md`](on-chain.md#migración-de-las-2-streams-de-preprod)). La versión
+más vieja (`addr_test1wzkp0…` / `ac17b162…`) no usaba NFT y tenía la comisión
+app-enforced.
 
 El deploy de referencia es <https://caudalapp.vercel.app>.
 

@@ -41,6 +41,10 @@ const MIN_CONTINUATION = 1_500_000;
 const MIN_PAYOUT_LOVELACE = 1_500_000;
 const MIN_TREASURY_OUTPUT = 1_500_000;
 const VALIDITY_WINDOW_MS = 15 * 60_000;
+// Cancel settles at the upper bound of the validity range (the ledger
+// guarantees it is not earlier than the real chain time), so a very wide
+// window would overpay the worker. The validator accepts up to 30 minutes.
+const MAX_CANCEL_VALIDITY_WINDOW_MS = 30 * 60_000;
 // The validator freezes "now" at the lower bound of the validity range. Use a
 // small margin so a browser/clock skew doesn't make the tx invalid on submit.
 const VALIDITY_MARGIN_MS = 60_000;
@@ -543,14 +547,26 @@ export class StreamContract {
     ];
   }
 
-  /** Parts for a cancellation: pays the accrued amount and burns the NFT. */
+  /**
+   * Parts for a cancellation: pays the accrued amount and burns the NFT.
+   *
+   * `now` is the lower bound. The on-chain validator settles `Cancel` at the
+   * upper bound (`now + validityWindowMs`), so the payout is computed there:
+   * the ledger guarantees the upper is not earlier than the real chain time,
+   * which prevents a sender from forging a lower bound to underpay. The window
+   * is capped on-chain at 30 minutes to bound the overpayment.
+   */
   cancelStreamParts(
     stream: ChainStream,
     script: StreamScript,
     recipientAddress: string,
     now: number,
   ): TxPart[] {
-    const accrued = accruedAt(stream.total, stream.start, stream.end, now);
+    if (this.validityWindowMs > MAX_CANCEL_VALIDITY_WINDOW_MS) {
+      throw new Error(`Cancel validity window must not exceed ${MAX_CANCEL_VALIDITY_WINDOW_MS} ms`);
+    }
+    const until = now + this.validityWindowMs;
+    const accrued = accruedAt(stream.total, stream.start, stream.end, until);
     const owed = Math.max(accrued - stream.withdrawn, 0);
 
     const receipt = streamReceipt({
@@ -567,7 +583,7 @@ export class StreamContract {
     if (held === "0") throw new Error("The stream UTxO has no receipt NFT");
 
     const parts: TxPart[] = [
-      validity({ from: now, until: now + this.validityWindowMs }),
+      validity({ from: now, until }),
       guard.pubKey({ keyHash: stream.sender, label: "sender" }),
       spend.plutus({
         utxo: stream.utxo,
@@ -654,4 +670,4 @@ export class StreamContract {
   }
 }
 
-export { DAY_MS, MIN_STREAM_LOVELACE, MIN_PAYOUT_LOVELACE };
+export { DAY_MS, MAX_CANCEL_VALIDITY_WINDOW_MS, MIN_STREAM_LOVELACE, MIN_PAYOUT_LOVELACE };

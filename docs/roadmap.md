@@ -35,8 +35,8 @@ Implementado con la opción A del
 [`ADR 0001`](adr/0001-trustless-creation-fee.md): `stream_nft` emite un NFT de
 recibo y exige firma del sender, monto coherente y comisión; `stream` exige el
 NFT, lo preserva al cobrar y lo quema al cancelar. El script actual es
-`832b378c…` / `addr_test1wzpjkduv…`, con policy `6a3fc04e…`; incluye seed único
-y `ClaimFinal`.
+`8cce57fa…` / `addr_test1wzxvu4l6…`, con policy `6a3fc04e…`; incluye seed único,
+`ClaimFinal` y la cancelación con upper bound (S-14).
 
 **Aceptación:** una apertura sin comisión falla on-chain; una stream con sender
 no autorizado no se crea; la comisión del dashboard coincide con la tesorería.
@@ -178,6 +178,18 @@ código no la usa.
 
 **Aceptación:** sin variables inertes; documentación y código coinciden.
 **Cumplido.**
+
+### 14. S-14 · `Cancel` con lower bound forjado
+
+**Severidad:** Alta · **Esfuerzo:** S · **Estado:** Hecho.
+
+`Cancel` liquidaba con el lower bound de la validez. Una empresa podía firmar
+con `lower = start` y `upper = ahora`, pagar 0 y recuperar todo. Ahora liquida
+con el upper bound finito y exige `upper - lower <= 30 min`; la app usa 5 min.
+Tests Aiken y un caso E2E forjado cubren el escenario.
+
+**Aceptación:** una cancelación no puede pagar menos de lo devengado al tiempo
+real de la cadena; Claim/ClaimFinal/pausa siguen verdes. **Cumplido.**
 
 ## P0 — Confianza y correctitud
 

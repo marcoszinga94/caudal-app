@@ -1,5 +1,50 @@
 # Changelog
 
+## 2026-12-11 — Fix de cancelación: upper bound y ventana acotada
+
+### Protocolo
+
+- **S-14 (Alta, corregido):** `Cancel` usaba el lower bound de la validez. Una
+  empresa podía firmar con `lower = start` y `upper = ahora`, pagar 0 al
+  trabajador y recuperar todo. Ahora `Cancel` liquida con el **upper bound
+  finito** y exige `upper - lower <= 30 min`.
+- `Claim` y `ClaimFinal` no cambian: `Claim` sigue con el lower (la stream
+  continúa y no hay pérdida) y `ClaimFinal` paga `total - withdrawn`.
+- Tests Aiken nuevos: lower forjado con subpaga (falla), lower forjado con pago
+  al upper (pasa), upper no finito (falla), ventana > 30 min (falla), rango
+  invertido (falla), cancelación con 0 devengado, con devengado parcial y con
+  stream terminada. Total: **46 checks, 0 errores**.
+- El E2E del devnet arma una cancelación forjada sin pago y verifica que el
+  ledger la rechace; después ejecuta la cancelación honesta.
+
+### App y off-chain
+
+- `cancelStreamParts` (app y `off-chain/`) calculan lo devengado al upper bound,
+  no al lower. La app usa una ventana de cancelación de **5 min** y muestra el
+  monto con el mismo criterio antes de firmar.
+- La nota de cancelación aclara que se paga lo devengado hasta el cierre de la
+  ventana de validez.
+
+### Deployment
+
+- Nuevo hash del validador `stream`:
+  `8cce57faf206962372c99db6220d8cbfae1469b095ff4835a496b83d`; nueva
+  dirección:
+  `addr_test1wzxvu4l67grfvgmjexwmvgsd3jl6u9rfkz2l7jp45jtts0gmhlp48`.
+- La policy del NFT de recibo **no cambia**:
+  `6a3fc04e6579a224c1711696e60fa4cefe154396f3f569c5fe52aa39`
+  (`stream_nft` no se tocó).
+- Las **2 streams activas en Preprod** quedan en la dirección anterior
+  (`832b378c…` / `addr_test1wzpjkduv…`). La app nueva no las muestra: se cobran
+  con la versión previa o se recrean. Ver
+  `docs/on-chain.md#migración-de-las-2-streams-de-preprod`.
+
+### Documentación
+
+- `docs/on-chain.md`, `docs/security-audit.md`, `spec/stream.md`, `README.md` y
+  `docs/verification.md` actualizados con la semántica de tiempo, el nuevo
+  hash/address, los tests y la migración.
+
 ## 2026-12-11 — Estructura cardano-init y E2E del stream
 
 - `Justfile` raíz con `build`, `test`, `frontend`, `devnet` y

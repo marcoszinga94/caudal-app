@@ -9,14 +9,15 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 30 archivos, 257 tests
-npm run test:coverage      # 87,54 % statements · 75,57 % branches
-                           # 92,26 % functions · 91,00 % lines
+npm test                   # 30 archivos, 258 tests
+npm run test:coverage      # 87,52 % statements · 75,51 % branches
+                           # 92,26 % functions · 90,96 % lines
 npm run build              # 14 páginas
 npm run audit              # 0 high/critical · 4 low
 npx playwright test        # 48 passed, 6 skipped (incluye 2 opt-in de Preprod)
-cd on-chain && aiken check # 38 checks, 0 errores
+cd on-chain && aiken check # 46 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
+just test                  # incluye devnet E2E: 9 tests off-chain, 2 archivos
 ```
 
 El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre
@@ -41,12 +42,19 @@ No firma ni envía transacciones. Lee Koios y verifica:
 - que cada stream del script decodifica y su NFT de recibo coincide;
 - que `address_txs` responde.
 
-Resultado local del 11/12/2026:
+Resultado local del 11/12/2026, después del fix de `Cancel`:
 
 ```text
-script  addr_test1wzpjkduv…  policy  6a3fc04e…
-tip OK · settings OK (paused=false) · 2 streams · 2 recibos OK · activity OK
+script  addr_test1wzxvu4l6…  policy  6a3fc04e…
+tip OK · settings OK (paused=false) · 0 streams · 0 recibos OK · activity OK
 ```
+
+El smoke deriva la dirección **nueva** del blueprint actual. Da 0 streams
+porque las **2 streams existentes** quedaron en la dirección anterior
+(`addr_test1wzpjkduv…`, previa al fix); ver
+[`on-chain.md`](on-chain.md#migración-de-las-2-streams-de-preprod). El script
+nuevo todavía no está “desplegado” en el sentido de tener streams: las
+direcciones se derivan, no hay una tx de deploy.
 
 Este smoke no reemplaza una prueba de escritura: para crear/cobrar/cancelar
 contra Preprod hace falta una wallet de prueba con tADA y firma real.
@@ -65,26 +73,37 @@ transacciones. Resultado local: **1 passed**.
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,54% | 60%    |
-| Branches   | 75,57% | 50%    |
+| Statements | 87,52% | 60%    |
+| Branches   | 75,51% | 50%    |
 | Functions  | 92,26% | 60%    |
-| Lines      | 91,00% | 60%    |
+| Lines      | 90,96% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 
-## Tests Aiken (38 checks)
+## Tests Aiken (46 checks)
 
 Cubren, entre otros:
 
 - recibo y vector compartido con la app;
 - `Claim`, `Cancel` y `ClaimFinal` con NFT, continuación y pagos;
+- **`Cancel` con lower forjado y upper finito**: subpaga (falla) y paga al
+  upper (pasa); upper no finito, ventana > 30 min y rango invertido (fallan);
+- cancelación con 0 devengado, con devengado parcial y con stream terminada;
 - que la pausa no bloquee cobros y sí bloquee aperturas;
 - mint con fee, firma, datum, seed único y pausa;
 - quema total del recibo y rechazo de outputs que lo conserven.
 
+El E2E del devnet (`just test`) arma una cancelación forjada sin pago, verifica
+que el ledger la rechace y después ejecuta la cancelación honesta. En la corrida
+local: **9 tests off-chain, 2 archivos, 161 s**, sin skips del devnet.
+
 ## Límites de esta verificación
 
 - No hay pruebas dinámicas de escritura contra Preprod ni firma con una wallet real.
+  El E2E de escritura corre contra Yaci DevKit.
+- El validador nuevo (`8cce57fa…`) todavía no se usó para crear streams en
+  Preprod; las 2 streams existentes están en la dirección anterior y requieren
+  el plan de migración de [`on-chain.md`](on-chain.md#migración-de-las-2-streams-de-preprod).
 - La app desplegada se probó en **modo lectura** contra Preprod con una cuenta efímera sin fondos.
 - No se probó RLS de Supabase contra un proyecto real.
 - No se hizo pentest, fuzzing ni prueba de carga.
