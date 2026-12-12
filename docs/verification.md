@@ -45,7 +45,7 @@ Resultado local del 11/12/2026:
 
 ```text
 script  addr_test1wzpjkduv…  policy  6a3fc04e…
-tip OK · settings OK (paused=false) · 1 stream · 1 recibo OK · activity OK
+tip OK · settings OK (paused=false) · 2 streams · 2 recibos OK · activity OK
 ```
 
 Este smoke no reemplaza una prueba de escritura: para crear/cobrar/cancelar
@@ -72,7 +72,7 @@ transacciones. Resultado local: **1 passed**.
 
 `blueprint.generated.ts` queda excluido por ser generado.
 
-## Tests Aiken (44)
+## Tests Aiken (38 checks)
 
 Cubren, entre otros:
 
