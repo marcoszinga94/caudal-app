@@ -42,6 +42,11 @@ el resto vuelve.
   del mínimo.
 - **Trabajador:** ve lo devengado y cobra cuando quiere; cada cobro deja el resto
   corriendo. Al terminar puede cobrar todo y cerrar sin depender de la empresa.
+- **Pasaporte de ingresos:** el trabajador firma con su wallet una atestación
+  CIP-30/CIP-8 de su historial on-chain. Cualquiera la verifica en `/passport`:
+  la app comprueba la firma, el vínculo con el script y **recalcula las métricas
+  desde Cardano**. Sin backend, sin mover fondos y sin cambiar el contrato. Ver
+  [`docs/passport.md`](docs/passport.md).
 - **Admin:** panel del protocolo y dashboard con empresas, trabajadores e
   historial on-chain, más alias locales.
 - **Cuentas de prueba:** por frase semilla, solo en `sessionStorage` (se borran al
@@ -88,6 +93,7 @@ just frontend           # Astro dev en http://localhost:4321
 just devnet             # Yaci DevKit persistente
 just test-integration   # E2E del stream contra Yaci DevKit
 just test-e2e           # Playwright
+just passport-verify passport.json  # verifica una constancia firmada
 ```
 
 `just test` incluye el E2E del stream en Yaci DevKit. Si Yaci no está

@@ -7,6 +7,7 @@ export interface LandingCopy {
     menu: string;
     how: string;
     security: string;
+    income: string;
     faq: string;
     docs: string;
     openApp: string;
@@ -42,6 +43,14 @@ export interface LandingCopy {
     body: string;
     items: Array<{ title: string; body: string }>;
   };
+  income: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    steps: Array<{ title: string; body: string }>;
+    cta: string;
+    note: string;
+  };
   faq: {
     title: string;
     items: Array<{ question: string; answer: string }>;
@@ -74,6 +83,7 @@ const en: LandingCopy = {
     menu: "Menu",
     how: "How it works",
     security: "Security",
+    income: "Income",
     faq: "FAQ",
     docs: "Docs",
     openApp: "Open the app",
@@ -134,6 +144,27 @@ const en: LandingCopy = {
         body: "The mint policy reads the Settings NFT: while the protocol is paused, no new stream opens. Claims and final closures keep working.",
       },
     ],
+  },
+  income: {
+    eyebrow: "Proof of income",
+    title: "Your payroll history, portable.",
+    body: "A landlord, a lender or another protocol can verify your on-chain payroll without calling your employer or trusting Caudal. The employee signs a CIP-30 attestation and the verifier recomputes the numbers from Cardano.",
+    steps: [
+      {
+        title: "The employee signs",
+        body: "The wallet signs a canonical JSON with signData. It is a data signature: it cannot move funds or open streams.",
+      },
+      {
+        title: "The protocol binds the data",
+        body: "The passport points to the preprod script, the receipt NFT policy and the worker's key hash, so it cannot be reused in another deployment.",
+      },
+      {
+        title: "Anyone recomputes it",
+        body: "The public verifier reloads the streams and activity at the signed snapshot. If a number was edited, the signature fails; if it was inflated, the chain does not match.",
+      },
+    ],
+    cta: "Open the verifier",
+    note: "Amounts and addresses are already public on Cardano. The passport only packages them with a signature; private mode omits the per-stream detail.",
   },
   faq: {
     title: "Questions you will hear",
@@ -198,6 +229,7 @@ const es: LandingCopy = {
     menu: "Menú",
     how: "Cómo funciona",
     security: "Seguridad",
+    income: "Ingresos",
     faq: "Preguntas",
     docs: "Docs",
     openApp: "Abrir la aplicación",
@@ -258,6 +290,27 @@ const es: LandingCopy = {
         body: "La policy de acuñación lee el NFT de Settings: con el protocolo pausado no se abre ningún stream nuevo. Los cobros y cierres siguen funcionando.",
       },
     ],
+  },
+  income: {
+    eyebrow: "Prueba de ingresos",
+    title: "Su historial de nómina, portable.",
+    body: "Un propietario, un prestamista u otro protocolo puede verificar su nómina on-chain sin llamar a la empresa ni confiar en Caudal. El trabajador firma una atestación CIP-30 y el verificador recalcula los números desde Cardano.",
+    steps: [
+      {
+        title: "Firma el trabajador",
+        body: "La wallet firma un JSON canónico con signData. Es una firma de datos: no puede mover fondos ni abrir streams.",
+      },
+      {
+        title: "El protocolo ata los datos",
+        body: "El pasaporte apunta al script de preprod, a la policy del NFT de recibo y al pkh del trabajador, así que no se puede reutilizar en otro deployment.",
+      },
+      {
+        title: "Cualquiera lo recalcula",
+        body: "El verificador público relee streams y actividad en la foto firmada. Si un número fue editado, falla la firma; si fue inflado, la cadena no coincide.",
+      },
+    ],
+    cta: "Abrir el verificador",
+    note: "Los montos y las direcciones ya son públicos en Cardano. El pasaporte solo los empaqueta con una firma; el modo privado omite el detalle por stream.",
   },
   faq: {
     title: "Preguntas frecuentes",

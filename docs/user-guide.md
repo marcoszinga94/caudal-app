@@ -149,6 +149,30 @@ Notas:
 - Los montos, fechas y direcciones son públicos en Cardano: Caudal no ofrece
   privacidad de nómina.
 
+### 5.1 Pasaporte de ingresos
+
+1. En el panel de trabajador, buscá la tarjeta **Pasaporte de ingresos**.
+2. Revisá las métricas: devengado, cobrado, disponible, contratado, streams,
+   empleadores, días cubiertos y promedio mensual. **Actualizar historial**
+   vuelve a leer la cadena.
+3. Si solo querés compartir totales, activá **Modo privado**: el JSON deja de
+   incluir el detalle por stream y la lista de empleadores.
+4. Click en **Firmar pasaporte**. La wallet firma datos (CIP-30 `signData`), no
+   una transacción: **no mueve fondos**.
+5. Copiá o descargá el JSON. Para verificarlo, abrí `/passport`, pegalo y
+   ejecutá **Verificar pasaporte**. No hace falta conectar una wallet.
+6. El verificador muestra tres capas: firma CIP-30, vínculo con el script/policy
+   y recomputación de las métricas desde Cardano.
+7. Si alguien edita un número, la firma falla. Si el trabajador firma métricas
+   infladas, la recomputación las marca como `mismatch`.
+
+Límites:
+
+- El historial se lee de las últimas 100 transacciones del script.
+- Los montos y direcciones ya son públicos en Cardano; el pasaporte no agrega
+  privacidad, solo empaqueta y firma.
+- Es una atestación, no una auditoría legal ni una prueba de identidad.
+
 ## 6. Admin: panel y dashboard
 
 ### 6.1 Vista exclusiva

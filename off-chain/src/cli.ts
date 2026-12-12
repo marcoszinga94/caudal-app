@@ -1,4 +1,5 @@
 import { deserializeAddress } from "@meshsdk/core";
+import { readFileSync } from "node:fs";
 
 import {
   createStreamContractFromEnv,
@@ -13,6 +14,12 @@ import {
   waitUntil,
   type StreamEnv,
 } from "./node.js";
+import {
+  parsePassportEnvelope,
+  passportSummary,
+  verifyPassportEnvelope,
+  type PassportExpected,
+} from "./passport.js";
 import { launchSettings } from "./settings.js";
 import { DAY_MS, hasBundledBlueprint } from "./stream.js";
 
@@ -228,6 +235,54 @@ async function cancel(txHash: string, recipient: string): Promise<void> {
   console.log(`  tx: ${built.txHash}`);
 }
 
+async function passportVerify(file: string, flags: string[]): Promise<void> {
+  if (!file) {
+    throw new Error(
+      "usage: passport verify <file.json> [--network preprod|mainnet] [--script <address>] [--policy <policyId>]",
+    );
+  }
+
+  const expected: PassportExpected = {};
+  const cleanFlags = flags[0] === "--" ? flags.slice(1) : flags;
+  for (let index = 0; index < cleanFlags.length; index += 2) {
+    const flag = cleanFlags[index];
+    const value = cleanFlags[index + 1];
+    if (!value) throw new Error(`Missing value for ${flag}`);
+    if (flag === "--network") {
+      if (value !== "preprod" && value !== "mainnet") {
+        throw new Error("--network must be preprod or mainnet");
+      }
+      expected.network = value;
+    } else if (flag === "--script") {
+      expected.scriptAddress = value;
+    } else if (flag === "--policy") {
+      expected.receiptPolicy = value;
+    } else {
+      throw new Error(`Unknown flag ${flag}`);
+    }
+  }
+
+  const envelope = parsePassportEnvelope(readFileSync(file, "utf8"));
+  const result = await verifyPassportEnvelope(envelope, expected);
+
+  console.log("Caudal Payroll Passport");
+  console.log("");
+  for (const line of passportSummary(envelope)) console.log(`  ${line}`);
+  console.log("");
+  console.log(`Signature: ${result.signature}`);
+  if (Object.keys(expected).length === 0) {
+    console.log("Binding:   not checked (pass --network/--script/--policy)");
+  } else {
+    console.log(
+      `Binding:   network=${result.binding.network} script=${result.binding.script} policy=${result.binding.policy} worker=${result.binding.worker}`,
+    );
+  }
+  if (result.errors.length > 0) {
+    console.log(`Errors:    ${result.errors.join(", ")}`);
+    process.exitCode = 1;
+  }
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
@@ -272,9 +327,19 @@ async function main(): Promise<void> {
       await cancel(txHash, recipient);
       break;
     }
+    case "passport": {
+      const [subcommand, file, ...flags] = args;
+      if (subcommand !== "verify" || !file) {
+        throw new Error(
+          "usage: passport verify <file.json> [--network preprod|mainnet] [--script <address>] [--policy <policyId>]",
+        );
+      }
+      await passportVerify(file, flags);
+      break;
+    }
     default:
       throw new Error(
-        `Unknown command "${command}". Use status, settings-init, pause, unpause, create, claim or cancel.`,
+        `Unknown command "${command}". Use status, settings-init, pause, unpause, create, claim, cancel or passport.`,
       );
   }
 }

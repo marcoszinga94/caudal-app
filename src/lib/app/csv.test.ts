@@ -33,9 +33,13 @@ const EVENT: ProtocolEvent = {
   sender: "company-pkh",
   recipient: "worker-pkh",
   total: 200_000_000,
+  start: Date.UTC(2025, 11, 1),
+  end: Date.UTC(2026, 0, 1),
   withdrawn: 50_000_000,
   remaining: 150_000_000,
   fee: 0,
+  seedTx: "seed",
+  seedIndex: 0,
 };
 
 describe("toCsv", () => {

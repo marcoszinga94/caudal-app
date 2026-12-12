@@ -19,7 +19,7 @@ test("la documentación pública renderiza y navega en ambos idiomas", async ({ 
   for (const item of cases) {
     await page.goto(item.path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.heading);
-    await expect(page.locator("section[id]")).toHaveCount(12);
+    await expect(page.locator("section[id]")).toHaveCount(13);
     await expect(
       page.locator(`a[href="${item.path}"][aria-current="page"]`).first(),
     ).toHaveAttribute("aria-current", "page");

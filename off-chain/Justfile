@@ -53,5 +53,9 @@ claim txhash: _install
 cancel txhash recipient: _install
     npx tsx src/cli.ts cancel {{txhash}} {{recipient}}
 
+# Verify a signed Payroll Passport JSON. Optional: --network, --script, --policy.
+passport-verify file *flags: _install
+    npx tsx src/cli.ts passport verify {{file}} {{flags}}
+
 clean:
     @rm -rf node_modules dist settings.json

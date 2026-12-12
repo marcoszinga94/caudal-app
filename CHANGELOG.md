@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-11 — Pasaporte de ingresos
+
+### Producto
+
+- Nuevo **Pasaporte de ingresos**: el trabajador firma con su wallet una
+  atestación CIP-30/CIP-8 de su historial de nómina on-chain.
+- Verificador público en `/passport` (es/en): comprueba la firma, el vínculo con
+  la red/script/policy y **recalcula las métricas desde Cardano**.
+- Modo privado: omite el detalle por stream y la lista de empleadores del JSON.
+- Landing y documentación (`docs/passport.md`, `docs/demo-passport.md`) con la
+  narrativa para el jurado.
+
+### Off-chain
+
+- `caudal-off-chain` exporta `verifyPassportEnvelope` y
+  `parsePassportEnvelope`.
+- Nuevo comando `just passport-verify <file.json>`; verifica firma y, con flags,
+  el vínculo. No necesita wallet, mnemonic ni red.
+
+### Datos
+
+- `ProtocolEvent` incluye `seedTx`, `seedIndex`, `start` y `end` para agrupar
+  eventos de una misma stream y reconstruir los cierres.
+- `fetchPayrollHistory` reconstruye streams activas y cerradas en una foto
+  temporal (`snapshotAt`) y calcula devengado, cobrado, disponible, contratado y
+  promedio mensual.
+
+### Seguridad y compatibilidad
+
+- **No cambia el contrato**, el hash, la dirección ni la policy de recibos.
+- La firma no mueve fondos; el pasaporte no crea estado on-chain.
+- Los flujos create/claim/cancel/claimFinal/pause no cambian.
+- El verificador no confía en el emisor: si un número se altera, falla la firma;
+  si se infla, la recomputación lo marca como `mismatch`.
+
 ## 2026-12-11 — Fix de cancelación: upper bound y ventana acotada
 
 ### Protocolo

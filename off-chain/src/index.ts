@@ -9,3 +9,4 @@
 export * from "./stream.js";
 export * from "./settings.js";
 export * from "./types.js";
+export * from "./passport.js";

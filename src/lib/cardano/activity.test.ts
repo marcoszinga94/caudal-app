@@ -104,6 +104,8 @@ describe("fetchProtocolActivity", () => {
       withdrawn: 0,
       remaining: 100_000_000,
       fee: 4_500_000,
+      seedTx: "cd".repeat(32),
+      seedIndex: 0,
     });
     expect(events[0].time).toBeGreaterThan(0);
 
@@ -115,6 +117,8 @@ describe("fetchProtocolActivity", () => {
       withdrawn: 50_000_000,
       remaining: 50_000_000,
       fee: 0,
+      seedTx: "cd".repeat(32),
+      seedIndex: 0,
     });
 
     expect(events[2]).toMatchObject({
@@ -160,6 +164,8 @@ describe("fetchProtocolActivity", () => {
       total: 100_000_000,
       withdrawn: 50_000_000,
       remaining: 0,
+      seedTx: "cd".repeat(32),
+      seedIndex: 0,
     });
   });
 

@@ -1,0 +1,62 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import SiteNav from "../../components/SiteNav.astro";
+import PassportVerifier from "../../components/PassportVerifier";
+import { localizePath } from "../../i18n";
+import { passportCopy } from "../../i18n/passport";
+
+const locale = "en" as const;
+const copy = passportCopy[locale];
+---
+
+<Layout locale={locale} title={copy.meta.title} description={copy.meta.description}>
+  <SiteNav locale={locale} anchorsBase={localizePath("/", locale)} alternateHref="/passport" />
+
+  <main id="main" class="mx-auto max-w-4xl px-6 pb-24 pt-10 sm:pt-16">
+    <header data-reveal>
+      <p class="text-xs font-semibold tracking-widest text-neon uppercase">{copy.page.eyebrow}</p>
+      <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+        {copy.page.title}
+      </h1>
+      <p class="mt-4 max-w-2xl text-base text-muted text-pretty">{copy.page.body}</p>
+    </header>
+
+    <div class="mt-8" data-reveal>
+      <PassportVerifier client:only="react" locale={locale} />
+    </div>
+
+    <section class="mt-12" data-reveal>
+      <h2 class="text-2xl font-semibold tracking-tight text-ink">{copy.page.howTitle}</h2>
+      <p class="mt-2 text-sm text-muted">{copy.page.howBody}</p>
+      <ol class="mt-5 grid gap-3 md:grid-cols-3">
+        {copy.page.steps.map((step, index) => (
+          <li class="neon-frame rounded-2xl p-4">
+            <p class="text-xs font-semibold tracking-widest text-neon">0{index + 1}</p>
+            <h3 class="mt-2 text-base font-semibold text-ink">{step.title}</h3>
+            <p class="mt-1 text-sm text-muted text-pretty">{step.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="neon-frame mt-10 rounded-3xl p-6" data-reveal>
+      <h2 class="text-lg font-semibold text-ink">{copy.page.privacyTitle}</h2>
+      <p class="mt-2 text-sm text-muted text-pretty">{copy.page.privacyBody}</p>
+    </section>
+
+    <div class="mt-8 flex flex-wrap items-center gap-3" data-reveal>
+      <a
+        href={localizePath("/app", locale)}
+        class="inline-flex min-h-11 items-center justify-center rounded-xl bg-money px-4 py-2 text-sm font-semibold text-void transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {copy.page.appCta}
+      </a>
+      <a
+        href={localizePath("/", locale)}
+        class="text-sm text-muted underline underline-offset-4 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {copy.page.back}
+      </a>
+    </div>
+  </main>
+</Layout>

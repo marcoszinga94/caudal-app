@@ -16,12 +16,18 @@ export type ProtocolEvent = {
   sender: string;
   recipient: string;
   total: number;
+  /** Inicio y fin del stream (POSIX ms), copiados del datum. */
+  start: number;
+  end: number;
   /** Acumulado retirado según el datum de la continuación. */
   withdrawn: number;
   /** Lovelace que quedan en el script después de la transacción. */
   remaining: number;
   /** Lovelace pagados a tesorería en esta transacción. */
   fee: number;
+  /** UTxO semilla del recibo: agrupa los eventos de una misma stream. */
+  seedTx: string;
+  seedIndex: number;
 };
 
 export const ACTIVITY_PAGE = 25;
@@ -146,9 +152,13 @@ export async function fetchProtocolActivity(
           sender: spent?.sender ?? "",
           recipient: spent?.recipient ?? "",
           total: spent?.total ?? 0,
+          start: spent?.start ?? 0,
+          end: spent?.end ?? 0,
           withdrawn: spent?.withdrawn ?? 0,
           remaining: 0,
           fee: paidTo(utxos, treasury),
+          seedTx: spent?.seedTx ?? "",
+          seedIndex: spent?.seedIndex ?? 0,
         } satisfies ProtocolEvent;
       }
 
@@ -168,9 +178,13 @@ export async function fetchProtocolActivity(
         sender: stream.sender,
         recipient: stream.recipient,
         total: stream.total,
+        start: stream.start,
+        end: stream.end,
         withdrawn: stream.withdrawn,
         remaining: lovelaceOf(scriptOut),
         fee: paidTo(utxos, treasury),
+        seedTx: stream.seedTx,
+        seedIndex: stream.seedIndex,
       } satisfies ProtocolEvent;
     } catch {
       // Una tx ilegible no corta el resto del historial.

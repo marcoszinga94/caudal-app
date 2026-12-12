@@ -92,26 +92,27 @@ proveedor comprometido y atacante de red.
 
 ## 5. Hallazgos
 
-| ID   | Severidad              | Área         | Hallazgo                                                                    |
-| ---- | ---------------------- | ------------ | --------------------------------------------------------------------------- |
-| S-01 | **Alta** (condicional) | Config       | Claves de Blockfrost/Demeter en el bundle (mitigado).                       |
-| S-02 | **Alta**               | Red          | WAF 120/min + burst/envíos en código; allowlist (hecho).                    |
-| S-03 | **Alta**               | Protocolo    | Creación permissionless: bypass de comisión y sender spoofing (mitigado).   |
-| S-04 | **Alta/Media**         | CI           | Permisos mínimos, checkout sin credenciales y audit gate (hecho).           |
-| S-05 | **Alta/Media**         | Seeds        | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto. |
-| S-06 | **Media**              | Web          | CSP con hashes; scripts sin `'unsafe-inline'` (hecho).                      |
-| S-07 | **Media**              | Supabase     | PKCE y labels cifrados; legacy se migra al desbloquear.                     |
-| S-08 | **Media**              | Dependencias | 4 low en polyfills; 0 high/moderate (hecho).                                |
-| S-09 | **Media**              | Integridad   | Streams y actividad filtradas; cierres con partes (hecho).                  |
-| S-10 | **Media/Baja**         | Inputs       | Topes de monto, precisión y fee (hecho).                                    |
-| S-11 | **Baja**               | Build        | Blueprint validado y parseado en runtime (mitigado).                        |
-| S-12 | **Baja**               | Higiene      | Detalle de errores y clipboard sin manejo.                                  |
-| S-13 | **Info**               | Config       | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada.             |
-| S-14 | **Alta**               | Protocolo    | `Cancel` liquidaba con el lower bound forjable: podía pagar 0 (corregido).  |
-| S-15 | **Baja/Media**         | Protocolo    | `stream_nft` no fija la dirección del output con el NFT (residual).         |
-| S-16 | **Media**              | Protocolo    | Sin máximo de ventana de validez; acotado en `Cancel` (residual en claims). |
-| S-17 | **Info**               | Protocolo    | Min-UTxO y outputs extra: el ledger y el valor exacto ya los cubren.        |
-| S-18 | **Info**               | Protocolo    | Unicidad de seed y recibo: ya cubierta por diseño.                          |
+| ID   | Severidad              | Área         | Hallazgo                                                                         |
+| ---- | ---------------------- | ------------ | -------------------------------------------------------------------------------- |
+| S-01 | **Alta** (condicional) | Config       | Claves de Blockfrost/Demeter en el bundle (mitigado).                            |
+| S-02 | **Alta**               | Red          | WAF 120/min + burst/envíos en código; allowlist (hecho).                         |
+| S-03 | **Alta**               | Protocolo    | Creación permissionless: bypass de comisión y sender spoofing (mitigado).        |
+| S-04 | **Alta/Media**         | CI           | Permisos mínimos, checkout sin credenciales y audit gate (hecho).                |
+| S-05 | **Alta/Media**         | Seeds        | Passphrase con mínimo, confirmación y cuentas locales efímeras por defecto.      |
+| S-06 | **Media**              | Web          | CSP con hashes; scripts sin `'unsafe-inline'` (hecho).                           |
+| S-07 | **Media**              | Supabase     | PKCE y labels cifrados; legacy se migra al desbloquear.                          |
+| S-08 | **Media**              | Dependencias | 4 low en polyfills; 0 high/moderate (hecho).                                     |
+| S-09 | **Media**              | Integridad   | Streams y actividad filtradas; cierres con partes (hecho).                       |
+| S-10 | **Media/Baja**         | Inputs       | Topes de monto, precisión y fee (hecho).                                         |
+| S-11 | **Baja**               | Build        | Blueprint validado y parseado en runtime (mitigado).                             |
+| S-12 | **Baja**               | Higiene      | Detalle de errores y clipboard sin manejo.                                       |
+| S-13 | **Info**               | Config       | `koiosToken` y `feeFor` eliminados; `PUBLIC_FEE_BPS` deprecada.                  |
+| S-14 | **Alta**               | Protocolo    | `Cancel` liquidaba con el lower bound forjable: podía pagar 0 (corregido).       |
+| S-15 | **Baja/Media**         | Protocolo    | `stream_nft` no fija la dirección del output con el NFT (residual).              |
+| S-16 | **Media**              | Protocolo    | Sin máximo de ventana de validez; acotado en `Cancel` (residual en claims).      |
+| S-17 | **Info**               | Protocolo    | Min-UTxO y outputs extra: el ledger y el valor exacto ya los cubren.             |
+| S-18 | **Info**               | Protocolo    | Unicidad de seed y recibo: ya cubierta por diseño.                               |
+| S-19 | **Info**               | Producto     | Pasaporte de ingresos: datos públicos + firma CIP-30; sin estado on-chain nuevo. |
 
 ## 6. Detalle
 
@@ -806,6 +807,20 @@ fuzzing, límites de tasa distribuidos y una auditoría externa formal.
 | S-17 | Manejo de min-UTxO y outputs extra.                                                   | **Sin cambio.** El ledger rechaza outputs bajo el min-UTxO; el contrato exige el valor exacto de la continuación (`lovelace(next) = lovelace(spent) - delta`) y pagos mínimos al recipient/treasury. Los outputs extra son value-conserving: solo pueden donar fondos, no extraerlos.                                                                                       |
 | S-18 | Unicidad del seed y del recibo.                                                       | **Ya cubierta.** El seed debe ser input del mint y un UTxO se gasta una vez; el asset name liga los campos inmutables + seed; la policy exige un único token name por transacción. No se encontró un camino para duplicar un recibo.                                                                                                                                        |
 
-Estos cuatro puntos se revisaron explícitamente después del fix de S-14. No se
+### S-19 — Pasaporte de ingresos (informativo)
+
+**Estado: informativo, sin cambio de contrato.** El pasaporte no crea UTxOs ni
+estado on-chain: es un JSON firmado con CIP-30 `signData` sobre datos que ya son
+públicos. El verificador comprueba el vínculo con red/script/policy/pkh, valida
+la firma y recalcula las métricas desde Cardano; un payload alterado falla la
+firma y uno inflado falla la recomputación. No hay secretos nuevos: la wallet
+firma datos, no claves.
+
+Riesgo residual: el historial se lee de las últimas 100 tx del script; la firma
+prueba la declaración, no la identidad legal; todavía no hay verificación
+on-chain. El modo privado reduce el detalle compartido. Detalle y modelo de
+amenaza en [`passport.md`](passport.md).
+
+Estos puntos se revisaron explícitamente después del fix de S-14. No se
 agregaron fixes grandes para no poner en riesgo el deadline; S-15 queda como
 deuda documentada para mainnet.

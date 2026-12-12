@@ -9,15 +9,15 @@ usan fixtures, providers fake y wallets simuladas.
 ```bash
 npm ci --ignore-scripts
 npm run typecheck          # 0 errores, 0 warnings
-npm test                   # 30 archivos, 258 tests
-npm run test:coverage      # 87,52 % statements · 75,51 % branches
-                           # 92,26 % functions · 90,96 % lines
-npm run build              # 14 páginas
+npm test                   # 35 archivos, 284 tests
+npm run test:coverage      # 86,16 % statements · 74,85 % branches
+                           # 91,64 % functions · 89,59 % lines
+npm run build              # 16 páginas
 npm run audit              # 0 high/critical · 4 low
-npx playwright test        # 48 passed, 6 skipped (incluye 2 opt-in de Preprod)
+npx playwright test        # 54 passed, 6 skipped (incluye 2 opt-in de Preprod)
 cd on-chain && aiken check # 46 checks, 0 errores
 cd on-chain && aiken build # blueprint reproducible
-just test                  # incluye devnet E2E: 9 tests off-chain, 2 archivos
+just test                  # incluye devnet E2E: 13 tests off-chain, 3 archivos
 ```
 
 El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre
@@ -69,14 +69,37 @@ Abre `caudalapp.vercel.app/app`, agrega una cuenta de prueba efímera, elige
 “Para cobrar” y verifica que el panel carga leyendo Preprod. No firma ni envía
 transacciones. Resultado local: **1 passed**.
 
+## Pasaporte de ingresos
+
+```bash
+npm run typecheck
+npm test                    # incluye canonical, métricas, firma y reconstrucción
+npx playwright test e2e/passport.spec.ts
+just passport-verify passport.json
+```
+
+Cubre:
+
+- canonicalización determinista y rechazo de números no finitos;
+- métricas de streams activas/cerradas y modo privado;
+- firma real con `MeshWallet`, alteración del payload y vínculo con
+  red/script/policy/pkh;
+- reconstrucción del historial desde la actividad (activas, cierres, foto
+  temporal, duplicados y otro trabajador);
+- verificador público: JSON inválido, firma válida y tampering;
+- CLI: misma canonicalización y verificación que la app.
+
+El pasaporte **no cambia el contrato**: los tests Aiken y los flujos del core
+siguen siendo los mismos.
+
 ## Cobertura
 
 | Métrica    | Valor  | Umbral |
 | ---------- | ------ | ------ |
-| Statements | 87,52% | 60%    |
-| Branches   | 75,51% | 50%    |
-| Functions  | 92,26% | 60%    |
-| Lines      | 90,96% | 60%    |
+| Statements | 86,16% | 60%    |
+| Branches   | 74,85% | 50%    |
+| Functions  | 91,64% | 60%    |
+| Lines      | 89,59% | 60%    |
 
 `blueprint.generated.ts` queda excluido por ser generado.
 
@@ -95,7 +118,7 @@ Cubren, entre otros:
 
 El E2E del devnet (`just test`) arma una cancelación forjada sin pago, verifica
 que el ledger la rechace y después ejecuta la cancelación honesta. En la corrida
-local: **9 tests off-chain, 2 archivos, 161 s**, sin skips del devnet.
+local: **13 tests off-chain, 3 archivos, 162 s**, sin skips del devnet.
 
 ## Límites de esta verificación
 

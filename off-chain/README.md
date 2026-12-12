@@ -15,6 +15,7 @@ just unpause
 just create <recipientAddress> <lovelace> [days]
 just claim <createTxHash>
 just cancel <createTxHash> <recipientAddress>
+just passport-verify <passport.json>
 ```
 
 ## Configuration
@@ -31,3 +32,19 @@ The CLI reads the shared `../.env` first (network and devnet connection), then
 
 Never use a wallet with real funds. `settings.json`, `dist/` and the generated
 blueprint are gitignored.
+
+## Payroll Passport
+
+`passport verify` checks a signed proof of income produced by the Caudal app.
+It needs no wallet, no mnemonic and no network access:
+
+```bash
+just passport-verify passport.json
+just passport-verify passport.json --network preprod --script addr_test1… --policy 6a3fc04e…
+```
+
+The command verifies the CIP-30/CIP-8 signature, optionally checks the network,
+stream script and receipt policy, and prints the signed metrics. It exits with
+code 1 when the signature or the binding fails. The public verifier in the app
+also recomputes the metrics from the chain; the CLI is the minimal offline
+check a third party can embed in a backend or a CI job.

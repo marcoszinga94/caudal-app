@@ -23,9 +23,13 @@ const event = (txHash: string): ProtocolEvent => ({
   sender: "sender",
   recipient: "recipient",
   total: 1,
+  start: 0,
+  end: 1,
   withdrawn: 0,
   remaining: 1,
   fee: 0,
+  seedTx: "seed",
+  seedIndex: 0,
 });
 
 beforeEach(() => {

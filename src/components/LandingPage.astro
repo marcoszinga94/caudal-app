@@ -16,6 +16,7 @@ interface Props {
 const { locale } = Astro.props;
 const copy = landingCopy[locale];
 const appHref = localizePath("/app", locale);
+const passportHref = localizePath("/passport", locale);
 const words = copy.tagline.split(" ");
 ---
 
@@ -149,6 +150,44 @@ const words = copy.tagline.split(" ");
             <p class="mt-2 text-sm text-muted text-pretty">{item.body}</p>
           </div>
         ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="ingresos" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
+    <div class="neon-frame rounded-3xl p-6 sm:p-8">
+      <div data-reveal>
+        <p class="text-xs font-semibold tracking-widest text-neon uppercase">
+          {copy.income.eyebrow}
+        </p>
+        <h2 class="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance">
+          {copy.income.title}
+        </h2>
+        <p class="mt-4 max-w-2xl text-base text-muted text-pretty">{copy.income.body}</p>
+      </div>
+
+      <div class="mt-8 grid gap-4 md:grid-cols-3">
+        {copy.income.steps.map((step, index) => (
+          <article
+            class="neon-frame neon-frame-2 rounded-2xl p-4"
+            data-reveal
+            data-reveal-delay={index}
+          >
+            <p class="text-xs font-semibold tracking-widest text-neon">0{index + 1}</p>
+            <h3 class="mt-2 text-base font-semibold text-ink">{step.title}</h3>
+            <p class="mt-2 text-sm text-muted text-pretty">{step.body}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center gap-4" data-reveal>
+        <a
+          href={passportHref}
+          class="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-void transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {copy.income.cta}
+        </a>
+        <p class="max-w-xl text-xs text-faint text-pretty">{copy.income.note}</p>
       </div>
     </div>
   </section>

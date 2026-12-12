@@ -54,6 +54,12 @@ usuario y el estado de negocio vive en el contrato y en los datums.
 | `src/lib/app/admin.ts`                   | Agrupación de empresas/trabajadores y alias.                         |
 | `src/lib/app/csv.ts`                     | Exportación CSV de empresas, trabajadores y actividad.               |
 | `src/lib/app/useProtocolActivity.ts`     | Carga perezosa del historial.                                        |
+| `src/lib/passport/*`                     | Pasaporte: tipos, canonicalización, métricas, firma y verificación.  |
+| `src/lib/cardano/payroll.ts`             | Reconstrucción del historial de nómina y métricas del pasaporte.     |
+| `src/lib/app/usePayrollPassport.ts`      | Estado del pasaporte en el panel del trabajador.                     |
+| `src/components/PayrollPassport.tsx`     | Tarjeta para firmar, copiar y descargar el pasaporte.                |
+| `src/components/PassportVerifier.tsx`    | Verificador público de firma, vínculo y recomputación on-chain.      |
+| `src/pages/passport.astro`               | Página pública del verificador (es/en).                              |
 | `src/lib/cardano/config.ts`              | Env, red, provider, tesorería, comisión.                             |
 | `src/lib/cardano/chain.ts`               | Provider, lectura de UTxOs, datums y pausa.                          |
 | `src/lib/cardano/scripts.ts`             | Derivación de la policy del NFT y del script de stream.              |
@@ -245,6 +251,25 @@ La última siempre es válida, aunque no tenga stake key.
 - **Alias:** `caudal:aliases` en `localStorage`; se aplican por PKH en todas las
   vistas.
 - La actividad se carga solo al abrir la solapa; páginas de 25, máximo 100.
+
+### 5.10 Pasaporte de ingresos
+
+1. El trabajador abre el panel; `usePayrollPassport` lee streams activas y
+   actividad del script en una **foto temporal** (`snapshotAt`).
+2. `buildPayrollHistory` reconstruye las streams del `recipient` y calcula
+   devengado, cobrado, disponible, contratado y empleadores.
+3. La wallet firma el JSON canónico con `signData` (CIP-30/CIP-8). La firma no
+   es una transacción: no mueve fondos.
+4. El envelope se copia o descarga. **Modo privado** omite el detalle por stream
+   y la lista de empleadores.
+5. En `/passport`, `PassportVerifier` comprueba red/script/policy/pkh, verifica
+   la firma y relee la cadena en `snapshotAt` para comparar las métricas.
+6. El CLI `just passport-verify` hace la verificación de firma y vínculo sin
+   wallet ni red.
+
+El pasaporte es de solo lectura sobre el contrato: no crea UTxOs, no cambia el
+hash ni la dirección y no afecta las streams existentes. Detalle en
+[`passport.md`](passport.md).
 
 ## 6. Fee de plataforma
 

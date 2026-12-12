@@ -7,6 +7,8 @@ export type DocsLinkKey =
   | "monorepo"
   | "verification"
   | "changelog"
+  | "passport"
+  | "passportDoc"
   | "faucet"
   | "lace"
   | "eternl";
@@ -139,6 +141,54 @@ const en: DocsCopy = {
             "The admin role is exclusive: an admin wallet does not see the company or employee views.",
             "On first use, every non-admin wallet chooses “To pay” or “To collect”; only that panel is shown.",
             "The protocol pause is changed from the project CLI. It stops new streams but never blocks claims or cancellations.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "passport",
+      title: "Payroll Passport",
+      blocks: [
+        {
+          kind: "p",
+          text: "The Payroll Passport turns an employee's on-chain payroll into a signed proof of income. The wallet signs a canonical JSON with CIP-30 signData; the public verifier checks the signature and recomputes the metrics from Cardano. No backend and no funds move.",
+        },
+        {
+          kind: "steps",
+          items: [
+            {
+              title: "Generate it",
+              body: "As an employee, open the app and find the Payroll Passport card. Review earned, settled and claimable amounts, choose private mode if you only want totals, and sign.",
+            },
+            {
+              title: "Share the JSON",
+              body: "Copy or download the signed envelope. It contains the metrics, the protocol binding, a snapshot timestamp and the source transactions.",
+            },
+            {
+              title: "Verify it",
+              body: "Open /passport, paste the JSON and run the verifier. It shows the signature, the network/script/policy binding and whether the on-chain recomputation matches.",
+            },
+          ],
+        },
+        {
+          kind: "note",
+          tone: "info",
+          title: "What it proves",
+          text: "A valid passport proves that the wallet signed the statement and that the stated metrics match the Caudal script at the signed snapshot. It is an attestation, not an audit: read the privacy note before sharing it.",
+        },
+        {
+          kind: "links",
+          items: [
+            {
+              label: "Open the verifier",
+              body: "Paste a signed passport and recompute it against Cardano Preprod.",
+              hrefKey: "passport",
+            },
+            {
+              label: "Passport specification",
+              body: "Payload schema, canonicalization, verification layers and limits.",
+              hrefKey: "passportDoc",
+            },
           ],
         },
       ],
@@ -629,6 +679,54 @@ const es: DocsCopy = {
             "El rol admin es exclusivo: una wallet admin no ve las vistas de empresa ni de trabajador.",
             "La primera vez que se usa una wallet no admin, se elige “Para pagar” o “Para cobrar”; la app muestra solo ese panel.",
             "La pausa del protocolo se cambia desde el CLI del proyecto. Frena aperturas, pero nunca bloquea cobros ni cancelaciones.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "passport",
+      title: "Pasaporte de ingresos",
+      blocks: [
+        {
+          kind: "p",
+          text: "El Pasaporte de ingresos convierte la nómina on-chain de un trabajador en una prueba de ingresos firmada. La wallet firma un JSON canónico con CIP-30 signData; el verificador público comprueba la firma y recalcula las métricas desde Cardano. Sin backend y sin mover fondos.",
+        },
+        {
+          kind: "steps",
+          items: [
+            {
+              title: "Generarlo",
+              body: "Como trabajador, abra la app y busque la tarjeta Pasaporte de ingresos. Revise lo devengado, lo cobrado y lo disponible, elija el modo privado si solo quiere totales y firme.",
+            },
+            {
+              title: "Compartir el JSON",
+              body: "Copie o descargue el envelope firmado. Contiene las métricas, el vínculo con el protocolo, la foto temporal y las transacciones fuente.",
+            },
+            {
+              title: "Verificarlo",
+              body: "Abra /passport, pegue el JSON y ejecute el verificador. Muestra la firma, el vínculo con red/script/policy y si la recomputación on-chain coincide.",
+            },
+          ],
+        },
+        {
+          kind: "note",
+          tone: "info",
+          title: "Qué prueba",
+          text: "Un pasaporte válido prueba que la wallet firmó la declaración y que las métricas coinciden con el script de Caudal en la foto firmada. Es una atestación, no una auditoría: lea la nota de privacidad antes de compartirlo.",
+        },
+        {
+          kind: "links",
+          items: [
+            {
+              label: "Abrir el verificador",
+              body: "Pegue un pasaporte firmado y recalcúlelo contra Cardano Preprod.",
+              hrefKey: "passport",
+            },
+            {
+              label: "Especificación del pasaporte",
+              body: "Esquema del payload, canonicalización, capas de verificación y límites.",
+              hrefKey: "passportDoc",
+            },
           ],
         },
       ],

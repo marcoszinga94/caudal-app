@@ -39,6 +39,11 @@ typecheck-off-chain:
     @echo "▶ off-chain · typechecking · TypeScript"
     @just -f off-chain/Justfile typecheck
 
+# Verify a Caudal Payroll Passport JSON without a wallet or backend.
+passport-verify file *flags:
+    @echo "▶ off-chain · verifying payroll passport"
+    @just -f off-chain/Justfile passport-verify {{file}} {{flags}}
+
 # --- Frontend (Astro + React) ---
 build-frontend: _install
     @echo "▶ frontend · building · Astro"

@@ -64,6 +64,7 @@ import {
   type WalletOption,
 } from "../lib/app/session";
 import { streamTotals, useStreams, type PendingCreate } from "../lib/app/useStreams";
+import PayrollPassport from "./PayrollPassport";
 import { explorerTxUrl } from "../lib/cardano/explorer";
 import { cancelPayoutLovelace, CANCEL_VALIDITY_WINDOW_MS } from "../lib/cardano/tx";
 import {
@@ -549,6 +550,13 @@ function Shell(props: { alternateHref: string }) {
                       : t.worker.streamsFor(visible.length)}
                   </p>
                 </div>
+              ) : null}
+              {role === "trabajador" ? (
+                <PayrollPassport
+                  session={session}
+                  scriptAddress={store.scriptAddress}
+                  nftPolicyId={store.nftPolicyId}
+                />
               ) : null}
             </div>
 
